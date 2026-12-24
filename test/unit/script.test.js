@@ -84,6 +84,33 @@ test('a flourish never removes part of a letter', () => {
   for (let arrange = 1; arrange <= 24; arrange++) assert.ok(lowest({ flourish: 1, arrange }) <= lowest({}) + 0.01);
 });
 
+test('an s is a single stroke that crosses its own spine halfway up', () => {
+  assert.equal(setWord(script(), 'sssss').strokes.length, 1);
+  const { pts } = setWord(script(), 's').strokes[0];
+  const X = script().xh;
+  // after the loop at its foot, the line passes from the left of the spine to the right of it
+  const foot = pts.reduce((low, q, i) => (q[1] < pts[low][1] ? i : low), 0);
+  const spine = pts.slice(0, foot).filter(([, y], i) => y > 0.3 * X && y < 0.7 * X && pts[i + 1][1] < y);
+  const crossed = pts
+    .slice(foot)
+    .some(([x, y]) => spine.some(([a, b]) => Math.hypot(a - x, b - y) < 0.2) && y > 0.35 * X && y < 0.65 * X);
+  assert.ok(crossed);
+});
+
+test('joins are smooth: a hairline never turns a corner between letters', () => {
+  for (const text of ['tm', 'sm', 'sa', 'se', 'st', 'em', 'im', 'ss']) {
+    for (const { pts } of setWord(script(), text).strokes)
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+        const u = [b[0] - a[0], b[1] - a[1]],
+          v = [c[0] - b[0], c[1] - b[1]];
+        const cos = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v));
+        const reversal = u[1] * v[1] < 0; // tops and feet of stems are meant to be sharp
+        assert.ok(cos > 0.8 || reversal, `${text}: a corner at ${b[0].toFixed(1)}, ${b[1].toFixed(1)}`);
+      }
+  }
+});
+
 test('only the ends of lines run on, so a phrase does not tangle', () => {
   const { flourishes, rows } = setLines(script({ flourish: 1 }), 'My Christmas is starry', 2);
   assert.ok(flourishes.filter((f) => f.kind === 'end').length <= rows);

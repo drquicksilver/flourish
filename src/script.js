@@ -143,11 +143,17 @@ export function setWord(p, text, first = 0) {
     return [u + ((u - q) / l) * distance, v + ((v - r) / l) * distance];
   };
 
+  // an s hands over halfway up instead of at the foot
+  const midway = () => !!cur && at()[1] > 0.3 * X;
+
   // ---- parts
   // the hairline that carries the pen from the foot of one letter up to the next
   const rise = (b, top, lean = 0.3) => {
     if (!cur) start(b - 0.85 * W, 0.12 * X);
-    cub(...ahead(0.42 * (b - at()[0])), b - lean * W, top * 0.5, b, top);
+    // from halfway up, the line must not sag on its way
+    const v = at()[1],
+      waist = midway() ? v + 0.45 * (top - v) : top * 0.5;
+    cub(...ahead(0.42 * (b - at()[0])), b - lean * W, waist, b, top);
   };
   const under = (b) => {
     line(b, 0.3 * X);
@@ -157,7 +163,11 @@ export function setWord(p, text, first = 0) {
   // over the top into a stem that stands on the line
   const over = (b, foot = true) => {
     const [u, v] = at();
-    cub(u + 0.1 * W, v + 0.42 * X, b - 0.5 * W, X, b - 0.22 * W, X);
+    const [q] = cur.pts.at(-2) || [u];
+    if (midway()) cub(...ahead(0.2 * W), b - 0.46 * W, X, b - 0.2 * W, X);
+    // rounding the foot of a letter, carry on round; from the foot of a stem, spring back up it
+    else if (u - q > 0.02) cub(...ahead(0.3 * W), b - 0.62 * W, X, b - 0.2 * W, X);
+    else cub(u + 0.1 * W, v + 0.42 * X, b - 0.5 * W, X, b - 0.22 * W, X);
     cub(b - 0.05 * W, X, b, 0.88 * X, b, 0.66 * X);
     if (foot) line(b, 0);
   };
@@ -214,16 +224,17 @@ export function setWord(p, text, first = 0) {
       a += 1.12 * W;
     },
     e() {
-      const b = a + 0.72 * W * gap,
+      const b = a + (midway() ? 0.84 : 0.72) * W * gap,
         w = 0.72 * W;
       if (!cur) start(b - 0.4 * W, 0.12 * X);
-      const [u] = at();
-      cub(...ahead(0.5 * (b - u)), b + 0.1 * w, 0.18 * X, b + 0.45 * w, 0.46 * X);
+      const [u] = at(),
+        high = midway();
+      cub(...ahead(0.5 * (b - u)), b + 0.1 * w, (high ? 0.5 : 0.18) * X, b + 0.45 * w, (high ? 0.56 : 0.46) * X);
       cub(b + 0.75 * w, 0.62 * X, b + w, 0.72 * X, b + 0.98 * w, 0.86 * X);
       cub(b + 0.94 * w, X, b + 0.72 * w, 1.02 * X, b + 0.56 * w, X, 0.6);
       cub(b + 0.2 * w, 0.95 * X, b, 0.66 * X, b, 0.38 * X);
       cub(b, 0.13 * X, b + 0.2 * w, 0, b + 0.5 * w, 0);
-      a = b + 0.13 * W;
+      a = b + 0.2 * W;
     },
     r() {
       const b = a + 0.86 * W * gap;
@@ -240,22 +251,15 @@ export function setWord(p, text, first = 0) {
       under(b + 0.54 * W);
     },
     s() {
-      const b = a + 0.92 * W * gap;
-      knot(b);
-      through(
-        [
-          [b + 0.12 * W, 0.8 * X],
-          [b + 0.34 * W, 0.48 * X],
-          [b + 0.3 * W, 0.13 * X],
-          [b + 0.03 * W, -0.01 * X],
-          [b - 0.16 * W, 0.11 * X],
-        ],
-        1.05,
-      );
-      lift();
-      start(b + 0.14 * W, 0.015 * X); // a new hairline leaves from the belly
-      cub(b + 0.24 * W, -0.03 * X, b + 0.34 * W, -0.02 * X, b + 0.42 * W, 0.0 * X);
-      a = b + 0.1 * W;
+      // one stroke: up into a narrow loop, down the spine, round an open loop at the foot,
+      // and out through the spine again halfway up
+      const b = a + 0.9 * W * gap,
+        to = (x, y) => [b + x * X, y * X];
+      rise(b, 0.84 * X, 0.24);
+      through([to(0.1, 1.04), to(0.075, 1.2), to(0.0, 1.235), to(-0.06, 1.12), to(-0.035, 0.96)], 0.75);
+      through([to(0.13, 0.72), to(0.33, 0.44), to(0.4, 0.2), to(0.2, 0.0)], 1.05);
+      through([to(-0.055, 0.15), to(0.04, 0.41), to(0.32, 0.54)], 0.3, [0.14, 0.055]);
+      a = b + 0.12 * X;
     },
     i() {
       const b = a + W * gap;
@@ -288,9 +292,16 @@ export function setWord(p, text, first = 0) {
       under(b + 1.9 * W);
     },
     a() {
-      const b = a + 0.7 * W * gap;
+      const b = a + (midway() ? 0.82 : 0.7) * W * gap;
       if (cur) {
-        cub(...ahead(0.45 * (b - at()[0])), b - 0.12 * W, 0.2 * X, b + 0.03 * W, 0.46 * X);
+        const high = midway();
+        cub(
+          ...ahead(0.45 * (b - at()[0])),
+          b - 0.12 * W,
+          (high ? 0.55 : 0.2) * X,
+          b + 0.03 * W,
+          (high ? 0.62 : 0.46) * X,
+        );
         lift();
       }
       start(b + 0.8 * W, 0.8 * X);
