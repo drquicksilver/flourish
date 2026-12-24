@@ -70,3 +70,7 @@ test('the space between words is wider than between letters, and closes up after
   assert.ok(wordGap(p, 'for', 'a') < wordGap(p, 'fon', 'a') - 0.3);
   assert.ok(wordGap(p, 'n', 'n') < wordGap(steady({ space: 1.3 }), 'n', 'n'));
 });
+
+test('a single letter can be set, however narrow', () => {
+  for (const text of ['i', 'I', 'l', 'J']) assert.equal(setLines(steady(), text, 2).rows, 1);
+});

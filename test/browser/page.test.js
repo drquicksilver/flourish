@@ -65,6 +65,16 @@ test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, asyn
   assert.deepEqual(errors, []);
 });
 
+test('another arrangement changes the flourishes, and is remembered', { timeout: 60_000 }, async () => {
+  const { page, errors } = await open({ text: 'Jules Bean', show: 'flat' });
+  const arrangement = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).A.arrange);
+  const before = await arrangement();
+  await page.click('#another');
+  assert.equal(await arrangement(), before + 1);
+  assert.equal(await page.inputValue('#k-arrange'), String(before + 1));
+  assert.deepEqual(errors, []);
+});
+
 test('nothing on the page is wider than a phone', { timeout: 60_000 }, async () => {
   const { page } = await open({ text: 'To', show: 'flat' });
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
@@ -114,7 +124,15 @@ const simulate = (page, changes) =>
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:200px;height:120px';
     document.querySelector('.sheet').append(canvas);
-    const p = { ...defaults(), drift: 0, dry: 1.5, paper: changes.paper, ...PAPERS[changes.paper].feel, ...changes };
+    const p = {
+      ...defaults(),
+      drift: 0,
+      flourish: 0,
+      dry: 1.5,
+      paper: changes.paper,
+      ...PAPERS[changes.paper].feel,
+      ...changes,
+    };
     const m = perform(p, 'i', 1.6),
       sheet = new Sheet(canvas, 150_000);
     if (!sheet.canSim) return null;

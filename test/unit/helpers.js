@@ -1,8 +1,8 @@
 import { nibAngle, nibCorners } from '../../src/geometry.js';
 import { defaults } from '../../src/settings.js';
 
-// settings with hand drift off, so results depend only on the shapes
-export const steady = (changes = {}) => ({ ...defaults(), drift: 0, ...changes });
+// settings with hand drift and flourishes off, so results depend only on the letters
+export const steady = (changes = {}) => ({ ...defaults(), drift: 0, flourish: 0, ...changes });
 
 // the corners of the letter sliders, where shapes are most likely to break
 export const EXTREMES = {

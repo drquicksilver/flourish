@@ -1,13 +1,13 @@
 // Draws words in flat black to an SVG, for judging letter shapes and spacing.
 //   node tools/pair-sheet.js "AV To Ty Qu/ra ro sz ff" sheet.svg
-// Slashes start a new row. Hand drift is off, so two runs are comparable.
+// Slashes start a new row. Hand drift and flourishes are off, so two runs are comparable.
 import { writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { perform } from '../src/performance.js';
 import { defaults } from '../src/settings.js';
 
 export function pairSheet(text, scale = 14) {
-  const p = { ...defaults(), drift: 0 };
+  const p = { ...defaults(), drift: 0, flourish: 0 };
   const rowHeight = 13;
   let widest = 0;
   const shapes = text.split('/').flatMap((row, r) => {

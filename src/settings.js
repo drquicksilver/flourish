@@ -10,6 +10,10 @@ export const SPEED = {
   air: slider('Speed in the air', 0.5, 5, 0.1, 1.8, (v) => (+v).toFixed(1) + '×'),
 };
 
+export const FLOURISH = {
+  flourish: slider('Flourishes', 0, 1, 0.05, 0.5, (v) => (v > 0 ? Math.round(v * 100) + '%' : 'none')),
+  arrange: slider('Arrangement of flourishes', 1, 24, 1, 1, (v) => 'no. ' + v),
+};
 export const FORM = {
   angle: slider('Nib angle', 15, 70, 1, 45, (v) => v + '°'),
   slant: slider('Slant', 0, 20, 0.5, 7, (v) => v + '°'),
@@ -46,7 +50,7 @@ export const LOOK = {
   ),
 };
 
-export const SLIDERS = { ...SPEED, ...FORM, ...INK, ...LOOK };
+export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...INK, ...LOOK };
 
 // absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet
 export const INKS = {

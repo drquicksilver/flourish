@@ -17,17 +17,21 @@ export function perform(p, text, aspect, flat = false) {
   let len = 0,
     time = 0;
   for (const s of strokes) {
-    const q = [s.pts[0]];
+    const [x0, y0, t0 = s.turn || 0, f0 = 0] = s.pts[0];
+    const q = [[x0, y0, t0, f0]];
     let acc = 0;
     for (let i = 1; i < s.pts.length; i++) {
-      let [ax, ay] = s.pts[i - 1];
-      const [bx, by] = s.pts[i];
+      // points may carry a nib turn of their own, and how freely the pen moves there (0 to 1)
+      let [ax, ay, at = s.turn || 0, af = 0] = s.pts[i - 1];
+      const [bx, by, bt = s.turn || 0, bf = 0] = s.pts[i];
       let d = Math.hypot(bx - ax, by - ay);
       while (acc + d >= STEP) {
         const f = (STEP - acc) / d;
         ax += (bx - ax) * f;
         ay += (by - ay) * f;
-        q.push([ax, ay]);
+        at += (bt - at) * f;
+        af += (bf - af) * f;
+        q.push([ax, ay, at, af]);
         d = Math.hypot(bx - ax, by - ay);
         acc = 0;
       }
@@ -50,7 +54,7 @@ export function perform(p, text, aspect, flat = false) {
       let f = Math.min(1, (r / 3) ** p.curve);
       if (turn < 0.5) f = Math.min(f, 0.2); // a reversal is nearly a stop
       const dy = o ? (c[1] - a[1]) / o : 0;
-      v[i] = Math.max(0.08, f) * top * (1 + (p.up - 1) * Math.max(0, dy));
+      v[i] = Math.max(0.08, f) * top * (1 + (p.up - 1) * Math.max(0, dy)) * (1 + 0.4 * b[3]);
     }
     v[0] = 0.08 * top;
     v[n - 1] = Math.min(v[n - 1], (s.flick ? 0.75 : 0.08) * top);
@@ -117,7 +121,7 @@ export function perform(p, text, aspect, flat = false) {
     const touch = path.length;
     s.q.forEach((a, i) => {
       if (i) t += (2 * STEP) / (s.v[i] + s.v[i - 1]);
-      path.push([a[0], a[1], 0, t, s.v[i]]);
+      path.push([a[0], a[1], 0, t, s.v[i], a[2]]);
       if (i) {
         load = Math.max(0, load - STEP / p.dip);
         ink.push([
@@ -126,19 +130,19 @@ export function perform(p, text, aspect, flat = false) {
           t,
           s.v[i] / V,
           (1.3 - 0.5 * Math.min(1, s.v[i] / V)) * (0.4 + 0.6 * Math.min(1, load * 2.2) ** 0.7),
-          s.turn || 0,
+          a[2],
         ]);
       }
     });
-    for (let i = from; i < path.length; i++)
-      path[i][5] = i < touch ? was + (((s.turn || 0) - was) * (i - from + 1)) / (touch - from) : s.turn || 0;
-    was = s.turn || 0;
+    // in the air, the hand turns the nib ready for the next stroke
+    for (let i = from; i < touch; i++) path[i][5] = was + ((s.q[0][2] - was) * (i - from + 1)) / (touch - from);
+    was = s.q.at(-1)[2];
     last = s.q.at(-1);
   }
-  path.push([last[0] + 0.5, last[1] + 0.8, 1, t + 0.3, -1]);
+  path.push([last[0] + 0.5, last[1] + 0.8, 1, t + 0.3, -1, was]);
   // each step inks the exact area swept by the nib: the convex hull of its two positions
   const nibs = {},
-    nibFor = (turn) => (nibs[turn] ||= nibCorners(nibAngle(p, turn))),
+    nibFor = (turn) => (nibs[Math.round(turn * 4)] ||= nibCorners(nibAngle(p, turn))),
     verts = new Float32Array(ink.length * 48),
     times = new Float32Array(ink.length);
   ink.forEach(([a, b, tt, sp, film, tw], i) => {
@@ -164,8 +168,19 @@ export function perform(p, text, aspect, flat = false) {
     x0 = Math.min(x0, a);
     x1 = Math.max(x1, a);
   }
-  const y0 = lay.lo - (lay.rows - 1) * lay.pitch;
-  return { path, cam, verts, times, lay, y0, y1: lay.hi, dur: t + 0.3, x0: x0 - 0.8, x1: x1 + 0.8, xh: p.xh };
+  return {
+    path,
+    cam,
+    verts,
+    times,
+    lay,
+    dur: t + 0.3,
+    x0: x0 - 0.8,
+    x1: x1 + 0.8,
+    y0: lay.bottom,
+    y1: lay.top,
+    xh: p.xh,
+  };
 }
 
 // where the pen is at time t

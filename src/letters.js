@@ -10,6 +10,7 @@ export const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 //   flick the pen is still moving when it lifts
 //   turn  degrees the nib is turned from its usual angle
 //   bar   a crossbar, which the eye reads through
+//   sites places a flourish could take over: the kind, and which points to keep
 export function scribe(p) {
   const h = Math.sin(radians(p.angle)) / 2,
     B = h,
@@ -33,7 +34,7 @@ export function scribe(p) {
     tieFrom = null,
     tieNext = false;
   const start = (a, b) => {
-    cur = { pts: [[a, b]], L, flick: false };
+    cur = { pts: [[a, b]], L, flick: false, sites: [] };
     strokes.push(cur);
   };
   const cub = (a, b, c, e, f, g) => {
@@ -51,6 +52,13 @@ export function scribe(p) {
     const [u, v] = cur.pts.at(-1);
     cub(u + (a - u) / 3, v + (b - v) / 3, u + ((a - u) * 2) / 3, v + ((b - v) * 2) / 3, a, b);
   };
+  // a flourish could replace whatever is drawn after this point, or everything before it
+  const endSite = (kind) => {
+    cur.sites.push({ kind, keep: cur.pts.length });
+  };
+  const startSite = (kind) => {
+    cur.sites.push({ kind, keep: cur.pts.length - 1 });
+  };
   // shared parts
   const entry = (a) => {
     if (open) {
@@ -66,10 +74,13 @@ export function scribe(p) {
   const tall = (a) => {
     start(a - 0.65, A - 0.65);
     line(a, A);
+    line(a, A - 1.6);
+    startSite('rise');
   };
   const out = (a, b, c, e, f, g) => {
     if (joins) open = true;
     else {
+      endSite('exit');
       cub(a, b, c, e, f, g);
       cur.flick = true;
     }
@@ -117,6 +128,7 @@ export function scribe(p) {
   const tail = (a, w) => {
     line(a, D + 0.62 * (B - D));
     cub(a, D + 0.24 * (B - D), a - 0.3 * w, D + 0.02, a - 0.86 * w, D + 0.02);
+    cur.sites.push({ kind: 'tail', keep: cur.pts.length - 18 });
     cub(a - 1.0 * w, D + 0.02, a - 1.1 * w, D + 0.06, a - 1.2 * w, D + 0.14);
     cur.flick = true;
   };
@@ -168,6 +180,8 @@ export function scribe(p) {
     pole = (a) => {
       start(a - 0.6, C - 0.6);
       line(a, C);
+      line(a, C - 1.6);
+      startSite('crown');
       line(a, B);
     };
   const slab = (a, b, y) => {
@@ -185,6 +199,7 @@ export function scribe(p) {
   };
   const leg = (a) => {
     cub(a + 0.1, B + 0.1, a + 0.25, B, a + 0.42, B);
+    endSite('leg');
     cub(a + 0.68, B, a + 0.9, B + 0.2, a + 1.15, B + 0.5);
     cur.flick = true;
   };
@@ -220,6 +235,7 @@ export function scribe(p) {
         M = B + 0.53 * H2;
       stem(x);
       start(x - 0.55, C);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x + 0.36 * w, C);
       cub(x + w, C, x + w, M, x + 0.36 * w, M);
       line(x + 0.1, M);
@@ -240,6 +256,7 @@ export function scribe(p) {
       const w = 1.45 * W;
       stem(x);
       start(x - 0.55, C);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x + 0.32 * w, C);
       cub(x + 0.8 * w, C, x + w, B + 0.8 * H2, x + w, B + 0.52 * H2);
       cub(x + w, B + 0.2 * H2, x + 0.76 * w, B, x + 0.3 * w, B);
@@ -290,6 +307,7 @@ export function scribe(p) {
       line(x, C);
       line(x, B + 0.8);
       cub(x, B - 0.7, x - 0.3 * W, B - 1.15, x - 0.85 * W, B - 1.15);
+      cur.sites.push({ kind: 'tail', keep: cur.pts.length - 14 });
       cur.flick = true;
       return 0;
     },
@@ -354,6 +372,7 @@ export function scribe(p) {
       stem(x);
       foot(x);
       start(x - 0.55, C);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x + 0.36 * w, C);
       cub(x + 1.21 * w, C, x + 1.21 * w, M, x + 0.36 * w, M);
       line(x + 0.12, M);
@@ -373,6 +392,7 @@ export function scribe(p) {
       stem(x);
       foot(x);
       start(x - 0.55, C);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x + 0.34 * w, C);
       cub(x + 1.1 * w, C, x + 1.1 * w, M, x + 0.34 * w, M);
       line(x + 0.12, M);
@@ -399,6 +419,7 @@ export function scribe(p) {
       start(x - 0.02 * w, top - 0.5);
       turn(-25);
       cub(x + 0.02 * w, top, x + 0.08 * w, top, x + 0.16 * w, top);
+      startSite('lead');
       line(x + w, top);
       return w;
     },
@@ -417,6 +438,7 @@ export function scribe(p) {
     V() {
       const w = 1.4 * W;
       start(x - 0.65, C - 0.4);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x, C);
       line(x + 0.52 * w, B);
       start(x + w, C);
@@ -427,6 +449,7 @@ export function scribe(p) {
     W() {
       const w = 1.2 * W;
       start(x - 0.65, C - 0.4);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x, C);
       line(x + 0.5 * w, B);
       start(x + 0.95 * w, C);
@@ -441,6 +464,7 @@ export function scribe(p) {
     X() {
       const w = 1.35 * W;
       start(x - 0.55, C - 0.35);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x + 0.04 * w, C);
       line(x + w, B + 0.5);
       leg(x + w);
@@ -453,6 +477,7 @@ export function scribe(p) {
     Y() {
       const w = 1.35 * W;
       start(x - 0.65, C - 0.4);
+      cur.sites.push({ kind: 'lead', keep: 0 });
       line(x, C);
       line(x + 0.52 * w, B + 0.44 * H2);
       line(x + 0.52 * w, B);

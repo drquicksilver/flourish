@@ -13,6 +13,8 @@ export const WORDS = {
   [CAPS]: 'Capitals',
   [TRICKYCAPS]: 'Tricky capitals',
 };
+// ready-made texts that are there to show plain letters, so they are never flourished
+export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };

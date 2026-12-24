@@ -1,4 +1,5 @@
 // Layout: letters into words, words into lines.
+import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
 import { BARS, pairGap } from './spacing.js';
@@ -36,7 +37,7 @@ export function setWord(p, text, first = 0) {
       );
   });
   pen.finish();
-  return { strokes: pen.strokes, w: pen.x, text };
+  return { strokes: pen.strokes, w: pen.x, text, first };
 }
 
 // The space between words is measured like the space between letters, then opened up,
@@ -64,7 +65,7 @@ export function setLines(p, text, aspect) {
     pitch = reach + 0.8;
   // try every sensible line break and keep the one that shows the letters largest
   let best = null;
-  const wide = words.reduce((a, o) => a + o.w + o.space, 0);
+  const wide = words.reduce((a, o) => a + o.w + o.space, 1); // never nothing, though a lone i has no width
   for (let lim = wide; lim > wide / 8; lim *= 0.96) {
     const rows = [[]];
     let w = 0,
@@ -85,27 +86,49 @@ export function setLines(p, text, aspect) {
     out = [];
   best.rows.forEach((row, r) => {
     let ox = 0;
-    for (const o of row) {
+    row.forEach((o, i) => {
+      const at = ox,
+        first = i === 0 && o.first,
+        last = i === row.length - 1 && o.first + o.text.length - 1;
       for (const s of o.strokes) {
         const kk = k + Math.tan(0.035 * p.drift * wander(s.L, 4)),
           by = 0.22 * p.drift * wander(s.L, 5);
-        let lo = 1e9,
-          hi = -1e9;
-        const q = s.pts.map(([a, b]) => {
-          lo = Math.min(lo, b);
-          hi = Math.max(hi, b);
-          return [ox + a + b * k + (b - p.xh / 2) * (kk - k), b + by - r * pitch];
+        // from upright letter coordinates to the sheet; anything else a point carries is left alone
+        const put = ([a, b, ...rest]) => [at + a + b * k + (b - p.xh / 2) * (kk - k), b + by - r * pitch, ...rest];
+        const heights = s.pts.map(([, b]) => b);
+        out.push({
+          ...s,
+          upright: s.pts,
+          pts: s.pts.map(put),
+          put,
+          row: r,
+          opens: s.L === first,
+          closes: s.L === last,
+          lo: Math.min(...heights),
+          hi: Math.max(...heights),
         });
-        out.push({ ...s, pts: q, lo, hi });
       }
       ox += o.w + o.space;
-    }
+    });
   });
+  const flourishes = flourish(p, out, best.rows.length, words.length);
+  let bottom = 1e9,
+    top = -1e9;
+  for (const s of out)
+    for (const [, y] of s.pts) {
+      bottom = Math.min(bottom, y);
+      top = Math.max(top, y);
+    }
   return {
     strokes: out,
+    flourishes,
     rows: best.rows.length,
     pitch,
+    // how far the letters of one line reach, flourishes aside
     lo: Math.min(...out.map((s) => s.lo)) - 0.5,
     hi: Math.max(...out.map((s) => s.hi)) + 0.5,
+    // how far everything reaches
+    bottom: bottom - 0.5,
+    top: top + 0.5,
   };
 }

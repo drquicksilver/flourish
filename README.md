@@ -18,6 +18,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
+- **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.
 - **Spacing** is measured from the drawn shapes for each pair, so it follows slant, width and nib angle.
 
 Settings A and B can be compared side by side. The blind test pits your speed settings against constant speed.
@@ -32,7 +33,8 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/settings.js` | Every slider, its limits and default; inks and papers | |
 | `src/letters.js` | The letter forms, as pen strokes | geometry |
 | `src/spacing.js` | The gap between any two letters, measured from their shapes | letters |
-| `src/layout.js` | Letters into words, words into lines | spacing |
+| `src/layout.js` | Letters into words, words into lines | spacing, flourish |
+| `src/flourish.js` | Where a stroke can be extended, and which extension to choose | geometry |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |
@@ -74,6 +76,7 @@ Every push to `main` runs both sets of tests. If they pass, `.github/workflows/c
 - Speeds and ink constants are tuned by eye, not measured.
 - Hand drift is smoothed randomness, not variation with a cause.
 - Vermilion behaves like a transparent dye. The real pigment is opaque.
+- Flourishes never cross another stroke, though real ones often do, and round letters such as C, o and s don't get any.
 - Feathering on blotting paper is limited by the grid.
 
 ## Reference

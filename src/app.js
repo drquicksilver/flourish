@@ -1,9 +1,9 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
-import { FORM, INK, INKS, LOOK, PAPERS, SPEED, defaults } from './settings.js';
+import { FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SPEED, defaults } from './settings.js';
 import { Sheet } from './sheet.js';
-import { CAMS, SHOWS, VIEWS, WORDS, clean, initial, merge } from './state.js';
+import { CAMS, SHOWS, SPECIMENS, VIEWS, WORDS, clean, initial, merge } from './state.js';
 import { speedTrace } from './trace.js';
 
 const KEY = 'rhythm-bench-1';
@@ -53,7 +53,8 @@ function rebuild() {
   builtFor = (clientWidth || 700) / (clientHeight || 300);
   const p = settings();
   const using = st.view === 'two' ? [st.A, st.B] : st.view === 'blind' ? [p, p] : [p];
-  models = using.map((q, i) => perform(q, st.text, builtFor, st.view === 'blind' && i !== test.truth));
+  const plain = SPECIMENS.includes(st.text) ? { flourish: 0 } : {};
+  models = using.map((q, i) => perform({ ...q, ...plain }, st.text, builtFor, st.view === 'blind' && i !== test.truth));
   models.forEach((m, i) => {
     sheets[i].budget = budget();
     sheets[i].set(m, using[i]);
@@ -190,6 +191,7 @@ function sync() {
   $('test').hidden = st.view !== 'blind';
   $('g0').hidden = $('g1').hidden = test.answered;
   $('next').hidden = !test.answered;
+  $('another').disabled = SPECIMENS.includes(st.text);
   setPressed('sA', st.slot === 'A');
   setPressed('sB', st.slot === 'B');
   setPressed('join', p.join);
@@ -264,23 +266,32 @@ function wire() {
     hold();
     rebuildInPlace();
   };
+  const reshape = (key, value) => {
+    set(key, value);
+    hold();
+    showFinished();
+  };
   show.sliders = [
+    sliders('kV', FLOURISH, reshape),
     sliders('kS', SPEED, inPlace, replay),
     sliders('kI', INK, inPlace, () => {
       busy = false;
       if (!playing) paint();
     }),
-    sliders('kF', FORM, (key, value) => {
-      set(key, value);
-      hold();
-      showFinished();
-    }),
+    sliders('kF', FORM, reshape),
     sliders('kL', LOOK, (key, value) => {
       set(key, value);
       save();
       if (!playing) paint();
     }),
   ];
+  $('another').onclick = () => {
+    const { min, max } = FLOURISH.arrange;
+    set('arrange', settings().arrange < max ? settings().arrange + 1 : min);
+    if (!settings().flourish) set('flourish', FLOURISH.flourish.value);
+    hold();
+    showFinished();
+  };
   $('join').onclick = () => {
     set('join', !settings().join);
     replay();
