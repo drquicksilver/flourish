@@ -4,7 +4,13 @@ A calligraphy prototype. It writes words with a simulated broad nib, then simula
 
 **Try it:** https://drquicksilver.github.io/flourish/
 
-It's one self-contained page with no build step. Open `index.html` in a browser with WebGL 2. If it can't run the ink simulation, it falls back to flat ink.
+It's plain JavaScript modules with no build step. Browsers won't load modules straight from disk, so run a small local server:
+
+```
+npm start        # then open http://127.0.0.1:8000
+```
+
+It needs WebGL 2. If the device can't run the ink simulation, it falls back to flat ink.
 
 ## What it does
 
@@ -16,33 +22,51 @@ It's one self-contained page with no build step. Open `index.html` in a browser 
 
 Settings A and B can be compared side by side. The blind test pits your speed settings against constant speed.
 
-## Finding your way around `index.html`
+## Finding your way around
 
-| Section | What to look for |
-|---|---|
-| Sliders and defaults | `SPEED`, `FORM`, `INK`, `LOOK` |
-| Pair spacing | `shape`, `pairGap` |
-| Letter shapes | `word`, with one entry per letter in `G` |
-| Line breaks | `letters` |
-| Timing, dips and nib outline | `perform` |
-| Ink physics | the `STEP` shader |
-| Ink and paper rendering | the `SHOW` shader |
-| Simulation loop, camera, drawn pen | `class Sheet` |
+Everything above the line is pure: numbers in, numbers out, no browser needed.
+
+| Module | What it does | Uses |
+|---|---|---|
+| `src/geometry.js` | Nib corners, convex hull, repeatable drift | |
+| `src/settings.js` | Every slider, its limits and default; inks and papers | |
+| `src/letters.js` | The letter forms, as pen strokes | geometry |
+| `src/spacing.js` | The gap between any two letters, measured from their shapes | letters |
+| `src/layout.js` | Letters into words, words into lines | spacing |
+| `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
+| `src/camera.js` | Which part of the sheet to show | performance |
+| `src/state.js` | What's on the bench, and reading saved settings safely | settings |
+| `src/trace.js` | The speed graph | |
+| | | |
+| `src/paper.js` | The paper texture | browser |
+| `src/shaders.js` | Ink physics (`STEP`) and how it looks (`SHOW`) | |
+| `src/sheet.js` | Runs the simulation and draws it | WebGL 2 |
+| `src/controls.js` | Builds the buttons and sliders | browser |
+| `src/app.js` | Joins it all together and plays it | browser |
 
 Lengths are in nib widths, with the baseline at 0. The nib is taken to be 2 mm wide.
 
+## Tests
+
+```
+npm install
+npm test                                  # unit tests, a few seconds, no browser
+npx playwright install chromium           # once
+npm run test:browser                      # a minute or two
+```
+
+- **Unit tests** check properties rather than exact shapes, so you can redraw a letter without breaking them. For example, no two letters may collide at either end of the sliders, time never runs backwards, and the nib stays in view.
+- **Browser tests** run the page and the real ink simulation in Chromium, then read the grid back. They check that the ink stays finite, stays near the strokes and dries.
+
+Whether a letter is beautiful still needs an eye. `tools/pair-sheet.js` draws words to an SVG for that:
+
+```
+node tools/pair-sheet.js "AV To Ty Qu/ra ro sz ff" sheet.svg
+```
+
 ## Publishing
 
-Every push to `main` publishes `index.html` to GitHub Pages, through `.github/workflows/pages.yml`.
-
-## Checking letters and spacing
-
-`tools/pair_sheet.py` draws words to a PNG:
-
-```
-pip install playwright && playwright install chromium
-python tools/pair_sheet.py "AV To Ty Qu/ra ro sz ff" sheet.png
-```
+Every push to `main` runs both sets of tests. If they pass, `.github/workflows/ci.yml` publishes to GitHub Pages. Pull requests are tested but not published.
 
 ## Known weak spots
 

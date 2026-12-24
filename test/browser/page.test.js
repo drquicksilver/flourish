@@ -1,0 +1,178 @@
+// The parts that need a browser: the page's wiring and the ink simulation on a real WebGL context.
+//   npx playwright install chromium    once
+//   CHROME_PATH=/usr/bin/google-chrome to use a browser you already have
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright';
+import { serve } from '../../tools/serve.js';
+
+let site, browser;
+before(async () => {
+  site = await serve();
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || undefined,
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+});
+after(async () => {
+  await browser?.close();
+  site?.close();
+});
+
+// opens the page and collects anything that goes wrong on it
+async function open(saved, setup) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ contentType: 'text/css', body: '' }));
+  if (saved)
+    await page.addInitScript((s) => {
+      if (!localStorage.length) localStorage.setItem('rhythm-bench-1', JSON.stringify(s));
+    }, saved);
+  if (setup) await page.addInitScript(setup);
+  await page.goto(site.url);
+  return { page, errors };
+}
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const settled = (page) => page.waitForSelector('#sheets[aria-busy=false]', { timeout: 120_000 });
+
+test('the page writes, skips to the end and remembers what was typed', { timeout: 180_000 }, async () => {
+  const { page, errors } = await open({ text: 'minimum', show: 'flat' });
+  await page.waitForFunction(() => document.getElementById('scrub').value > 5);
+  await page.fill('#own', 'Kate');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Kate');
+  await button(page, 'Skip to the end').click();
+  assert.equal(await page.inputValue('#scrub'), '1000');
+  assert.ok(await page.isDisabled('#skip'));
+  await page.reload();
+  assert.equal(await page.inputValue('#own'), 'Kate');
+  assert.deepEqual(errors, []);
+});
+
+test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, async () => {
+  const { page, errors } = await open({ text: 'To' });
+  for (const row of ['shows', 'views', 'inks', 'papers']) {
+    const ids = await page.$$eval(`#${row} button`, (all) => all.map((b) => b.id));
+    assert.ok(ids.length >= 3, row);
+    for (const id of ids) {
+      await page.click(`#${id}`);
+      assert.equal(await page.getAttribute(`#${id}`, 'aria-pressed'), 'true', id);
+    }
+  }
+  await page.click('#g0');
+  assert.match(await page.textContent('#say'), /of 1 so far/);
+  assert.deepEqual(errors, []);
+});
+
+test('nothing on the page is wider than a phone', { timeout: 60_000 }, async () => {
+  const { page } = await open({ text: 'To', show: 'flat' });
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
+});
+
+test('without WebGL 2 the page says so and still works', { timeout: 60_000 }, async () => {
+  const { page, errors } = await open({ text: 'To' }, () => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  assert.match(await page.textContent('#nogl'), /WebGL 2/);
+  await button(page, 'Skip to the end').click();
+  assert.deepEqual(errors, []);
+});
+
+test('the finished ink reaches the screen', { timeout: 180_000 }, async () => {
+  const { page } = await open({ text: 'To', cam: 'whole' });
+  await button(page, 'Skip to the end').click();
+  await settled(page);
+  const png = await page.locator('#c0').screenshot();
+  const dark = await page.evaluate(
+    async (src) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const c = document.createElement('canvas');
+      c.width = image.width;
+      c.height = image.height;
+      const x = c.getContext('2d');
+      x.drawImage(image, 0, 0);
+      const { data } = x.getImageData(0, 0, c.width, c.height);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] < 90) n++;
+      return n / (data.length / 4);
+    },
+    `data:image/png;base64,${png.toString('base64')}`,
+  );
+  assert.ok(dark > 0.01 && dark < 0.3, `${(dark * 100).toFixed(1)}% of the sheet is dark`);
+});
+
+// Runs the simulation as the page does, drawing between steps, and reads the grid back.
+// Drawing matters: a setting it once left switched on corrupted the ink whenever the nib was off the paper.
+const simulate = (page, changes) =>
+  page.evaluate(async (changes) => {
+    const [{ Sheet }, { perform }, { defaults, PAPERS }] = await Promise.all(
+      ['sheet', 'performance', 'settings'].map((name) => import(`/src/${name}.js`)),
+    );
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:200px;height:120px';
+    document.querySelector('.sheet').append(canvas);
+    const p = { ...defaults(), drift: 0, dry: 1.5, paper: changes.paper, ...PAPERS[changes.paper].feel, ...changes };
+    const m = perform(p, 'i', 1.6),
+      sheet = new Sheet(canvas, 150_000);
+    if (!sheet.canSim) return null;
+    sheet.set(m, p);
+    const g = sheet.g,
+      report = { peak: 0, bad: 0, stray: 0, total: 0, wet: 0, wettest: 0, glErrors: 0 };
+    const read = () => {
+      const { W, H } = sheet,
+        cells = new Float32Array(W * H * 4);
+      g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
+      g.readPixels(0, 0, W, H, g.RGBA, g.FLOAT, cells);
+      return cells;
+    };
+    // the box the nib covers, with room for the widest feathering
+    let x0 = 1e9,
+      x1 = -1e9,
+      y0 = 1e9,
+      y1 = -1e9;
+    for (let i = 0; i < m.verts.length; i += 4) {
+      x0 = Math.min(x0, m.verts[i]);
+      x1 = Math.max(x1, m.verts[i]);
+      y0 = Math.min(y0, m.verts[i + 1]);
+      y1 = Math.max(y1, m.verts[i + 1]);
+    }
+    const end = m.dur + 6;
+    for (let t = 0, n = 0; t < end; t += 1 / 30, n++) {
+      sheet.draw(t, 'ink', 'whole', false);
+      if (n % 15 && t + 1 / 30 < end) continue;
+      const cells = read();
+      report.total = report.wet = 0;
+      for (let i = 0; i < cells.length; i += 4) {
+        const [film, pigment, damp, stain] = cells.subarray(i, i + 4);
+        if (![film, pigment, damp, stain].every((v) => Number.isFinite(v) && v >= 0)) report.bad++;
+        report.peak = Math.max(report.peak, pigment + stain);
+        report.total += pigment + stain;
+        report.wet += film + damp;
+        const c = i / 4,
+          x = sheet.org[0] + ((c % sheet.W) + 0.5) / sheet.dens,
+          y = sheet.org[1] + (Math.floor(c / sheet.W) + 0.5) / sheet.dens;
+        if (pigment + stain > 0.02 && (x < x0 - 0.6 || x > x1 + 0.6 || y < y0 - 0.6 || y > y1 + 0.6)) report.stray++;
+      }
+      report.wettest = Math.max(report.wettest, report.wet);
+    }
+    report.glErrors = g.getError();
+    return report;
+  }, changes);
+
+for (const paper of ['smooth', 'rough', 'thirsty'])
+  test(`ink stays sane, and dries, on ${paper} paper`, { timeout: 240_000 }, async (t) => {
+    const { page, errors } = await open({ text: 'i', show: 'flat' });
+    const ink = await simulate(page, { paper, wet: 1.6 });
+    if (!ink) return t.skip('this browser cannot render to float textures');
+    assert.equal(ink.bad, 0, 'cells that are negative or not a number');
+    assert.equal(ink.stray, 0, 'cells of ink far from any stroke');
+    assert.ok(ink.total > 100, 'there should be ink');
+    assert.ok(ink.peak < 12, `ink piled up to ${ink.peak}`);
+    assert.ok(ink.wettest > 100, 'it should have been wet');
+    assert.ok(ink.wet < ink.wettest * 0.01, 'it should have dried');
+    assert.equal(ink.glErrors, 0);
+    assert.deepEqual(errors, []);
+  });
