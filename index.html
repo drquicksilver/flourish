@@ -243,10 +243,10 @@ const PAPERS={smooth:['Hot-pressed',[.955,.945,.915],{tooth:.25,soak:.25,bleed:.
 const QUAD='#version 300 es\nin vec4 a;out vec2 q;void main(){q=a.xy*.5+.5;gl_Position=vec4(a.xy,0.,1.);}';
 const GEO='#version 300 es\nin vec4 a;uniform vec4 v;out vec2 s;void main(){s=a.zw;gl_Position=vec4((a.xy-v.xy)*v.zw,0.,1.);}';
 const FLAT='#version 300 es\nprecision mediump float;in vec2 s;uniform vec4 c;uniform float m;out vec4 o;void main(){vec3 k=mix(vec3(.93,.25,.1),vec3(.1,.22,.75),smoothstep(.1,1.,s.x));o=vec4(mix(c.rgb,k,m),c.a);}';
-const FILM='#version 300 es\nprecision mediump float;in vec2 s;uniform float wet;out vec4 o;void main(){o=vec4(s.y*wet*.4);}';
+const FILM='#version 300 es\nprecision mediump float;in vec2 s;uniform float wet;out vec4 o;void main(){o=vec4(s.y*wet*.4,1.,0.,1.);}';
 const STEP=`#version 300 es
 precision highp float;precision highp sampler2D;
-in vec2 q;out vec4 o;uniform sampler2D S,N,P;uniform vec2 e,org,ext;uniform float dt,kf,kp,tooth,soak,bleed,dry;
+in vec2 q;layout(location=0) out vec4 o;layout(location=1) out vec4 oc;uniform sampler2D S,N,P,C;uniform vec2 e,org,ext;uniform float dt,kf,kp,tooth,soak,bleed,dry;
 vec4 pap(vec2 u){return texture(P,(org+u*ext)/${TILE_NIBS}.);}
 vec4 flow(vec4 c,vec4 n,vec4 pc,vec4 pn){
   // film: levels out where both cells are wet; a dry cell is only invaded if the film is deep enough to break its edge
@@ -260,41 +260,58 @@ vec4 flow(vec4 c,vec4 n,vec4 pc,vec4 pn){
   return vec4(f,gp,h,clamp(h*min(d.a/max(d.b,.03),2.)*.85,-.24*c.a,.24*n.a));}
 void main(){
   vec4 c=texture(S,q),p=pap(q),l=texture(S,q-vec2(e.x,0.)),r=texture(S,q+vec2(e.x,0.)),b=texture(S,q-vec2(0.,e.y)),t=texture(S,q+vec2(0.,e.y));
-  float film=texture(N,q).r*2.5;
+  vec4 nb=texture(N,q),cv=texture(C,q);float film=nb.r*2.5/max(nb.g,.1);
   vec4 n=max(c+flow(c,l,p,pap(q-vec2(e.x,0.)))+flow(c,r,p,pap(q+vec2(e.x,0.)))+flow(c,b,p,pap(q-vec2(0.,e.y)))+flow(c,t,p,pap(q+vec2(0.,e.y))),0.);
   // the nib tops the film up to its own level; a thin film misses the hollows of the paper
-  float touch=smoothstep(.0,.16,film-tooth*(1.-p.r)*1.05),add=max(film-n.r,0.)*touch;n.r+=add;n.g+=add;
-  float A=min(n.r,soak*(.5+p.b*.5+p.g*(.08+.8*bleed))*max(1.-n.b,0.)*dt),k=n.r>0.?min(n.g/n.r,3.)*A:0.;k=min(k,n.g);n+=vec4(-A,-k,A,k);
+  float touch=smoothstep(.0,.16,film-tooth*(1.-p.r)*1.05),add=max(film-n.r,0.)*touch*step(.05,nb.g);n.r+=add;n.g+=add;
+  // coverage keeps the edge's true position inside a cell; ink that breaks out of the stroke adds its own
+  float laid=max(cv.g,nb.g*touch),cl=texture(C,q-vec2(e.x,0.)).r,cr=texture(C,q+vec2(e.x,0.)).r,cb=texture(C,q-vec2(0.,e.y)).r,ct=texture(C,q+vec2(0.,e.y)).r;
+  float shown=max(cv.r,laid);if(laid<.004)shown=max(shown,smoothstep(.05,.5,n.r));shown=max(shown,max(min(cl,cr),min(cb,ct))*.98);oc=vec4(shown,laid,0.,1.);
+  float A=min(n.r,soak*(.5+p.b*.5+p.g*(.08+.8*bleed))*max(1.-n.b,0.)*dt),k=n.r>0.?min(n.g/n.r,3.)*A:0.;k=min(k,n.g)*shown;n+=vec4(-A,-k,A,k);
   // edges dry fastest, which draws ink outwards and leaves a darker rim
-  vec2 e3=e*3.;vec4 w=vec4(texture(S,q-vec2(e3.x,0.)).r,texture(S,q+vec2(e3.x,0.)).r,texture(S,q-vec2(0.,e3.y)).r,texture(S,q+vec2(0.,e3.y)).r);float edge=dot(1.-smoothstep(vec4(0.),vec4(.12),w),vec4(.25));
+  vec2 e3=e*3.;vec4 w=vec4(texture(C,q-vec2(e3.x,0.)).r,texture(C,q+vec2(e3.x,0.)).r,texture(C,q-vec2(0.,e3.y)).r,texture(C,q+vec2(0.,e3.y)).r);float edge=dot(1.-w,vec4(.25));
   n.r-=dt/dry*(.75+3.4*edge);n.b-=dt/dry*.8;if(n.r<.004)n.r=0.;if(n.b<.004)n.b=0.;
   o=n;}`;
 const SHOW=`#version 300 es
 precision highp float;precision highp sampler2D;
-in vec2 q;out vec4 o;uniform sampler2D S,P;uniform vec2 org,ext,cen,half_;uniform vec3 K,base;uniform vec4 rule;uniform float dens,tooth,pale,strength,cell,px;uniform vec2 L;
+in vec2 q;out vec4 o;uniform sampler2D S,P,C;uniform vec2 org,ext,cen,half_;uniform vec3 K,base;uniform vec4 rule;uniform float tooth,pale,strength,px;uniform vec2 L;
 vec4 st(vec2 w){vec2 u=(w-org)/ext;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec4(0.);return texture(S,u);}
+float cov(vec2 u){if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return 0.;return texture(C,u).r;}
+// coverage through a smooth cubic filter, so its half-way contour is a curve and not a staircase
+float edgeAt(vec2 w){vec2 z=vec2(textureSize(C,0)),t=(w-org)/ext*z-.5,f=fract(t),i=t-f;
+  vec2 a=(1.-f)*(1.-f)*(1.-f)/6.,b=(4.-6.*f*f+3.*f*f*f)/6.,c=(1.+3.*f+3.*f*f-3.*f*f*f)/6.,d=f*f*f/6.,g0=a+b,g1=c+d,h0=(i-.5+b/g0)/z,h1=(i+1.5+d/g1)/z;
+  return g0.y*(g0.x*cov(h0)+g1.x*cov(vec2(h1.x,h0.y)))+g1.y*(g0.x*cov(vec2(h0.x,h1.y))+g1.x*cov(h1));}
+// ink amounts: a smooth 3x3 filter. e ignores empty cells, so ink keeps its strength right up to the edge; b is the plain blur
+void inkAt(vec2 w,out vec4 e,out float b){e=vec4(0.);b=0.;ivec2 z=textureSize(S,0);vec2 t=(w-org)/ext*vec2(z),c=floor(t),f=t-c-.5;if(t.x<2.||t.y<2.||t.x>float(z.x)-2.||t.y>float(z.y)-2.)return;
+  vec2 wt[3];wt[0]=.5*(.5-f)*(.5-f);wt[1]=.75-f*f;wt[2]=.5*(.5+f)*(.5+f);float k=1e-5;
+  for(int j=0;j<3;j++)for(int i=0;i<3;i++){vec4 s=texelFetch(S,ivec2(c)+ivec2(i-1,j-1),0);float a=wt[i].x*wt[j].y,o=a*smoothstep(.02,.2,s.g+s.a);e+=s*o;k+=o;b+=a*s.a;}e/=k;}
+float skin(vec2 w){vec2 u=(w-org)/ext;return cov(u)*min(st(w).r,1.6);}
 void main(){
   vec2 w=cen+(q*2.-1.)*half_;vec4 p=texture(P,w/${TILE_NIBS}.);float d=.7*float(${TILE_NIBS})/float(${TILE});
   vec2 pg=vec2(texture(P,(w+vec2(d,0.))/${TILE_NIBS}.).r-texture(P,(w-vec2(d,0.))/${TILE_NIBS}.).r,texture(P,(w+vec2(0.,d))/${TILE_NIBS}.).r-texture(P,(w-vec2(0.,d))/${TILE_NIBS}.).r);
-  vec4 s=st(w+(p.rg-.5)*cell*.9);
+  // paper nudges the edge a little, in patches: broad wander plus a trace of tooth, none of it tied to the grid
+  vec3 n1=textureLod(P,w/3.7,1.).rgb,n2=textureLod(P,w/8.3+.37,1.5).rgb;
+  vec2 nudge=((n1.rb-.5)*.02+(n2.br-.5)*.03)*(.18+tooth)*smoothstep(.25,.75,n2.g+p.b*.6);
+  float cvr=edgeAt(w+nudge),aa=clamp(fwidth(cvr)*.75,.03,.5),m=smoothstep(.5-aa,.5+aa,cvr),soaked;
+  vec4 s;inkAt(w+nudge*.5,s,soaked);
   float grain=dot(pg,L)*(.05+.3*tooth);
   vec3 col=base*(1.+(p.b-.5)*.035+(p.g-.3)*.02);
   // pencil ruling
   float row=mod(w.y+.0001,rule.x),in_=step(-rule.y*rule.x-.5*rule.x,w.y)*step(w.y,rule.z+.5);
   float ln=min(abs(w.y+rule.x*clamp(floor(-w.y/rule.x+.5),0.,rule.y)),abs(w.y-rule.z+rule.x*clamp(floor((rule.z-w.y)/rule.x+.5),0.,rule.y)));
   col*=1.-.16*(1.-smoothstep(px*.5,px*1.3,ln))*(.6+.6*p.r);
-  float wetf=smoothstep(0.,.35,s.r),damp=smoothstep(0.,.5,s.b);
-  float Q=(s.g+s.a)*strength*(1.-pale*max(wetf,damp*.6))*(1.+.12*(p.b-.5));
+  float wetf=smoothstep(0.,.35,s.r)*m,damp=smoothstep(0.,.5,st(w).b);
+  float Q=mix(soaked,s.g+s.a,m)*strength*(1.-pale*max(wetf,damp*.6))*(1.+.12*(p.b-.5));
   col*=1.-.05*damp;
   col*=exp(-K*Q);
   col*=1.-grain*(1.-wetf)*(.55+.45*exp(-Q*2.));
   // the wet film has a surface: read its slope at two scales and reflect a window in it
-  vec2 g=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 u=vec2(cos(a),sin(a));g+=u*(min(st(w+u*.07).r,1.6)+.9*min(st(w+u*.2).r,1.6));}
+  if(wetf>.003){vec2 g=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 u=vec2(cos(a),sin(a));g+=u*(skin(w+u*.07)+.9*skin(w+u*.2));}
   g=g*.25;vec3 n=normalize(vec3(-g*.95-pg*.12*tooth*(1.-wetf*.7),1.));vec2 rf=2.*n.z*n.xy;
   vec2 tl=rf-L*.62,ax=vec2(dot(tl,L),dot(tl,vec2(-L.y,L.x)));
   float win=smoothstep(.34,.16,abs(ax.x))*smoothstep(.5,.3,abs(ax.y));
   float fres=.05+.5*pow(1.-n.z,1.5);
-  col+=wetf*(vec3(.96,.98,1.)*win*.62+vec3(.75,.85,1.)*fres*.16*(.5+.5*dot(normalize(n.xy+1e-4),L)));
+  col+=wetf*(vec3(.96,.98,1.)*win*.62+vec3(.75,.85,1.)*fres*.16*(.5+.5*dot(normalize(n.xy+1e-4),L)));}
   o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);}`;
 class Sheet{
   constructor(cv){this.cv=cv;const g=this.g=cv.getContext('webgl2',{antialias:true,alpha:false});if(!g)return;
@@ -307,12 +324,15 @@ class Sheet{
     this.T=[];this.simT=0;this.k=0}
   set(m,p){this.m=m;this.p=p;const g=this.g;if(!g)return;g.bindBuffer(g.ARRAY_BUFFER,this.a);g.bufferData(g.ARRAY_BUFFER,m.verts,g.STATIC_DRAW);this.stale=true}
   // lay out a grid over the writing, in paper coordinates, so the camera can move freely
-  grid(){const g=this.g,m=this.m,org=[m.x0-1,m.y0-.8],ext=[m.x1-m.x0+2,m.y1-m.y0+1.6],budget=(innerWidth<700?1.1e6:1.9e6)/(st.view==='one'?1:2)*quality;
+  grid(){const g=this.g,m=this.m,org=[m.x0-1,m.y0-.8],ext=[m.x1-m.x0+2,m.y1-m.y0+1.6],budget=(innerWidth<700?2e6:3e6)/(st.view==='one'?1:2)*quality;
     this.dens=Math.min(64-32*this.p.bleed,Math.sqrt(budget/(ext[0]*ext[1])));const W=Math.min(4096,Math.round(ext[0]*this.dens)),H=Math.round(ext[1]*this.dens);this.org=org;this.ext=ext;
-    if(this.W!==W||this.H!==H){for(const o of this.T){g.deleteTexture(o.t);g.deleteFramebuffer(o.f)}this.W=W;this.H=H;
-      this.T=[0,1,2].map(i=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);i<2?g.texImage2D(g.TEXTURE_2D,0,g.RGBA16F,W,H,0,g.RGBA,g.HALF_FLOAT,null):g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,W,H,0,g.RGBA,g.UNSIGNED_BYTE,null);
-        for(const k of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
-        const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)this.canSim=false;return{t,f}})}
+    if(this.W!==W||this.H!==H){for(const o of this.T){g.deleteTexture(o.t);g.deleteTexture(o.c);g.deleteFramebuffer(o.f)}if(this.ms){g.deleteFramebuffer(this.ms.f);g.deleteRenderbuffer(this.ms.b)}this.W=W;this.H=H;
+      const tex=fl=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);fl?g.texImage2D(g.TEXTURE_2D,0,g.RGBA16F,W,H,0,g.RGBA,g.HALF_FLOAT,null):g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,W,H,0,g.RGBA,g.UNSIGNED_BYTE,null);
+        for(const k of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);return t};
+      const ok=()=>{if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)this.canSim=false};
+      this.T=[0,1,2].map(i=>{const t=tex(i<2),c=i<2?tex(false):null,f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);if(c){g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT1,g.TEXTURE_2D,c,0);g.drawBuffers([g.COLOR_ATTACHMENT0,g.COLOR_ATTACHMENT1])}ok();return{t,c,f}});
+      // the nib is drawn multisampled, which is where partial coverage of a cell comes from
+      const b=g.createRenderbuffer(),f=g.createFramebuffer();g.bindRenderbuffer(g.RENDERBUFFER,b);g.renderbufferStorageMultisample(g.RENDERBUFFER,Math.min(4,g.getParameter(g.MAX_SAMPLES)),g.RGBA8,W,H);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.RENDERBUFFER,b);ok();this.ms={f,b}}
     g.disable(g.SCISSOR_TEST);g.clearColor(0,0,0,0);for(const o of this.T){g.bindFramebuffer(g.FRAMEBUFFER,o.f);g.clear(g.COLOR_BUFFER_BIT)}this.simT=0;this.k=0;this.stale=false}
   quad(){const g=this.g;g.bindBuffer(g.ARRAY_BUFFER,this.qd);g.vertexAttribPointer(0,4,g.FLOAT,false,0,0);g.drawArrays(g.TRIANGLES,0,3)}
   // bring the ink up to time t; returns how far behind it still is
@@ -327,10 +347,13 @@ class Sheet{
       this.simT+=dt;if(a>c)continue;
       const pad=1.6+1.6*p.bleed,X=Math.max(0,Math.floor((a-pad-org[0])*dens)),Y=Math.max(0,Math.floor((b-pad-org[1])*dens));
       g.enable(g.SCISSOR_TEST);g.scissor(X,Y,Math.min(W,Math.ceil((c+pad-org[0])*dens))-X,Math.min(H,Math.ceil((d+pad-org[1])*dens))-Y);
-      g.bindFramebuffer(g.FRAMEBUFFER,this.T[2].f);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
-      if(n1>n0){g.useProgram(this.film.p);g.uniform4f(this.film.u.v,org[0]+ext[0]/2,org[1]+ext[1]/2,2/ext[0],2/ext[1]);g.uniform1f(this.film.u.wet,p.wet);g.enable(g.BLEND);g.blendEquation(g.MAX);g.bindBuffer(g.ARRAY_BUFFER,this.a);g.vertexAttribPointer(0,4,g.FLOAT,false,0,0);g.drawArrays(g.TRIANGLES,n0*12,(n1-n0)*12);g.blendEquation(g.FUNC_ADD);g.disable(g.BLEND)}
+      g.bindFramebuffer(g.FRAMEBUFFER,this.ms.f);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
+      // start a couple of steps back within the stroke, so no seam shows where one frame's ink meets the next
+      let nb=n0;while(nb>0&&n0-nb<3&&m.times[nb]-m.times[nb-1]<.05)nb--;
+      if(n1>n0){g.useProgram(this.film.p);g.uniform4f(this.film.u.v,org[0]+ext[0]/2,org[1]+ext[1]/2,2/ext[0],2/ext[1]);g.uniform1f(this.film.u.wet,p.wet);g.enable(g.BLEND);g.blendEquation(g.MAX);g.bindBuffer(g.ARRAY_BUFFER,this.a);g.vertexAttribPointer(0,4,g.FLOAT,false,0,0);g.drawArrays(g.TRIANGLES,nb*12,(n1-nb)*12);g.blendEquation(g.FUNC_ADD);g.disable(g.BLEND)}
+      g.bindFramebuffer(g.READ_FRAMEBUFFER,this.ms.f);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,this.T[2].f);g.blitFramebuffer(0,0,W,H,0,0,W,H,g.COLOR_BUFFER_BIT,g.NEAREST);
       const u=this.step.u,sc=(dens/40)**2;g.useProgram(this.step.p);g.bindFramebuffer(g.FRAMEBUFFER,this.T[1-this.k].f);
-      [this.T[this.k].t,this.T[2].t,this.P].forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x)});g.uniform1i(u.S,0);g.uniform1i(u.N,1);g.uniform1i(u.P,2);
+      [this.T[this.k].t,this.T[2].t,this.P,this.T[this.k].c].forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x)});g.uniform1i(u.S,0);g.uniform1i(u.N,1);g.uniform1i(u.P,2);g.uniform1i(u.C,3);
       g.uniform2f(u.e,1/W,1/H);g.uniform2f(u.org,...org);g.uniform2f(u.ext,...ext);g.uniform1f(u.dt,dt);g.uniform1f(u.kf,Math.min(.22,6.5*sc*dt));g.uniform1f(u.kp,Math.min(.5,(.5+22*p.bleed)*sc*dt));
       for(const k of['tooth','soak','bleed','dry'])g.uniform1f(u[k],p[k]);this.quad();this.k=1-this.k}
     g.disable(g.SCISSOR_TEST);g.activeTexture(g.TEXTURE0);return t-this.simT}
@@ -350,9 +373,9 @@ class Sheet{
     const ang=p.light*Math.PI/180,Lx=Math.cos(ang),Ly=Math.sin(ang),wet=sim&&lag<.6;
     g.disable(g.BLEND);
     if(show==='ink'){const u=this.show.u,B=PAPERS[p.paper][1];g.useProgram(this.show.p);
-      [wet?this.T[this.k].t:null,this.P].forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x)});g.uniform1i(u.S,0);g.uniform1i(u.P,1);
+      [wet?this.T[this.k].t:null,this.P,wet?this.T[this.k].c:null].forEach((x,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,x)});g.uniform1i(u.S,0);g.uniform1i(u.P,1);g.uniform1i(u.C,2);
       g.uniform2f(u.org,...(this.org||[0,0]));g.uniform2f(u.ext,...(wet?this.ext:[1e-6,1e-6]));g.uniform2f(u.cen,cx,cy);g.uniform2f(u.half_,w/S/2,h/S/2);g.uniform3f(u.K,...INKS[p.ink][1]);g.uniform1f(u.pale,INKS[p.ink][2]);g.uniform3f(u.base,...B);g.uniform4f(u.rule,m.lay.pitch,m.lay.rows-1,m.xh,0);
-      g.uniform1f(u.tooth,p.tooth);g.uniform1f(u.strength,p.dark);g.uniform1f(u.cell,1/(this.dens||40));g.uniform1f(u.px,1/S);g.uniform2f(u.L,Lx,Ly);this.quad();g.activeTexture(g.TEXTURE0)}
+      g.uniform1f(u.tooth,p.tooth);g.uniform1f(u.strength,p.dark);g.uniform1f(u.px,1/S);g.uniform2f(u.L,Lx,Ly);this.quad();g.activeTexture(g.TEXTURE0)}
     else{const pc=paper();g.clearColor(...pc,1);g.clear(g.COLOR_BUFFER_BIT)}
     g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);flat();
     const X=w/S,px=1/S;if(show!=='ink')for(let l=0;l<m.lay.rows;l++)for(const y of[-l*m.lay.pitch,m.xh-l*m.lay.pitch])this.poly([[cx-X,y-px/2],[cx+X,y-px/2],[cx+X,y+px/2],[cx-X,y+px/2]],[.45,.55,.95,.55]);
