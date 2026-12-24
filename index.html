@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stroke rhythm bench</title>
-<meta name="claude:search" content="A tuning bench for simulated broad-nib italic calligraphy. It writes words such as minimum stroke by stroke in flat black, with sliders for pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
+<meta name="claude:search" content="A tuning bench for simulated broad-nib italic calligraphy. It writes typed lower-case words or a pangram stroke by stroke in flat black, with sliders for pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@1,500&display=swap">
 <style>
 :root{color-scheme:light dark;--desk:light-dark(#1d3590,#101d55);--well:light-dark(#152a78,#0a1440);--text:#fff;--soft:#cfd8ff;--red:#ff5a36;--paper:light-dark(#fff,#f1f1ee);--ink:#0c0c10}
@@ -20,7 +20,8 @@ button:disabled{opacity:.45;cursor:default}
 <style>
 #stage{position:sticky;top:0;z-index:2;background:var(--desk);box-shadow:0 6px 18px #0005}
 .sheet{position:relative;background:var(--paper);height:clamp(220px,40vw,400px)}
-.two .sheet{height:clamp(140px,24vw,230px)}.two .sheet+.sheet{border-top:2px solid var(--desk)}
+.two .sheet{height:clamp(140px,24vw,230px)}.long .sheet{height:clamp(250px,46vw,470px)}.two.long .sheet{height:clamp(170px,30vw,300px)}
+.two .sheet+.sheet{border-top:2px solid var(--desk)}
 .sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sheet b{position:absolute;left:16px;top:8px;color:#1d3590;font-size:16px}
 #trace{position:relative;height:52px;background:var(--well)}
@@ -43,6 +44,7 @@ main{padding:20px max(16px,3vw) 48px;max-width:1240px;margin:auto}
 h1{font:italic 500 34px/1.05 Alegreya,Georgia,serif;margin:0 0 6px}h2{font-size:20px;margin:0 0 4px}
 p{margin:0 0 14px;max-width:62ch;color:var(--soft)}
 .grp{margin:0 0 14px}.grp>span{width:64px;font-weight:700}
+#own{flex:0 1 340px;min-height:44px;font:inherit;border:0;border-radius:6px;padding:0 14px;background:var(--text);color:#0c0c10}#own::placeholder{color:#555c78}#hint{font-size:15px}
 #cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;margin-top:22px}
 .k{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:17px;padding-top:6px}
 .k output{font-weight:700;font-variant-numeric:tabular-nums}
@@ -56,7 +58,8 @@ p{margin:0 0 14px;max-width:62ch;color:var(--soft)}
 <main>
 <h1>Stroke rhythm bench</h1>
 <p>Broad nib, 2 mm wide, italic, flat black. Tune until the rhythm feels like a hand. Pressure waits for the ink.</p>
-<div class="row grp" id="words"><span>Word</span></div>
+<div class="row grp" id="words"><span>Words</span></div>
+<div class="row grp"><span></span><input id="own" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Or type your own" aria-label="Your own words"><small id="hint" hidden>Lower-case a to z only for now.</small></div>
 <div class="row grp" id="shows"><span>Show</span></div>
 <div class="row grp" id="views"><span>View</span></div>
 <div id="test" hidden><h2>Which one has your speed settings?</h2><p id="say">The other moves at constant speed, with the same shapes and the same total time.</p><div class="row"><button id="g0">First</button><button id="g1">Second</button><button id="next" class="go" hidden>Next pair</button></div></div>
@@ -69,7 +72,7 @@ p{margin:0 0 14px;max-width:62ch;color:var(--soft)}
 const $=i=>document.getElementById(i);
 // key: [label, min, max, step, default, format]
 const SPEED={tempo:['Top speed',5,90,1,28,v=>v+' mm/s'],curve:['Slowing on curves',0,.8,.01,.33,v=>(+v).toFixed(2)],ease:['Distance to reach full speed',.1,6,.1,1.6,v=>(v*2).toFixed(1)+' mm'],up:['Upstroke speed',.5,2,.05,1.2,v=>(+v).toFixed(2)+'×'],pause:['Settle before each stroke',0,.8,.01,.14,v=>Math.round(v*1000)+' ms'],air:['Speed in the air',.5,5,.1,1.8,v=>(+v).toFixed(1)+'×']};
-const FORM={angle:['Nib angle',15,70,1,45,v=>v+'°'],slant:['Slant',0,20,.5,7,v=>v+'°'],xh:['Letter height',3.5,8,.1,5,v=>(+v).toFixed(1)+' nibs'],width:['Letter width',.35,.9,.01,.54,v=>Math.round(v*100)+'% of height'],arch:['Where arches spring from',.15,.85,.01,.45,v=>Math.round(v*100)+'% up'],space:['Space between letters',.7,1.6,.01,1.02,v=>Math.round(v*100)+'%'],drift:['Hand drift',0,1,.05,.2,v=>Math.round(v*100)+'%']};
+const FORM={angle:['Nib angle',15,70,1,45,v=>v+'°'],slant:['Slant',0,20,.5,7,v=>v+'°'],xh:['Letter height',3.5,8,.1,5,v=>(+v).toFixed(1)+' nibs'],width:['Letter width',.35,.9,.01,.54,v=>Math.round(v*100)+'% of height'],arch:['Where arches spring from',.15,.85,.01,.45,v=>Math.round(v*100)+'% up'],asc:['Ascenders and tails',.4,1.4,.02,.78,v=>Math.round(v*100)+'% of height'],space:['Space between letters',.7,1.6,.01,1.02,v=>Math.round(v*100)+'%'],drift:['Hand drift',0,1,.05,.2,v=>Math.round(v*100)+'%']};
 const ALL={...SPEED,...FORM};
 const defaults=()=>({...Object.fromEntries(Object.entries(ALL).map(([k,v])=>[k,v[4]])),join:false});
 const NIB=2,THICK=.09,DS=.05; // nib in mm; nib thickness and sample spacing in nib widths
@@ -77,34 +80,88 @@ const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return (s-Math.floor(s)
 const wander=(i,c)=>(hash(i+c*31)+hash(i+1+c*31))/2; // neighbouring letters share a term, so drift is correlated
 
 // ---- Letter forms: centrelines in nib widths, upright, baseline at 0
-function letters(p,word){
-  const h=Math.sin(p.angle*Math.PI/180)/2,B=h,T=p.xh-h,strokes=[],dots=[];
-  let cur=null,x=0,L=0;
+// How much each side of a letter closes up to its neighbour: straight 0, round, open
+const LEFT={a:.1,c:.1,d:.1,e:.1,g:.1,o:.1,q:.1,s:.12,v:.08,w:.08,x:.12,z:.12},RIGHT={b:.1,o:.1,p:.1,s:.12,c:.28,e:.26,f:.2,r:.3,k:.26,x:.26,z:.24,v:.14,w:.14,t:.06};
+const ENTRY='ijmnpruvwy',PEN_JOINS='acdehiklmntu'; // which letters can take, and give, a joining stroke
+function word(p,text,first){
+  const h=Math.sin(p.angle*Math.PI/180)/2,B=h,T=p.xh-h,H=T-B,A=T+p.asc*p.xh,D=B-p.asc*p.xh,strokes=[],late=[],R=1.05,d=p.drift;
+  let cur=null,L=0,open=false,joins=false,W=0,spring=0,x=0;
   const start=(a,b)=>{cur={pts:[[a,b]],L,flick:false};strokes.push(cur)};
-  const cub=(a,b,c,d,e,f)=>{const [u,v]=cur.pts.at(-1);for(let i=1;i<=48;i++){const t=i/48,s=1-t;cur.pts.push([s*s*s*u+3*s*s*t*a+3*s*t*t*c+t*t*t*e,s*s*s*v+3*s*s*t*b+3*s*t*t*d+t*t*t*f])}};
+  const cub=(a,b,c,e,f,g)=>{const [u,v]=cur.pts.at(-1);for(let i=1;i<=48;i++){const t=i/48,s=1-t;cur.pts.push([s*s*s*u+3*s*s*t*a+3*s*t*t*c+t*t*t*f,s*s*s*v+3*s*s*t*b+3*s*t*t*e+t*t*t*g])}};
   const line=(a,b)=>{const [u,v]=cur.pts.at(-1);cub(u+(a-u)/3,v+(b-v)/3,u+(a-u)*2/3,v+(b-v)*2/3,a,b)};
-  const R=1.05;
-  [...word].forEach((ch,i,all)=>{
-    L=i;const d=p.drift,W=p.width*p.xh*(1+.09*d*wander(i,1)),S=p.width*p.xh*p.space*(1+.1*d*wander(i,2));
-    const spring=B+(T-B)*Math.min(.9,Math.max(.1,p.arch+.12*d*wander(i,3)));
-    if(p.join&&i)cub(x-S*.55,B,x-S*.3,B+(T-B)*.55,x,T);else{start(x-.75,T-.75);line(x,T)}
-    const arch=a=>{line(a,B);line(a,spring);cub(a+.03*W,spring+.45*(T-spring),a+.42*W,T,a+.74*W,T);cub(a+.93*W,T,a+W,T-.3,a+W,T-R)};
-    if(ch==='n'){arch(x);x+=W}
-    if(ch==='m'){arch(x);x+=W;arch(x);x+=W}
-    if(ch==='u'){const fall=B+T-spring;line(x,B+R);cub(x,B+.3,x+.07*W,B,x+.26*W,B);cub(x+.58*W,B,x+.97*W,fall-.45*(fall-B),x+W,fall);line(x+W,T);x+=W}
-    if(ch==='i')dots.push([x,i]);
-    line(x,B+R);cub(x,B+.3,x+.1,B,x+.38,B);
-    if(!(p.join&&i<all.length-1)){cub(x+.68,B,x+.95,B+.3,x+1.25,B+.7);cur.flick=true}
-    x+=S;
+  // shared parts
+  const entry=a=>{if(open){const [u]=cur.pts.at(-1),q=a-u;cub(u+.36*q,B,u+.65*q,B+H*.55,a,T)}else{start(a-.75,T-.75);line(a,T)}open=false};
+  const tall=a=>{start(a-.65,A-.65);line(a,A)};
+  const out=(a,b,c,e,f,g)=>{if(joins)open=true;else{cub(a,b,c,e,f,g);cur.flick=true}};
+  const exit=a=>{line(a,B+R);cub(a,B+.3,a+.1,B,a+.38,B);out(a+.68,B,a+.95,B+.3,a+1.25,B+.7)};
+  const over=a=>{cub(a+.03*W,spring+.45*(T-spring),a+.42*W,T,a+.74*W,T);cub(a+.93*W,T,a+W,T-.3,a+W,T-R)};
+  const arch=a=>{line(a,B);line(a,spring);over(a)};
+  const cup=a=>{const fall=B+T-spring;cub(a,B+.3,a+.07*W,B,a+.26*W,B);cub(a+.58*W,B,a+.97*W,fall-.45*(fall-B),a+W,fall);line(a+W,T)};
+  const bowl=a=>{start(a+.97*W,T-.06);cub(a+.74*W,T+.02,a+.54*W,T,a+.4*W,T-.26);cub(a+.13*W,T-.8,a,T-H*.45,a,B+R);cup(a)};
+  const belly=a=>{line(a+W,B+H*.5);cub(a+W,B+H*.2,a+.72*W,B,a+.4*W,B);cub(a+.24*W,B,a+.1*W,B+.08,a+.02*W,B+.3)};
+  const tail=a=>{line(a,D+1.6);cub(a,D+.4,a-.3*W,D,a-.66*W,D);cub(a-.9*W,D,a-1.1*W,D+.2,a-1.22*W,D+.6)};
+  const left=(a,w)=>{cub(a+.2*w,T,a,B+.68*H,a,B+.42*H);cub(a,B+.12*H,a+.17*w,B,a+.45*w,B)};
+  const bar=(a,b)=>{start(a,T);line(b,T)};
+  const vee=(a,w)=>{cub(a+.1*w,B+.62*H,a+.28*w,B+.25*H,a+.42*w,B);cub(a+.72*w,B+.28*H,a+1.06*w,B+.62*H,a+w,T)};
+  // each letter draws itself from x and returns the position of its right-hand edge
+  const G={
+    a(){bowl(x);exit(x+W);return W},
+    b(){tall(x);arch(x);belly(x);return W},
+    c(){const w=.86*W;start(x+w,T-.3);cub(x+.88*w,T+.02,x+.74*w,T,x+.6*w,T);left(x,w);out(x+.68*w,B,x+.88*w,B+.2,x+1.08*w,B+.75);return .9*w},
+    d(){bowl(x);tall(x+W);exit(x+W);return W},
+    e(){const w=.84*W;start(x+.04*w,B+.43*H);cub(x+.4*w,B+.47*H,x+w,B+.6*H,x+.97*w,B+.83*H);cub(x+.95*w,T-.04*H,x+.8*w,T,x+.58*w,T);left(x,w);out(x+.7*w,B,x+.9*w,B+.2,x+1.1*w,B+.75);return .92*w},
+    f(){start(x+1.75,A-.4);cub(x+1.5,A-.02,x+1.25,A,x+1,A);cub(x+.3,A,x,A-.8,x,A-1.9);line(x,D+1.6);cub(x,D+.4,x-.3,D,x-.85,D);cub(x-1.2,D,x-1.45,D+.15,x-1.65,D+.45);bar(x-.8,x+1.2);return .1*W},
+    g(){bowl(x);tail(x+W);return W},
+    h(){tall(x);arch(x);exit(x+W);return W},
+    i(){entry(x);exit(x);late.push([L,x,'dot']);return 0},
+    j(){entry(x);tail(x);late.push([L,x,'dot']);return 0},
+    k(){tall(x);line(x,B);const w=.86*W;start(x,B+.42*H);cub(x+.08*w,B+.75*H,x+.4*w,T,x+.68*w,T);cub(x+1.02*w,T,x+.95*w,B+.56*H,x+.3*w,B+.5*H);cub(x+.55*w,B+.42*H,x+.6*w,B,x+.95*w,B);out(x+1.08*w,B,x+1.2*w,B+.25,x+1.33*w,B+.6);return .95*w},
+    l(){tall(x);exit(x);return 0},
+    m(){entry(x);arch(x);arch(x+W);exit(x+2*W);return 2*W},
+    n(){entry(x);arch(x);exit(x+W);return W},
+    o(){const w=.98*W;start(x+.6*w,T);left(x,w);cub(x+.8*w,B,x+w,B+.32*H,x+w,B+.58*H);cub(x+w,B+.88*H,x+.86*w,T,x+.55*w,T);return w},
+    p(){entry(x);line(x,D);start(x,spring);over(x);belly(x);return W},
+    q(){bowl(x);line(x+W,D);line(x+W+.6,D+.6);cur.flick=true;return W},
+    r(){entry(x);line(x,B);line(x,spring);cub(x+.03*W,spring+.45*(T-spring),x+.32*W,T,x+.56*W,T);cub(x+.68*W,T,x+.76*W,T-.1,x+.84*W,T-.38);return .78*W},
+    s(){const w=.74*W;start(x+w,T-.4);cub(x+.88*w,T-.02,x+.72*w,T,x+.55*w,T);cub(x+.2*w,T,x,B+.92*H,x+.04*w,B+.75*H);cub(x+.1*w,B+.54*H,x+.94*w,B+.5*H,x+.96*w,B+.25*H);cub(x+.98*w,B+.06*H,x+.72*w,B,x+.45*w,B);cub(x+.25*w,B,x+.08*w,B+.05,x-.06*w,B+.42);return w},
+    t(){start(x,T+1.25);exit(x);if(joins)late.push([L,x,'bar']);else bar(x-.75,x+1.05);return 0},
+    u(){entry(x);line(x,B+R);cup(x);exit(x+W);return W},
+    v(){entry(x);vee(x,.88*W);return .88*W},
+    w(){entry(x);vee(x,.8*W);vee(x+.8*W,.8*W);return 1.6*W},
+    x(){const w=.86*W;start(x-.2,T-.5);cub(x+.02*w,T+.02,x+.18*w,T+.05,x+.27*w,T-.18*H);line(x+.7*w,B+.18*H);cub(x+.78*w,B-.02,x+.95*w,B,x+1.15*w,B+.55);cur.flick=true;start(x+w,T-.05);line(x-.04*w,B+.05);return w},
+    y(){entry(x);line(x,B+R);cup(x);tail(x+W);return W},
+    z(){const w=.84*W;start(x-.05*w,T-.3);cub(x+.15*w,T+.08,x+.6*w,T-.08,x+w,T);line(x,B);cub(x+.35*w,B+.12,x+.75*w,B-.1,x+1.08*w,B+.35);return w}
+  };
+  [...text].forEach((ch,i,all)=>{
+    L=first+i;W=p.width*p.xh*(1+.09*d*wander(L,1));spring=B+H*Math.min(.9,Math.max(.1,p.arch+.12*d*wander(L,3)));
+    const next=all[i+1];joins=!!(p.join&&next&&PEN_JOINS.includes(ch)&&ENTRY.includes(next));
+    x+=G[ch]();
+    if(next)x+=p.width*p.xh*p.space*(1+.1*d*wander(L,2))*(1-(RIGHT[ch]||0)-(LEFT[next]||0));
   });
-  for(const [a,i] of dots){L=i;const y=p.xh+1.55;start(a-.1,y);line(a+.24,y-.3)}
-  const k=Math.tan(p.slant*Math.PI/180);
-  for(const s of strokes){const kk=k+Math.tan(.035*p.drift*wander(s.L,4)),by=.22*p.drift*wander(s.L,5);s.pts=s.pts.map(([a,b])=>[a+b*k+(b-p.xh/2)*(kk-k),b+by])}
-  return strokes;
+  // dots, and the crossbars of joined t's, wait until the word is finished
+  for(const [l,a,what] of late){L=l;if(what==='dot'){const y=p.xh+1.55;start(a-.1,y);line(a+.24,y-.3)}else bar(a-.75,a+1.05)}
+  return{strokes,w:x};
+}
+function letters(p,text,aspect){
+  let n=0;const words=text.split(' ').filter(Boolean).map(t=>{const o=word(p,t,n);n+=t.length;return o});
+  const space=p.width*p.xh*p.space*1.8,reach=p.xh*(1+2*p.asc),pitch=reach+.8;
+  // try every sensible line break and keep the one that shows the letters largest
+  let best=null;
+  const wide=words.reduce((a,o)=>a+o.w+space,0);
+  for(let lim=wide;lim>wide/8;lim*=.96){
+    const rows=[[]];let w=0,mx=0;for(const o of words){if(rows.at(-1).length&&w+o.w>lim){rows.push([]);w=0}rows.at(-1).push(o);mx=Math.max(mx,w+o.w);w+=o.w+space}
+    const s=Math.min(aspect/(mx+4),1/(rows.length*pitch));if(!best||s>best.top*.985)best={top:Math.max(s,best?best.top:0),rows}; // near-ties go to the more even lines
+  }
+  const k=Math.tan(p.slant*Math.PI/180),out=[];
+  best.rows.forEach((row,r)=>{let ox=0;for(const o of row){for(const s of o.strokes){
+    const kk=k+Math.tan(.035*p.drift*wander(s.L,4)),by=.22*p.drift*wander(s.L,5);
+    let lo=1e9,hi=-1e9;const q=s.pts.map(([a,b])=>{lo=Math.min(lo,b);hi=Math.max(hi,b);return[ox+a+b*k+(b-p.xh/2)*(kk-k),b+by-r*pitch]});
+    out.push({...s,pts:q,lo,hi})}ox+=o.w+space}});
+  return{strokes:out,rows:best.rows.length,pitch,lo:Math.min(...out.map(s=>s.lo))-.5,hi:Math.max(...out.map(s=>s.hi))+.5};
 }
 // ---- Timing: speed from curvature, limited by how fast the pen can gather and lose speed
-function perform(p,word,flat){
-  const strokes=letters(p,word),V=p.tempo/NIB;let len=0,time=0;
+function perform(p,text,aspect,flat){
+  const lay=letters(p,text,aspect),strokes=lay.strokes,V=p.tempo/NIB;let len=0,time=0;
   for(const s of strokes){
     const q=[s.pts[0]];let acc=0;
     for(let i=1;i<s.pts.length;i++){let [ax,ay]=s.pts[i-1];const [bx,by]=s.pts[i];let d=Math.hypot(bx-ax,by-ay);while(acc+d>=DS){const f=(DS-acc)/d;ax+=(bx-ax)*f;ay+=(by-ay)*f;q.push([ax,ay]);d=Math.hypot(bx-ax,by-ay);acc=0}acc+=d}
@@ -127,7 +184,7 @@ function perform(p,word,flat){
   const path=[],ink=[];let t=0,last=null;
   for(const s of strokes){
     const [sx,sy]=s.q[0];
-    if(last){const [ax,ay]=last,D=Math.hypot(sx-ax,sy-ay),dur=D/(V*p.air)+.08;
+    if(last){const [ax,ay]=last,D=Math.hypot(sx-ax,sy-ay),far=D<4?D:4*Math.sqrt(D/4),dur=far/(V*p.air)+.08;
       for(let i=1;i<=20;i++){const u=i/20,e=flat?u:u*u*u*(u*(6*u-15)+10);path.push([ax+(sx-ax)*e,ay+(sy-ay)*e,Math.sin(Math.PI*u*.86),t+dur*u,-1])}t+=dur}
     else{path.push([sx,sy,1,0,-1]);t=.35}
     const set=Math.max(.02,p.pause);path.push([sx,sy,last?.3:.5,t+set*.3,-1]);t+=set;
@@ -145,7 +202,8 @@ function perform(p,word,flat){
     times[i]=tt;
   });
   let x0=1e9,x1=-1e9;for(const [a] of path){x0=Math.min(x0,a);x1=Math.max(x1,a)}
-  return{path,verts,times,dur:t+.3,x0:x0-.8,x1:x1+.8,xh:p.xh,V,rect};
+  const y0=lay.lo-(lay.rows-1)*lay.pitch;
+  return{path,verts,times,lay,y0,y1:lay.hi,dur:t+.3,x0:x0-.8,x1:x1+.8,xh:p.xh,V,rect};
 }
 function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const half=Q=>{const h=[];for(const p of Q){while(h.length>1){const a=h.at(-2),b=h.at(-1);if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>1e-9)break;h.pop()}h.push(p)}h.pop();return h};return[...half(P),...half([...P].reverse())]}
 const find=(n,get,t)=>{let a=0,b=n;while(a<b){const m=a+b>>1;get(m)<=t?a=m+1:b=m}return a};
@@ -165,10 +223,10 @@ class Sheet{
     const w=this.cv.clientWidth,h=this.cv.clientHeight,d=Math.min(3,devicePixelRatio||1);if(!w)return;
     if(this.cv.width!==Math.round(w*d)||this.cv.height!==Math.round(h*d)){this.cv.width=Math.round(w*d);this.cv.height=Math.round(h*d)}
     g.viewport(0,0,this.cv.width,this.cv.height);const pc=paper();g.clearColor(...pc,1);g.clear(g.COLOR_BUFFER_BIT);
-    const mid=(m.x0+m.x1)/2,whole=Math.min(w/(m.x1-m.x0),h/(m.xh+4));let S=whole,cx=mid;
-    if(follow){let e=Math.min(1,Math.max(0,(t-m.dur)/1.2));e=e*e*(3-2*e);const near=Math.max(whole,h/(m.xh+3.6));let s=0;for(let i=-6;i<=6;i++)s+=at(m,Math.min(m.dur,Math.max(0,t+i*.16)))[0];const half=w/near/2,fx=Math.min(Math.max(s/13,m.x0+half),Math.max(m.x0+half,m.x1-half));S=near+(whole-near)*e;cx=fx+(mid-fx)*e}
-    const cy=m.xh/2+.35;g.uniform4f(this.uv,cx,cy,2*S/w,2*S/h);
-    const X=w/S,px=1/S;for(const y of[0,m.xh])this.poly([[cx-X,y-px/2],[cx+X,y-px/2],[cx+X,y+px/2],[cx-X,y+px/2]],[.45,.55,.95,.55]);
+    const mid=(m.x0+m.x1)/2,midY=(m.y0+m.y1)/2,whole=Math.min(w/(m.x1-m.x0),h/(m.y1-m.y0+1.6));let S=whole,cx=mid,cy=midY;
+    if(follow){let e=Math.min(1,Math.max(0,(t-m.dur)/1.2));e=e*e*(3-2*e);const near=Math.max(whole,h/(m.lay.hi-m.lay.lo+1.2));let s=0,ln=0;for(let i=-6;i<=6;i++){const q=at(m,Math.min(m.dur,Math.max(0,t+i*.16)));s+=q[0];ln+=Math.min(m.lay.rows-1,Math.max(0,Math.round((m.xh/2-q[1])/m.lay.pitch)))}const half=w/near/2,fx=Math.min(Math.max(s/13,m.x0+half),Math.max(m.x0+half,m.x1-half));S=near+(whole-near)*e;const fy=(m.lay.lo+m.lay.hi)/2-ln/13*m.lay.pitch;cx=fx+(mid-fx)*e;cy=fy+(midY-fy)*e}
+    g.uniform4f(this.uv,cx,cy,2*S/w,2*S/h);
+    const X=w/S,px=1/S;for(let l=0;l<m.lay.rows;l++)for(const y of[-l*m.lay.pitch,m.xh-l*m.lay.pitch])this.poly([[cx-X,y-px/2],[cx+X,y-px/2],[cx+X,y+px/2],[cx-X,y+px/2]],[.45,.55,.95,.55]);
     if(show!=='dot'){const n=find(m.times.length,i=>m.times[i],t);g.bindBuffer(g.ARRAY_BUFFER,this.a);g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);g.uniform4f(this.uc,.047,.047,.063,1);g.uniform1f(this.um,show==='speed'?1:0);g.drawArrays(g.TRIANGLES,0,n*12)}
     if(t<m.dur){const[x,y,z]=at(m,t);
       const shape=show==='dot'?Array.from({length:28},(_,i)=>[Math.cos(i*Math.PI/14)*.3,Math.sin(i*Math.PI/14)*.3]):m.rect(1.06,.2),k=1+z*.18,mv=(ox,oy)=>shape.map(q=>[x+ox+q[0]*k,y+oy+q[1]*k]);
@@ -178,28 +236,33 @@ class Sheet{
 const paper=()=>{const c=getComputedStyle(document.querySelector('.sheet')).backgroundColor.match(/[\d.]+/g).map(Number);return c.slice(0,3).map(v=>v/255)};
 
 // ---- State
+const FOX='the quick brown fox jumps over the lazy dog';
+const clean=v=>String(v).toLowerCase().replace(/[^a-z ]/g,'').replace(/ +/g,' ').trim().slice(0,60);
 const KEY='rhythm-bench-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let st={A:defaults(),B:{...defaults(),curve:.6,ease:3,pause:.24},slot:'A',word:'minimum',show:'ink',view:'one',follow:innerWidth<620,rate:'1'};
-let t=0,playing=false,then=0,models=[],truth=0,score=[0,0],answered=false,sheets=[];
-const WORDS=['minimum','minim','nun','mini','mum'],SHOWS={ink:'Ink',dot:'Dot only',speed:'Speed as colour'},VIEWS={one:'One',two:'A and B',blind:'Blind test'};
-const merge=o=>{if(!o||typeof o!=='object')return;const num=(d,s)=>{for(const k in ALL)if(Number.isFinite(s?.[k]))d[k]=Math.min(ALL[k][2],Math.max(ALL[k][1],s[k]));if(s)d.join=!!s.join};num(st.A,o.A);num(st.B,o.B);if(o.slot==='B')st.slot='B';if(WORDS.includes(o.word))st.word=o.word;if(SHOWS[o.show])st.show=o.show;if(VIEWS[o.view])st.view=o.view;if('follow'in o)st.follow=!!o.follow;if(['1','.5','.25'].includes(o.rate))st.rate=o.rate};
+let st={A:defaults(),B:{...defaults(),curve:.6,ease:3,pause:.24},slot:'A',text:FOX,show:'ink',view:'one',follow:innerWidth<620,rate:'1'};
+let t=0,playing=false,then=0,models=[],truth=0,score=[0,0],answered=false,sheets=[],builtFor=0;
+const WORDS={[FOX]:'Quick brown fox',minimum:'minimum'},SHOWS={ink:'Ink',dot:'Dot only',speed:'Speed as colour'},VIEWS={one:'One',two:'A and B',blind:'Blind test'};
+const merge=o=>{if(!o||typeof o!=='object')return;const num=(d,s)=>{for(const k in ALL)if(Number.isFinite(s?.[k]))d[k]=Math.min(ALL[k][2],Math.max(ALL[k][1],s[k]));if(s)d.join=!!s.join};num(st.A,o.A);num(st.B,o.B);if(o.slot==='B')st.slot='B';if(typeof o.text==='string'&&clean(o.text))st.text=clean(o.text);if(SHOWS[o.show])st.show=o.show;if(VIEWS[o.view])st.view=o.view;if('follow'in o)st.follow=!!o.follow;if(['1','.5','.25'].includes(o.rate))st.rate=o.rate};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const end=()=>Math.max(...models.map(m=>m.dur))+(st.follow?1.3:0);
 function rebuild(){
   const p=st[st.slot];
-  models=st.view==='two'?[perform(st.A,st.word),perform(st.B,st.word)]:st.view==='blind'?[0,1].map(i=>perform(p,st.word,i!==truth)):[perform(p,st.word)];
+  $('sheets').className=(st.view==='one'?'':'two')+(st.text.length>12?' long':'');$('s1').hidden=st.view==='one';
+  const c=$('c0'),asp=(c.clientWidth||700)/(c.clientHeight||300);builtFor=asp;
+  models=st.view==='two'?[perform(st.A,st.text,asp),perform(st.B,st.text,asp)]:st.view==='blind'?[0,1].map(i=>perform(p,st.text,asp,i!==truth)):[perform(p,st.text,asp)];
   models.forEach((m,i)=>sheets[i].set(m));trace();save();
 }
-function trace(){const w=$('trace').clientWidth,m=models[st.view==='two'&&st.slot==='B'?1:0],E=end(),mx=Math.max(...m.path.map(a=>a[4]))||1;let d='',on=false,lx=0;
-  for(const a of m.path){const x=(a[3]/E*w).toFixed(1);if(a[4]<0){if(on)d+=`L${lx} 52Z`;on=false}else{if(!on)d+=`M${x} 52`;d+=`L${x} ${(50-a[4]/mx*32).toFixed(1)}`;on=true;lx=x}}
+function trace(){const w=$('trace').clientWidth,m=models[st.view==='two'&&st.slot==='B'?1:0],E=end(),mx=Math.max(...m.path.map(a=>a[4]))||1;let d='',on=false,lx=0,n=0;const skip=Math.ceil(m.path.length/1800);
+  for(const a of m.path){if(on&&a[4]>=0&&n++%skip)continue;const x=(a[3]/E*w).toFixed(1);if(a[4]<0){if(on)d+=`L${lx} 52Z`;on=false}else{if(!on)d+=`M${x} 52`;d+=`L${x} ${(50-a[4]/mx*32).toFixed(1)}`;on=true;lx=x}}
   $('area').setAttribute('d',st.view==='blind'?'':d+(on?`L${lx} 52Z`:''));}
 function paint(){models.forEach((m,i)=>sheets[i].draw(t,st.show,st.follow));const f=Math.min(1,t/end()),x=f*$('trace').clientWidth;$('head').setAttribute('x1',x);$('head').setAttribute('x2',x);$('scrub').value=Math.round(f*1000);$('scrub').setAttribute('aria-valuetext',t.toFixed(1)+' seconds')}
 function tick(now){if(!playing)return;t+=Math.min(.1,(now-then)/1000)*+st.rate;then=now;if(t>=end()){t=end();playing=false;sync()}paint();if(playing)requestAnimationFrame(tick)}
 function play(from){if(from!==undefined)t=from;if(playing){paint();return}playing=true;then=performance.now();sync();requestAnimationFrame(tick)}
 function sync(){
-  for(const[id,list,cur]of[['words',WORDS.map(w=>[w,w]),st.word],['shows',Object.entries(SHOWS),st.show],['views',Object.entries(VIEWS),st.view]])for(const[k]of list)$(id+'-'+k).setAttribute('aria-pressed',k===cur);
+  for(const[id,list,cur]of[['words',Object.entries(WORDS),st.text],['shows',Object.entries(SHOWS),st.show],['views',Object.entries(VIEWS),st.view]])for(const[k]of list)document.getElementById(id+'-'+k).setAttribute('aria-pressed',k===cur);
+  if(document.activeElement!==$('own'))$('own').value=WORDS[st.text]?'':st.text;
   $('pause').textContent=playing?'Pause':'Resume';$('pause').disabled=!playing&&t>=end();$('follow').setAttribute('aria-pressed',st.follow);$('rate').value=st.rate;
-  $('sheets').className=st.view==='one'?'':'two';$('s1').hidden=st.view==='one';$('l0').textContent=st.view==='two'?'A':st.view==='blind'?'First':'';$('l1').textContent=st.view==='two'?'B':'Second';
+  $('l0').textContent=st.view==='two'?'A':st.view==='blind'?'First':'';$('l1').textContent=st.view==='two'?'B':'Second';
   $('tl').textContent=st.view==='blind'?'Speed trace hidden during the test. Drag to scrub.':(st.view==='two'?st.slot+': pen':'Pen')+' speed over time. Drag to scrub.';
   $('test').hidden=st.view!=='blind';$('g0').hidden=$('g1').hidden=answered;$('next').hidden=!answered;
   $('sA').setAttribute('aria-pressed',st.slot==='A');$('sB').setAttribute('aria-pressed',st.slot==='B');$('copyover').textContent=st.slot==='A'?'Copy A to B':'Copy B to A';
@@ -212,7 +275,8 @@ function boot(d){
   sheets=[new Sheet($('c0')),new Sheet($('c1'))];
   if(!sheets[0].g){$('l0').textContent='This browser has WebGL turned off, so the sheet can’t be drawn.'}
   const pick=(id,list,f)=>$(id).insertAdjacentHTML('beforeend',list.map(([k,l])=>`<button id="${id}-${k}">${l}</button>`).join(''))||list.forEach(([k])=>$(id+'-'+k).onclick=()=>f(k));
-  pick('words',WORDS.map(w=>[w,w]),k=>{st.word=k;go()});
+  pick('words',Object.entries(WORDS),k=>{st.text=k;$('own').value='';$('hint').hidden=true;go()});
+  let wait;$('own').oninput=e=>{const v=e.target.value,c=clean(v);$('hint').hidden=!/[^a-zA-Z ]/.test(v);clearTimeout(wait);if(c&&c!==st.text)wait=setTimeout(()=>{st.text=c;go()},500)};
   pick('shows',Object.entries(SHOWS),k=>{st.show=k;save();if(k==='dot'&&!playing)go();else{paint();sync()}});
   pick('views',Object.entries(VIEWS),k=>{st.view=k;if(k==='blind'){shuffle();if(st.show==='speed')st.show='ink'}sync();go()});
   const knobs=(id,set,live)=>{$(id).innerHTML=Object.entries(set).map(([k,[l,a,b,s]])=>`<label class="k" for="k-${k}"><span>${l}</span><output id="o-${k}" for="k-${k}"></output><input id="k-${k}" type="range" min="${a}" max="${b}" step="${s}"></label>`).join('');
@@ -226,10 +290,10 @@ function boot(d){
   $('copyover').onclick=()=>{st[st.slot==='A'?'B':'A']={...st[st.slot]};go()};
   $('join').onclick=()=>{const p=st[st.slot];p.join=!p.join;go()};
   $('reset').onclick=()=>{st[st.slot]=defaults();go()};
-  $('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(JSON.stringify({word:st.word,A:st.A,B:st.B},null,1))}catch{ok=false}$('copy').textContent=ok?'Copied':'Copy was blocked';setTimeout(()=>$('copy').textContent='Copy settings as JSON',1600)};
+  $('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(JSON.stringify({text:st.text,A:st.A,B:st.B},null,1))}catch{ok=false}$('copy').textContent=ok?'Copied':'Copy was blocked';setTimeout(()=>$('copy').textContent='Copy settings as JSON',1600)};
   const guess=i=>{answered=true;score[1]++;const ok=i===truth;if(ok)score[0]++;$('say').textContent=`${ok?'Right':'No'}, it was the ${truth?'second':'first'}. ${score[0]} of ${score[1]} so far. Nine out of ten is unlikely to be luck.`;sync()};
   $('g0').onclick=()=>guess(0);$('g1').onclick=()=>guess(1);$('next').onclick=()=>{shuffle();go()};
-  const ro=new ResizeObserver(()=>{if(models.length){trace();paint()}});ro.observe($('trace'));ro.observe($('sheets'));
+  const ro=new ResizeObserver(()=>{if(models.length){const c=$('c0'),f=t/end();if(Math.abs(c.clientWidth/c.clientHeight/builtFor-1)>.02){rebuild();t=f*end()}else trace();paint()}});ro.observe($('trace'));ro.observe($('sheets'));
   new MutationObserver(()=>paint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   go();
 }
