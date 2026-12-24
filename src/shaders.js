@@ -86,7 +86,7 @@ void main(){
   // pencil ruling
   float row=mod(w.y+.0001,rule.x),in_=step(-rule.y*rule.x-.5*rule.x,w.y)*step(w.y,rule.z+.5);
   float ln=min(abs(w.y+rule.x*clamp(floor(-w.y/rule.x+.5),0.,rule.y)),abs(w.y-rule.z+rule.x*clamp(floor((rule.z-w.y)/rule.x+.5),0.,rule.y)));
-  col*=1.-.16*(1.-smoothstep(px*.5,px*1.3,ln))*(.6+.6*p.r);
+  col*=1.-.16*rule.w*(1.-smoothstep(px*.5,px*1.3,ln))*(.6+.6*p.r);
   float wetf=smoothstep(0.,.35,s.r)*m,damp=smoothstep(0.,.5,st(w).b);
   float Q=mix(soaked,s.g+s.a,m)*strength*(1.-pale*max(wetf,damp*.6))*(1.+.12*(p.b-.5));
   col*=1.-.05*damp;

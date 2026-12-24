@@ -1,4 +1,5 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
+import { ORNAMENTS } from './ornament.js';
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
 import { FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, defaults } from './settings.js';
@@ -68,7 +69,7 @@ function rebuild() {
   const using = st.view === 'two' ? [st.A, st.B] : st.view === 'blind' ? [p, p] : [p];
   // A and B can use different hands, so both must be able to write the words
   if (!using.every((q) => canWrite(st.text, q.hand))) st.text = CHRISTMAS;
-  const plain = SPECIMENS.includes(st.text) ? { flourish: 0 } : {};
+  const plain = SPECIMENS.includes(st.text) ? { flourish: 0, ornament: 'none' } : {};
   models = using.map((q, i) => perform({ ...q, ...plain }, st.text, builtFor, st.view === 'blind' && i !== test.truth));
   models.forEach((m, i) => {
     sheets[i].budget = budget();
@@ -191,6 +192,7 @@ function sync() {
   show.views(st.view);
   show.inks(p.ink);
   show.inks2(p.ink2);
+  show.ornaments(p.ornament);
   show.papers(p.paper);
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
@@ -286,6 +288,11 @@ function wire() {
   });
   show.inks2 = choices('inks2', { none: 'Same', ...labels(INKS) }, (key) => {
     set('ink2', key);
+    rebuildInPlace();
+    sync();
+  });
+  show.ornaments = choices('ornaments', ORNAMENTS, (key) => {
+    set('ornament', key);
     rebuildInPlace();
     sync();
   });

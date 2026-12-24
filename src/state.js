@@ -1,4 +1,5 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
+import { ORNAMENTS } from './ornament.js';
 import { SCRIPT_LETTERS } from './script.js';
 import { INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 
@@ -50,6 +51,7 @@ const mergeSettings = (into, from) => {
   if (Object.hasOwn(HANDS, from.hand)) into.hand = from.hand;
   if (Object.hasOwn(INKS, from.ink)) into.ink = from.ink;
   if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
+  if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
 };
 

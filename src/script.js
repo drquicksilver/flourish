@@ -217,11 +217,19 @@ export function setWord(p, text, first = 0) {
       cur.sites.push({ kind: 'C', keep: cur.pts.length - 1 });
       cub(a + 0.42 * W, C, a, 0.86 * C, a, 0.46 * C);
       cub(a, 0.16 * C, a + 0.3 * W, 0, a + 0.72 * W, 0);
-      cub(a + 1.14 * W, 0, a + 1.44 * W, 0.24 * X, a + 1.44 * W, 0.56 * X);
-      cub(a + 1.44 * W, 0.84 * X, a + 1.08 * W, 0.92 * X, a + 0.96 * W, 0.62 * X, 0.25);
-      cub(a + 0.95 * W, 0.45 * X, a + 1.04 * W, 0.32 * X, a + 1.16 * W, 0.36 * X, 0.25);
+      // round into a big open loop, and out through the foot to below the line
+      through(
+        [
+          [a + 1.24 * W, 0.42 * X],
+          [a + 1.06 * W, 0.8 * X],
+          [a + 0.66 * W, 0.34 * X],
+          [a + 0.66 * W, -0.22 * X],
+          [a + 1.06 * W, -0.46 * X],
+        ],
+        0.32,
+      );
       lift();
-      a += 1.12 * W;
+      a += 1.16 * W;
     },
     e() {
       const b = a + (midway() ? 0.84 : 0.72) * W * gap,

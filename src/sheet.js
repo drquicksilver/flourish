@@ -3,7 +3,7 @@ import { frame } from './camera.js';
 import { countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { TILE, paperTile } from './paper.js';
 import { penAt } from './performance.js';
-import { INKS, PAPERS } from './settings.js';
+import { INKS, PAPERS, palette } from './settings.js';
 import { FILM, FLAT, GEO, QUAD, SHOW, STEP as INK_STEP } from './shaders.js';
 
 export class Sheet {
@@ -240,9 +240,8 @@ export class Sheet {
   }
   // the inks in use, by slot: up to four on one sheet
   inks() {
-    const first = INKS[this.p.ink],
-      second = INKS[this.p.ink2] || first;
-    return [first, second, first, first];
+    const keys = palette(this.p);
+    return [0, 1, 2, 3].map((i) => INKS[keys[i] || keys[0]]);
   }
   background() {
     return getComputedStyle(this.cv.parentElement)
@@ -322,7 +321,7 @@ export class Sheet {
       );
       g.uniform4f(u.metal, ...inks.map((ink) => ink.metal || 0));
       g.uniform3f(u.base, ...B);
-      g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, 0);
+      g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, p.lines);
       g.uniform1f(u.tooth, p.tooth);
       g.uniform1f(u.strength, p.dark);
       g.uniform1f(u.px, 1 / S);

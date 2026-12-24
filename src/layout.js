@@ -2,7 +2,9 @@
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
+import { ornament } from './ornament.js';
 import * as script from './script.js';
+import { palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 
@@ -198,6 +200,14 @@ export function setLines(p, text, aspect) {
   }
   const flourishes = hand.flourish(p, out, best.rows.length, words.length);
   if (hand.finish) for (const s of out) hand.finish(s, p);
+  const lo = Math.min(...out.map((s) => s.lo)) - 0.5,
+    hi = Math.max(...out.map((s) => s.hi)) + 0.5;
+  // ornaments come last, once everything they must fit around is in place
+  const extra = ornament(p, out),
+    inks = palette(p);
+  extra.strokes.forEach((s, i) =>
+    out.push({ ...s, L: n + i, slot: inks.indexOf(inks.includes(s.ink) ? s.ink : 'gold') }),
+  );
   let bottom = 1e9,
     top = -1e9;
   for (const s of out)
@@ -208,11 +218,12 @@ export function setLines(p, text, aspect) {
   return {
     strokes: out,
     flourishes,
+    ornaments: extra.placed,
     rows: best.rows.length,
     pitch,
     // how far the letters of one line reach, flourishes aside
-    lo: Math.min(...out.map((s) => s.lo)) - 0.5,
-    hi: Math.max(...out.map((s) => s.hi)) + 0.5,
+    lo,
+    hi,
     // how far everything reaches
     bottom: bottom - 0.5,
     top: top + 0.5,

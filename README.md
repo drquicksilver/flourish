@@ -22,6 +22,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
 - **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.
 - **Composition** (script): lines are centred, slide a little and close up until each sits in the gaps of the one above. All the flourishes are then chosen together, so none repeats and the piece stays balanced.
+- **Ornaments** are drawn with the same pen, in up to three more inks. Each is tried at many places, angles and sizes, and goes where it fits a gap, faces outwards and keeps the sides even.
 - **Spacing** is measured from the drawn shapes for each pair, so it follows slant, width and nib angle.
 
 Settings A and B can be compared side by side. The blind test pits your speed settings against constant speed.
@@ -40,6 +41,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/flourish.js` | Where a stroke can be extended, and which extension to choose | geometry |
 | `src/script.js` | The script hand: joined letters, pressure, and the spline behind its ovals | |
 | `src/swash.js` | Script's flourishes, which may cross other strokes | script |
+| `src/ornament.js` | Sprigs, buds, dots and holly, and finding room for them | script, geometry |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |

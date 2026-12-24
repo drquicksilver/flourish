@@ -41,6 +41,7 @@ export const INK = {
 };
 
 export const LOOK = {
+  lines: slider('Pencil lines', 0, 1, 0.05, 1, (v) => Math.round(v * 100) + '%'),
   dark: slider('Ink strength', 0.15, 1.6, 0.05, 0.8, (v) => Math.round(v * 100) + '%'),
   light: slider(
     'Light comes from',
@@ -75,11 +76,22 @@ export const PAPERS = {
   thirsty: { label: 'Blotting', colour: [0.93, 0.925, 0.9], feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 } },
 };
 
+// The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
+export function palette(p) {
+  const keys = [p.ink];
+  if (p.ink2 && p.ink2 !== 'none') keys.push(p.ink2);
+  if (p.ornament && p.ornament !== 'none')
+    for (const key of p.ornament === 'holly' ? ['gold', 'green', 'crimson'] : ['gold'])
+      if (!keys.includes(key) && keys.length < 4) keys.push(key);
+  return keys;
+}
+
 export const defaults = () => ({
   ...Object.fromEntries(Object.entries(SLIDERS).map(([k, s]) => [k, s.value])),
   join: false,
   hand: 'italic',
   ink: 'black',
   ink2: 'none', // every other word can have an ink of its own
+  ornament: 'none',
   paper: 'smooth',
 });
