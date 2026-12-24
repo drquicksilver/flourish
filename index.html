@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stroke rhythm bench</title>
+<meta name="claude:search" content="A tuning bench for simulated broad-nib italic calligraphy. It writes words such as minimum stroke by stroke in flat black, with sliders for pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@1,500&display=swap">
+<style>
+:root{color-scheme:light dark;--desk:light-dark(#1d3590,#101d55);--well:light-dark(#152a78,#0a1440);--text:#fff;--soft:#cfd8ff;--red:#ff5a36;--paper:light-dark(#fff,#f1f1ee);--ink:#0c0c10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--text);font:17px/1.45 "Alegreya Sans",Optima,Candara,sans-serif;overflow-x:clip}
+button,select{font:inherit;font-size:16px;color:var(--text);background:var(--well);border:0;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true],button.go{background:var(--text);color:#152a78;font-weight:700}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+@media(max-width:600px){#stage button,#stage select{padding:0 9px}#stage .row{gap:6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:sticky;top:0;z-index:2;background:var(--desk);box-shadow:0 6px 18px #0005}
+.sheet{position:relative;background:var(--paper);height:clamp(220px,40vw,400px)}
+.two .sheet{height:clamp(140px,24vw,230px)}.two .sheet+.sheet{border-top:2px solid var(--desk)}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sheet b{position:absolute;left:16px;top:8px;color:#1d3590;font-size:16px}
+#trace{position:relative;height:52px;background:var(--well)}
+#trace svg{position:absolute;inset:0;width:100%;height:100%}
+#trace input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#trace:focus-within{outline:3px solid var(--red)}
+#trace span{position:absolute;left:16px;top:3px;font-size:13px;color:var(--soft);pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pad{padding:8px max(16px,3vw)}
+</style>
+<div id="stage">
+ <div id="sheets"><div class="sheet"><canvas id="c0" role="img" aria-label="The word being written with a broad nib"></canvas><b id="l0"></b></div><div class="sheet" id="s1" hidden><canvas id="c1" role="img" aria-label="Second version of the word being written"></canvas><b id="l1"></b></div></div>
+ <div id="trace"><svg aria-hidden="true"><path id="area" fill="#8ea3ff" fill-opacity=".45"/><line id="head" y1="0" y2="52" stroke="#ff5a36" stroke-width="3"/></svg><span id="tl">Pen speed over time. Drag to scrub.</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the writing"></div>
+ <div class="row pad"><button id="write" class="go">Write it</button><button id="pause">Pause</button>
+ <select id="rate" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select>
+ <button id="follow" aria-pressed="false">Follow</button></div>
+</div>
+<style>
+main{padding:20px max(16px,3vw) 48px;max-width:1240px;margin:auto}
+h1{font:italic 500 34px/1.05 Alegreya,Georgia,serif;margin:0 0 6px}h2{font-size:20px;margin:0 0 4px}
+p{margin:0 0 14px;max-width:62ch;color:var(--soft)}
+.grp{margin:0 0 14px}.grp>span{width:64px;font-weight:700}
+#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;margin-top:22px}
+.k{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:17px;padding-top:6px}
+.k output{font-weight:700;font-variant-numeric:tabular-nums}
+.k input{grid-column:1/-1;width:100%;height:36px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.k input::-webkit-slider-runnable-track{height:4px;background:var(--soft);border-radius:2px}
+.k input::-moz-range-track{height:4px;background:var(--soft);border-radius:2px}
+.k input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:30px;margin-top:-13px;background:var(--red);border-radius:3px;border:0}
+.k input::-moz-range-thumb{width:12px;height:30px;background:var(--red);border-radius:3px;border:0}
+#test{background:var(--well);padding:16px;border-radius:8px;margin:4px 0 16px}#test p{color:var(--text)}
+</style>
+<main>
+<h1>Stroke rhythm bench</h1>
+<p>Broad nib, 2 mm wide, italic, flat black. Tune until the rhythm feels like a hand. Pressure waits for the ink.</p>
+<div class="row grp" id="words"><span>Word</span></div>
+<div class="row grp" id="shows"><span>Show</span></div>
+<div class="row grp" id="views"><span>View</span></div>
+<div id="test" hidden><h2>Which one has your speed settings?</h2><p id="say">The other moves at constant speed, with the same shapes and the same total time.</p><div class="row"><button id="g0">First</button><button id="g1">Second</button><button id="next" class="go" hidden>Next pair</button></div></div>
+<div class="row grp" id="slotrow"><span>Editing</span><button id="sA" aria-pressed="true">A</button><button id="sB" aria-pressed="false">B</button><button id="copyover">Copy A to B</button></div>
+<div id="cols"><section><h2>Speed</h2><p>Replays when you let go.</p><div id="kS"></div></section><section><h2>Letter shape</h2><p>Shows the finished word as you drag.</p><div id="kF"></div><button id="join" aria-pressed="false">Join the letters</button></section></div>
+<div class="row" style="margin-top:26px"><button id="reset">Reset this version</button><button id="copy">Copy settings as JSON</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+// key: [label, min, max, step, default, format]
+const SPEED={tempo:['Top speed',5,90,1,28,v=>v+' mm/s'],curve:['Slowing on curves',0,.8,.01,.33,v=>(+v).toFixed(2)],ease:['Distance to reach full speed',.1,6,.1,1.6,v=>(v*2).toFixed(1)+' mm'],up:['Upstroke speed',.5,2,.05,1.2,v=>(+v).toFixed(2)+'×'],pause:['Settle before each stroke',0,.8,.01,.14,v=>Math.round(v*1000)+' ms'],air:['Speed in the air',.5,5,.1,1.8,v=>(+v).toFixed(1)+'×']};
+const FORM={angle:['Nib angle',15,70,1,45,v=>v+'°'],slant:['Slant',0,20,.5,7,v=>v+'°'],xh:['Letter height',3.5,8,.1,5,v=>(+v).toFixed(1)+' nibs'],width:['Letter width',.35,.9,.01,.54,v=>Math.round(v*100)+'% of height'],arch:['Where arches spring from',.15,.85,.01,.45,v=>Math.round(v*100)+'% up'],space:['Space between letters',.7,1.6,.01,1.02,v=>Math.round(v*100)+'%'],drift:['Hand drift',0,1,.05,.2,v=>Math.round(v*100)+'%']};
+const ALL={...SPEED,...FORM};
+const defaults=()=>({...Object.fromEntries(Object.entries(ALL).map(([k,v])=>[k,v[4]])),join:false});
+const NIB=2,THICK=.09,DS=.05; // nib in mm; nib thickness and sample spacing in nib widths
+const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return (s-Math.floor(s))*2-1};
+const wander=(i,c)=>(hash(i+c*31)+hash(i+1+c*31))/2; // neighbouring letters share a term, so drift is correlated
+
+// ---- Letter forms: centrelines in nib widths, upright, baseline at 0
+function letters(p,word){
+  const h=Math.sin(p.angle*Math.PI/180)/2,B=h,T=p.xh-h,strokes=[],dots=[];
+  let cur=null,x=0,L=0;
+  const start=(a,b)=>{cur={pts:[[a,b]],L,flick:false};strokes.push(cur)};
+  const cub=(a,b,c,d,e,f)=>{const [u,v]=cur.pts.at(-1);for(let i=1;i<=48;i++){const t=i/48,s=1-t;cur.pts.push([s*s*s*u+3*s*s*t*a+3*s*t*t*c+t*t*t*e,s*s*s*v+3*s*s*t*b+3*s*t*t*d+t*t*t*f])}};
+  const line=(a,b)=>{const [u,v]=cur.pts.at(-1);cub(u+(a-u)/3,v+(b-v)/3,u+(a-u)*2/3,v+(b-v)*2/3,a,b)};
+  const R=1.05;
+  [...word].forEach((ch,i,all)=>{
+    L=i;const d=p.drift,W=p.width*p.xh*(1+.09*d*wander(i,1)),S=p.width*p.xh*p.space*(1+.1*d*wander(i,2));
+    const spring=B+(T-B)*Math.min(.9,Math.max(.1,p.arch+.12*d*wander(i,3)));
+    if(p.join&&i)cub(x-S*.55,B,x-S*.3,B+(T-B)*.55,x,T);else{start(x-.75,T-.75);line(x,T)}
+    const arch=a=>{line(a,B);line(a,spring);cub(a+.03*W,spring+.45*(T-spring),a+.42*W,T,a+.74*W,T);cub(a+.93*W,T,a+W,T-.3,a+W,T-R)};
+    if(ch==='n'){arch(x);x+=W}
+    if(ch==='m'){arch(x);x+=W;arch(x);x+=W}
+    if(ch==='u'){const fall=B+T-spring;line(x,B+R);cub(x,B+.3,x+.07*W,B,x+.26*W,B);cub(x+.58*W,B,x+.97*W,fall-.45*(fall-B),x+W,fall);line(x+W,T);x+=W}
+    if(ch==='i')dots.push([x,i]);
+    line(x,B+R);cub(x,B+.3,x+.1,B,x+.38,B);
+    if(!(p.join&&i<all.length-1)){cub(x+.68,B,x+.95,B+.3,x+1.25,B+.7);cur.flick=true}
+    x+=S;
+  });
+  for(const [a,i] of dots){L=i;const y=p.xh+1.55;start(a-.1,y);line(a+.24,y-.3)}
+  const k=Math.tan(p.slant*Math.PI/180);
+  for(const s of strokes){const kk=k+Math.tan(.035*p.drift*wander(s.L,4)),by=.22*p.drift*wander(s.L,5);s.pts=s.pts.map(([a,b])=>[a+b*k+(b-p.xh/2)*(kk-k),b+by])}
+  return strokes;
+}
+// ---- Timing: speed from curvature, limited by how fast the pen can gather and lose speed
+function perform(p,word,flat){
+  const strokes=letters(p,word),V=p.tempo/NIB;let len=0,time=0;
+  for(const s of strokes){
+    const q=[s.pts[0]];let acc=0;
+    for(let i=1;i<s.pts.length;i++){let [ax,ay]=s.pts[i-1];const [bx,by]=s.pts[i];let d=Math.hypot(bx-ax,by-ay);while(acc+d>=DS){const f=(DS-acc)/d;ax+=(bx-ax)*f;ay+=(by-ay)*f;q.push([ax,ay]);d=Math.hypot(bx-ax,by-ay);acc=0}acc+=d}
+    const n=q.length,v=new Float32Array(n),top=V*(1+.18*p.drift*wander(s.L,6)),acc2=top*top/p.ease*DS;
+    for(let i=0;i<n;i++){
+      const a=q[Math.max(0,i-3)],b=q[i],c=q[Math.min(n-1,i+3)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),m=Math.hypot(c[0]-b[0],c[1]-b[1]),o=Math.hypot(c[0]-a[0],c[1]-a[1]);
+      const cr=Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+      let r=cr<1e-7?99:l*m*o/(2*cr);
+      const turn=l&&m?((b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]))/(l*m):1;
+      let f=Math.min(1,(r/3)**p.curve);if(turn<.5)f=Math.min(f,.2); // a reversal is nearly a stop
+      const dy=o?(c[1]-a[1])/o:0;v[i]=Math.max(.08,f)*top*(1+(p.up-1)*Math.max(0,dy));
+    }
+    v[0]=.08*top;v[n-1]=Math.min(v[n-1],(s.flick?.75:.08)*top);
+    for(let i=1;i<n;i++)v[i]=Math.min(v[i],Math.sqrt(v[i-1]**2+acc2));
+    for(let i=n-2;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+acc2));
+    s.q=q;s.v=v;len+=(n-1)*DS;for(let i=1;i<n;i++)time+=2*DS/(v[i]+v[i-1]);
+  }
+  if(flat)for(const s of strokes)s.v.fill(len/time);
+  // timeline rows: x, y, height above the paper, time, speed
+  const path=[],ink=[];let t=0,last=null;
+  for(const s of strokes){
+    const [sx,sy]=s.q[0];
+    if(last){const [ax,ay]=last,D=Math.hypot(sx-ax,sy-ay),dur=D/(V*p.air)+.08;
+      for(let i=1;i<=20;i++){const u=i/20,e=flat?u:u*u*u*(u*(6*u-15)+10);path.push([ax+(sx-ax)*e,ay+(sy-ay)*e,Math.sin(Math.PI*u*.86),t+dur*u,-1])}t+=dur}
+    else{path.push([sx,sy,1,0,-1]);t=.35}
+    const set=Math.max(.02,p.pause);path.push([sx,sy,last?.3:.5,t+set*.3,-1]);t+=set;
+    s.q.forEach((a,i)=>{if(i)t+=2*DS/(s.v[i]+s.v[i-1]);path.push([a[0],a[1],0,t,s.v[i]]);if(i)ink.push([s.q[i-1],a,t,s.v[i]/V])});
+    last=s.q.at(-1);
+  }
+  path.push([last[0]+.5,last[1]+.8,1,t+.3,-1]);
+  const c=Math.cos(p.angle*Math.PI/180),sn=Math.sin(p.angle*Math.PI/180);
+  const rect=(w,h)=>[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>[(a*c-b*sn)/2,(a*sn+b*c)/2]);
+  // each step inks the exact area swept by the nib: the convex hull of its two positions
+  const nib=rect(1,THICK),verts=new Float32Array(ink.length*36),times=new Float32Array(ink.length);
+  ink.forEach(([a,b,tt,sp],i)=>{
+    const h=hull([...nib.map(n=>[a[0]+n[0],a[1]+n[1]]),...nib.map(n=>[b[0]+n[0],b[1]+n[1]])]);let o=i*36;
+    for(let j=1;j<=4;j++)for(const v of [h[0],h[Math.min(j,h.length-1)],h[Math.min(j+1,h.length-1)]]){verts[o++]=v[0];verts[o++]=v[1];verts[o++]=sp}
+    times[i]=tt;
+  });
+  let x0=1e9,x1=-1e9;for(const [a] of path){x0=Math.min(x0,a);x1=Math.max(x1,a)}
+  return{path,verts,times,dur:t+.3,x0:x0-.8,x1:x1+.8,xh:p.xh,V,rect};
+}
+function hull(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const half=Q=>{const h=[];for(const p of Q){while(h.length>1){const a=h.at(-2),b=h.at(-1);if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>1e-9)break;h.pop()}h.push(p)}h.pop();return h};return[...half(P),...half([...P].reverse())]}
+const find=(n,get,t)=>{let a=0,b=n;while(a<b){const m=a+b>>1;get(m)<=t?a=m+1:b=m}return a};
+function at(m,t){const P=m.path,i=find(P.length,j=>P[j][3],t);if(!i)return P[0];if(i>=P.length)return P.at(-1);const a=P[i-1],b=P[i],f=(t-a[3])/(b[3]-a[3]||1);return[0,1,2].map(k=>a[k]+(b[k]-a[k])*f)}
+
+// ---- WebGL sheet
+class Sheet{
+  constructor(cv){this.cv=cv;const g=this.g=cv.getContext('webgl',{antialias:true,alpha:false});if(!g)return;
+    const pr=this.pr=g.createProgram(),sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);g.attachShader(pr,o)};
+    sh(g.VERTEX_SHADER,'attribute vec3 a;uniform vec4 v;varying float s;void main(){s=a.z;gl_Position=vec4((a.xy-v.xy)*v.zw,0.,1.);}');
+    sh(g.FRAGMENT_SHADER,'precision mediump float;varying float s;uniform vec4 c;uniform float m;void main(){vec3 k=mix(vec3(.93,.25,.1),vec3(.1,.22,.75),smoothstep(.1,1.,s));gl_FragColor=vec4(mix(c.rgb,k,m),c.a);}');
+    g.linkProgram(pr);g.useProgram(pr);this.u=n=>g.getUniformLocation(pr,n);this.uv=this.u('v');this.uc=this.u('c');this.um=this.u('m');
+    this.a=g.createBuffer();this.b=g.createBuffer();g.enableVertexAttribArray(0);g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)}
+  set(m){this.m=m;const g=this.g;if(!g)return;g.bindBuffer(g.ARRAY_BUFFER,this.a);g.bufferData(g.ARRAY_BUFFER,m.verts,g.STATIC_DRAW)}
+  poly(P,c){const g=this.g,f=[];for(let i=1;i<P.length-1;i++)for(const q of[P[0],P[i],P[i+1]])f.push(q[0],q[1],0);g.bindBuffer(g.ARRAY_BUFFER,this.b);g.bufferData(g.ARRAY_BUFFER,new Float32Array(f),g.DYNAMIC_DRAW);g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);g.uniform4fv(this.uc,c);g.uniform1f(this.um,0);g.drawArrays(g.TRIANGLES,0,f.length/3)}
+  draw(t,show,follow){const g=this.g,m=this.m;if(!g||!m)return;
+    const w=this.cv.clientWidth,h=this.cv.clientHeight,d=Math.min(3,devicePixelRatio||1);if(!w)return;
+    if(this.cv.width!==Math.round(w*d)||this.cv.height!==Math.round(h*d)){this.cv.width=Math.round(w*d);this.cv.height=Math.round(h*d)}
+    g.viewport(0,0,this.cv.width,this.cv.height);const pc=paper();g.clearColor(...pc,1);g.clear(g.COLOR_BUFFER_BIT);
+    const mid=(m.x0+m.x1)/2,whole=Math.min(w/(m.x1-m.x0),h/(m.xh+4));let S=whole,cx=mid;
+    if(follow){let e=Math.min(1,Math.max(0,(t-m.dur)/1.2));e=e*e*(3-2*e);const near=Math.max(whole,h/(m.xh+3.6));let s=0;for(let i=-6;i<=6;i++)s+=at(m,Math.min(m.dur,Math.max(0,t+i*.16)))[0];const half=w/near/2,fx=Math.min(Math.max(s/13,m.x0+half),Math.max(m.x0+half,m.x1-half));S=near+(whole-near)*e;cx=fx+(mid-fx)*e}
+    const cy=m.xh/2+.35;g.uniform4f(this.uv,cx,cy,2*S/w,2*S/h);
+    const X=w/S,px=1/S;for(const y of[0,m.xh])this.poly([[cx-X,y-px/2],[cx+X,y-px/2],[cx+X,y+px/2],[cx-X,y+px/2]],[.45,.55,.95,.55]);
+    if(show!=='dot'){const n=find(m.times.length,i=>m.times[i],t);g.bindBuffer(g.ARRAY_BUFFER,this.a);g.vertexAttribPointer(0,3,g.FLOAT,false,0,0);g.uniform4f(this.uc,.047,.047,.063,1);g.uniform1f(this.um,show==='speed'?1:0);g.drawArrays(g.TRIANGLES,0,n*12)}
+    if(t<m.dur){const[x,y,z]=at(m,t);
+      const shape=show==='dot'?Array.from({length:28},(_,i)=>[Math.cos(i*Math.PI/14)*.3,Math.sin(i*Math.PI/14)*.3]):m.rect(1.06,.2),k=1+z*.18,mv=(ox,oy)=>shape.map(q=>[x+ox+q[0]*k,y+oy+q[1]*k]);
+      if(z>.02)this.poly(mv(.3*z,-.35*z),[0,0,.1,.16]);this.poly(mv(0,z*.25),[1,.3,.16,1])}
+  }
+}
+const paper=()=>{const c=getComputedStyle(document.querySelector('.sheet')).backgroundColor.match(/[\d.]+/g).map(Number);return c.slice(0,3).map(v=>v/255)};
+
+// ---- State
+const KEY='rhythm-bench-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let st={A:defaults(),B:{...defaults(),curve:.6,ease:3,pause:.24},slot:'A',word:'minimum',show:'ink',view:'one',follow:innerWidth<620,rate:'1'};
+let t=0,playing=false,then=0,models=[],truth=0,score=[0,0],answered=false,sheets=[];
+const WORDS=['minimum','minim','nun','mini','mum'],SHOWS={ink:'Ink',dot:'Dot only',speed:'Speed as colour'},VIEWS={one:'One',two:'A and B',blind:'Blind test'};
+const merge=o=>{if(!o||typeof o!=='object')return;const num=(d,s)=>{for(const k in ALL)if(Number.isFinite(s?.[k]))d[k]=Math.min(ALL[k][2],Math.max(ALL[k][1],s[k]));if(s)d.join=!!s.join};num(st.A,o.A);num(st.B,o.B);if(o.slot==='B')st.slot='B';if(WORDS.includes(o.word))st.word=o.word;if(SHOWS[o.show])st.show=o.show;if(VIEWS[o.view])st.view=o.view;if('follow'in o)st.follow=!!o.follow;if(['1','.5','.25'].includes(o.rate))st.rate=o.rate};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const end=()=>Math.max(...models.map(m=>m.dur))+(st.follow?1.3:0);
+function rebuild(){
+  const p=st[st.slot];
+  models=st.view==='two'?[perform(st.A,st.word),perform(st.B,st.word)]:st.view==='blind'?[0,1].map(i=>perform(p,st.word,i!==truth)):[perform(p,st.word)];
+  models.forEach((m,i)=>sheets[i].set(m));trace();save();
+}
+function trace(){const w=$('trace').clientWidth,m=models[st.view==='two'&&st.slot==='B'?1:0],E=end(),mx=Math.max(...m.path.map(a=>a[4]))||1;let d='',on=false,lx=0;
+  for(const a of m.path){const x=(a[3]/E*w).toFixed(1);if(a[4]<0){if(on)d+=`L${lx} 52Z`;on=false}else{if(!on)d+=`M${x} 52`;d+=`L${x} ${(50-a[4]/mx*32).toFixed(1)}`;on=true;lx=x}}
+  $('area').setAttribute('d',st.view==='blind'?'':d+(on?`L${lx} 52Z`:''));}
+function paint(){models.forEach((m,i)=>sheets[i].draw(t,st.show,st.follow));const f=Math.min(1,t/end()),x=f*$('trace').clientWidth;$('head').setAttribute('x1',x);$('head').setAttribute('x2',x);$('scrub').value=Math.round(f*1000);$('scrub').setAttribute('aria-valuetext',t.toFixed(1)+' seconds')}
+function tick(now){if(!playing)return;t+=Math.min(.1,(now-then)/1000)*+st.rate;then=now;if(t>=end()){t=end();playing=false;sync()}paint();if(playing)requestAnimationFrame(tick)}
+function play(from){if(from!==undefined)t=from;if(playing){paint();return}playing=true;then=performance.now();sync();requestAnimationFrame(tick)}
+function sync(){
+  for(const[id,list,cur]of[['words',WORDS.map(w=>[w,w]),st.word],['shows',Object.entries(SHOWS),st.show],['views',Object.entries(VIEWS),st.view]])for(const[k]of list)$(id+'-'+k).setAttribute('aria-pressed',k===cur);
+  $('pause').textContent=playing?'Pause':'Resume';$('pause').disabled=!playing&&t>=end();$('follow').setAttribute('aria-pressed',st.follow);$('rate').value=st.rate;
+  $('sheets').className=st.view==='one'?'':'two';$('s1').hidden=st.view==='one';$('l0').textContent=st.view==='two'?'A':st.view==='blind'?'First':'';$('l1').textContent=st.view==='two'?'B':'Second';
+  $('tl').textContent=st.view==='blind'?'Speed trace hidden during the test. Drag to scrub.':(st.view==='two'?st.slot+': pen':'Pen')+' speed over time. Drag to scrub.';
+  $('test').hidden=st.view!=='blind';$('g0').hidden=$('g1').hidden=answered;$('next').hidden=!answered;
+  $('sA').setAttribute('aria-pressed',st.slot==='A');$('sB').setAttribute('aria-pressed',st.slot==='B');$('copyover').textContent=st.slot==='A'?'Copy A to B':'Copy B to A';
+  const p=st[st.slot];for(const k in ALL){$('k-'+k).value=p[k];$('o-'+k).textContent=ALL[k][5](p[k])}$('join').setAttribute('aria-pressed',p.join);
+}
+const go=()=>{rebuild();calm?(t=end(),playing=false,paint()):play(0);sync()};
+const finish=()=>{rebuild();playing=false;t=end();paint();sync()};
+const shuffle=()=>{truth=Math.random()<.5?0:1;answered=false;$('say').textContent='The other moves at constant speed, with the same shapes and the same total time.'};
+function boot(d){
+  sheets=[new Sheet($('c0')),new Sheet($('c1'))];
+  if(!sheets[0].g){$('l0').textContent='This browser has WebGL turned off, so the sheet can’t be drawn.'}
+  const pick=(id,list,f)=>$(id).insertAdjacentHTML('beforeend',list.map(([k,l])=>`<button id="${id}-${k}">${l}</button>`).join(''))||list.forEach(([k])=>$(id+'-'+k).onclick=()=>f(k));
+  pick('words',WORDS.map(w=>[w,w]),k=>{st.word=k;go()});
+  pick('shows',Object.entries(SHOWS),k=>{st.show=k;save();if(k==='dot'&&!playing)go();else{paint();sync()}});
+  pick('views',Object.entries(VIEWS),k=>{st.view=k;if(k==='blind'){shuffle();if(st.show==='speed')st.show='ink'}sync();go()});
+  const knobs=(id,set,live)=>{$(id).innerHTML=Object.entries(set).map(([k,[l,a,b,s]])=>`<label class="k" for="k-${k}"><span>${l}</span><output id="o-${k}" for="k-${k}"></output><input id="k-${k}" type="range" min="${a}" max="${b}" step="${s}"></label>`).join('');
+    for(const k in set){const e=$('k-'+k);e.oninput=()=>{st[st.slot][k]=+e.value;$('o-'+k).textContent=set[k][5](e.value);if(live)finish();else{const f=t/end();rebuild();t=f*end();if(!playing)paint()}};if(!live)e.onchange=go}};
+  knobs('kS',SPEED,false);knobs('kF',FORM,true);
+  try{merge(JSON.parse(localStorage.getItem(KEY)))}catch{}merge(d);if(st.view==='blind')shuffle();
+  $('write').onclick=()=>play(0);$('pause').onclick=()=>{if(playing){playing=false;sync()}else play()};
+  $('rate').onchange=e=>{st.rate=e.target.value;save()};$('follow').onclick=()=>{st.follow=!st.follow;t=Math.min(t,end());rebuild();paint();sync()};
+  $('scrub').oninput=e=>{const f=e.target.value/1000;playing=false;t=f*end();paint();sync()};
+  for(const s of['A','B'])$('s'+s).onclick=()=>{st.slot=s;st.view==='two'?(rebuild(),paint(),sync()):go()};
+  $('copyover').onclick=()=>{st[st.slot==='A'?'B':'A']={...st[st.slot]};go()};
+  $('join').onclick=()=>{const p=st[st.slot];p.join=!p.join;go()};
+  $('reset').onclick=()=>{st[st.slot]=defaults();go()};
+  $('copy').onclick=async()=>{let ok=true;try{await navigator.clipboard.writeText(JSON.stringify({word:st.word,A:st.A,B:st.B},null,1))}catch{ok=false}$('copy').textContent=ok?'Copied':'Copy was blocked';setTimeout(()=>$('copy').textContent='Copy settings as JSON',1600)};
+  const guess=i=>{answered=true;score[1]++;const ok=i===truth;if(ok)score[0]++;$('say').textContent=`${ok?'Right':'No'}, it was the ${truth?'second':'first'}. ${score[0]} of ${score[1]} so far. Nine out of ten is unlikely to be luck.`;sync()};
+  $('g0').onclick=()=>guess(0);$('g1').onclick=()=>guess(1);$('next').onclick=()=>{shuffle();go()};
+  const ro=new ResizeObserver(()=>{if(models.length){trace();paint()}});ro.observe($('trace'));ro.observe($('sheets'));
+  new MutationObserver(()=>paint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  go();
+}
+window.claude?.hot?.snapshot(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script></body></html>
