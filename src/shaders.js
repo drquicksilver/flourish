@@ -1,0 +1,85 @@
+// Shaders. The grid's state is one texture:
+//   R film of water, G pigment in the film, B water in the paper, A pigment in the paper
+import { TILE, TILE_NIBS } from './paper.js';
+
+export const QUAD = '#version 300 es\nin vec4 a;out vec2 q;void main(){q=a.xy*.5+.5;gl_Position=vec4(a.xy,0.,1.);}';
+
+export const GEO =
+  '#version 300 es\nin vec4 a;uniform vec4 v;out vec2 s;void main(){s=a.zw;gl_Position=vec4((a.xy-v.xy)*v.zw,0.,1.);}';
+
+export const FLAT =
+  '#version 300 es\nprecision mediump float;in vec2 s;uniform vec4 c;uniform float m;out vec4 o;void main(){vec3 k=mix(vec3(.93,.25,.1),vec3(.1,.22,.75),smoothstep(.1,1.,s.x));o=vec4(mix(c.rgb,k,m),c.a);}';
+
+export const FILM =
+  '#version 300 es\nprecision mediump float;in vec2 s;uniform float wet;out vec4 o;void main(){o=vec4(s.y*wet*.4,1.,0.,1.);}';
+
+export const STEP = `#version 300 es
+precision highp float;precision highp sampler2D;
+in vec2 q;layout(location=0) out vec4 o;layout(location=1) out vec4 oc;uniform sampler2D S,N,P,C;uniform vec2 e,org,ext;uniform float dt,kf,kp,tooth,soak,bleed,dry;
+vec4 pap(vec2 u){return texture(P,(org+u*ext)/${TILE_NIBS}.);}
+vec4 flow(vec4 c,vec4 n,vec4 pc,vec4 pn){
+  // film: levels out where both cells are wet; a dry cell is only invaded if the film is deep enough to break its edge
+  float pin=1.15+.35*(pc.r+pn.r),lo=min(c.r,n.r),hi=max(c.r,n.r);
+  float g=max(smoothstep(.01,.09,lo),.3*smoothstep(pin,pin*1.5,hi));
+  // a neighbour can take at most 24% of what a cell holds, so the four together can never overdraw it
+  float f=clamp(kf*g*(n.r-c.r),-.24*c.r,.24*n.r);vec4 d=f>0.?n:c;float gp=clamp(f*min(d.g/max(d.r,.03),3.),-.24*c.g,.24*n.g);
+  // paper: water creeps along the fibres while the sheet is above saturation, and carries some pigment
+  float th=.34-.27*bleed,cd=mix(.1,1.9,smoothstep(.1,.75,(pc.g+pn.g)*.5))*(.5+(pc.b+pn.b)*.5);
+  float h=clamp(kp*cd*(max(n.b-th,0.)-max(c.b-th,0.)),-.24*c.b,.24*n.b);d=h>0.?n:c;
+  return vec4(f,gp,h,clamp(h*min(d.a/max(d.b,.03),2.)*.85,-.24*c.a,.24*n.a));}
+void main(){
+  vec4 c=texture(S,q),p=pap(q),l=texture(S,q-vec2(e.x,0.)),r=texture(S,q+vec2(e.x,0.)),b=texture(S,q-vec2(0.,e.y)),t=texture(S,q+vec2(0.,e.y));
+  vec4 nb=texture(N,q),cv=texture(C,q);float film=nb.r*2.5/max(nb.g,.1);
+  vec4 n=max(c+flow(c,l,p,pap(q-vec2(e.x,0.)))+flow(c,r,p,pap(q+vec2(e.x,0.)))+flow(c,b,p,pap(q-vec2(0.,e.y)))+flow(c,t,p,pap(q+vec2(0.,e.y))),0.);
+  // the nib tops the film up to its own level; a thin film misses the hollows of the paper
+  float touch=smoothstep(.0,.16,film-tooth*(1.-p.r)*1.05),add=max(film-n.r,0.)*touch*step(.05,nb.g);n.r+=add;n.g+=add;
+  // coverage keeps the edge's true position inside a cell; ink that breaks out of the stroke adds its own
+  float laid=max(cv.g,nb.g*touch),cl=texture(C,q-vec2(e.x,0.)).r,cr=texture(C,q+vec2(e.x,0.)).r,cb=texture(C,q-vec2(0.,e.y)).r,ct=texture(C,q+vec2(0.,e.y)).r;
+  float shown=max(cv.r,laid);if(laid<.004)shown=max(shown,smoothstep(.05,.5,n.r));shown=max(shown,max(min(cl,cr),min(cb,ct))*.98);oc=vec4(shown,laid,0.,1.);
+  float A=min(n.r,soak*(.5+p.b*.5+p.g*(.08+.8*bleed))*max(1.-n.b,0.)*dt),k=n.r>0.?min(n.g/n.r,3.)*A:0.;k=min(k,n.g)*shown;n+=vec4(-A,-k,A,k);
+  // edges dry fastest, which draws ink outwards and leaves a darker rim
+  vec2 e3=e*3.;vec4 w=vec4(texture(C,q-vec2(e3.x,0.)).r,texture(C,q+vec2(e3.x,0.)).r,texture(C,q-vec2(0.,e3.y)).r,texture(C,q+vec2(0.,e3.y)).r);float edge=dot(1.-w,vec4(.25));
+  n.r-=dt/dry*(.75+3.4*edge);n.b-=dt/dry*.8;if(n.r<.004)n.r=0.;if(n.b<.004)n.b=0.;
+  o=n;}`;
+
+export const SHOW = `#version 300 es
+precision highp float;precision highp sampler2D;
+in vec2 q;out vec4 o;uniform sampler2D S,P,C;uniform vec2 org,ext,cen,half_;uniform vec3 K,base;uniform vec4 rule;uniform float tooth,pale,strength,px;uniform vec2 L;
+vec4 st(vec2 w){vec2 u=(w-org)/ext;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec4(0.);return texture(S,u);}
+float cov(vec2 u){if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return 0.;return texture(C,u).r;}
+// coverage through a smooth cubic filter, so its half-way contour is a curve and not a staircase
+float edgeAt(vec2 w){vec2 z=vec2(textureSize(C,0)),t=(w-org)/ext*z-.5,f=fract(t),i=t-f;
+  vec2 a=(1.-f)*(1.-f)*(1.-f)/6.,b=(4.-6.*f*f+3.*f*f*f)/6.,c=(1.+3.*f+3.*f*f-3.*f*f*f)/6.,d=f*f*f/6.,g0=a+b,g1=c+d,h0=(i-.5+b/g0)/z,h1=(i+1.5+d/g1)/z;
+  return g0.y*(g0.x*cov(h0)+g1.x*cov(vec2(h1.x,h0.y)))+g1.y*(g0.x*cov(vec2(h0.x,h1.y))+g1.x*cov(h1));}
+// ink amounts: a smooth 3x3 filter. e ignores empty cells, so ink keeps its strength right up to the edge; b is the plain blur
+void inkAt(vec2 w,out vec4 e,out float b){e=vec4(0.);b=0.;ivec2 z=textureSize(S,0);vec2 t=(w-org)/ext*vec2(z),c=floor(t),f=t-c-.5;if(t.x<2.||t.y<2.||t.x>float(z.x)-2.||t.y>float(z.y)-2.)return;
+  vec2 wt[3];wt[0]=.5*(.5-f)*(.5-f);wt[1]=.75-f*f;wt[2]=.5*(.5+f)*(.5+f);float k=1e-5;
+  for(int j=0;j<3;j++)for(int i=0;i<3;i++){vec4 s=texelFetch(S,ivec2(c)+ivec2(i-1,j-1),0);float a=wt[i].x*wt[j].y,o=a*smoothstep(.02,.2,s.g+s.a);e+=s*o;k+=o;b+=a*s.a;}e/=k;}
+float skin(vec2 w){vec2 u=(w-org)/ext;return cov(u)*min(st(w).r,1.6);}
+void main(){
+  vec2 w=cen+(q*2.-1.)*half_;vec4 p=texture(P,w/${TILE_NIBS}.);float d=.7*float(${TILE_NIBS})/float(${TILE});
+  vec2 pg=vec2(texture(P,(w+vec2(d,0.))/${TILE_NIBS}.).r-texture(P,(w-vec2(d,0.))/${TILE_NIBS}.).r,texture(P,(w+vec2(0.,d))/${TILE_NIBS}.).r-texture(P,(w-vec2(0.,d))/${TILE_NIBS}.).r);
+  // paper nudges the edge a little, in patches: broad wander plus a trace of tooth, none of it tied to the grid
+  vec3 n1=textureLod(P,w/3.7,1.).rgb,n2=textureLod(P,w/8.3+.37,1.5).rgb;
+  vec2 nudge=((n1.rb-.5)*.02+(n2.br-.5)*.03)*(.18+tooth)*smoothstep(.25,.75,n2.g+p.b*.6);
+  float cvr=edgeAt(w+nudge),aa=clamp(fwidth(cvr)*.75,.03,.5),m=smoothstep(.5-aa,.5+aa,cvr),soaked;
+  vec4 s;inkAt(w+nudge*.5,s,soaked);
+  float grain=dot(pg,L)*(.05+.3*tooth);
+  vec3 col=base*(1.+(p.b-.5)*.035+(p.g-.3)*.02);
+  // pencil ruling
+  float row=mod(w.y+.0001,rule.x),in_=step(-rule.y*rule.x-.5*rule.x,w.y)*step(w.y,rule.z+.5);
+  float ln=min(abs(w.y+rule.x*clamp(floor(-w.y/rule.x+.5),0.,rule.y)),abs(w.y-rule.z+rule.x*clamp(floor((rule.z-w.y)/rule.x+.5),0.,rule.y)));
+  col*=1.-.16*(1.-smoothstep(px*.5,px*1.3,ln))*(.6+.6*p.r);
+  float wetf=smoothstep(0.,.35,s.r)*m,damp=smoothstep(0.,.5,st(w).b);
+  float Q=mix(soaked,s.g+s.a,m)*strength*(1.-pale*max(wetf,damp*.6))*(1.+.12*(p.b-.5));
+  col*=1.-.05*damp;
+  col*=exp(-K*Q);
+  col*=1.-grain*(1.-wetf)*(.55+.45*exp(-Q*2.));
+  // the wet film has a surface: read its slope at two scales and reflect a window in it
+  if(wetf>.003){vec2 g=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 u=vec2(cos(a),sin(a));g+=u*(skin(w+u*.07)+.9*skin(w+u*.2));}
+  g=g*.25;vec3 n=normalize(vec3(-g*.95-pg*.12*tooth*(1.-wetf*.7),1.));vec2 rf=2.*n.z*n.xy;
+  vec2 tl=rf-L*.62,ax=vec2(dot(tl,L),dot(tl,vec2(-L.y,L.x)));
+  float win=smoothstep(.34,.16,abs(ax.x))*smoothstep(.5,.3,abs(ax.y));
+  float fres=.05+.5*pow(1.-n.z,1.5);
+  col+=wetf*(vec3(.96,.98,1.)*win*.62+vec3(.75,.85,1.)*fres*.16*(.5+.5*dot(normalize(n.xy+1e-4),L)));}
+  o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);}`;

@@ -1,0 +1,65 @@
+// State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
+import { INKS, PAPERS, SLIDERS, defaults } from './settings.js';
+
+export const FOX = 'The quick brown fox jumps over the lazy dog';
+// the pairs that moved most, or needed a letter to change shape
+const TRICKY = 'ra ro re ry rs rt ss os sa oz zz sz vo ve vv ws ox xs ff ft tt fl fi fj';
+const CAPS = 'ABCDEFG HIJKLM NOPQRS TUVWXYZ',
+  TRICKYCAPS = 'AV WA AT LT LY VA TA PA To Te Ty Va Ve We Yo Ya Fa Po Ro Ke Qu Ju';
+export const WORDS = {
+  [FOX]: 'Quick brown fox',
+  minimum: 'minimum',
+  [TRICKY]: 'Tricky letter pairs',
+  [CAPS]: 'Capitals',
+  [TRICKYCAPS]: 'Tricky capitals',
+};
+export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
+export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
+export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
+const RATES = ['1', '.5', '.25'];
+
+export const clean = (v) =>
+  String(v)
+    .replace(/[^a-zA-Z ]/g, '')
+    .replace(/ +/g, ' ')
+    .trim()
+    .slice(0, 60);
+
+export const initial = (narrow) => ({
+  A: defaults(),
+  B: { ...defaults(), curve: 0.6, ease: 3, pause: 0.24, ink: 'gall', paper: 'rough', ...PAPERS.rough.feel },
+  slot: 'A',
+  text: FOX,
+  show: 'ink',
+  view: 'one',
+  cam: narrow ? 'follow' : 'whole',
+  rate: '1',
+});
+
+const mergeSettings = (into, from) => {
+  if (!from || typeof from !== 'object') return;
+  for (const [k, s] of Object.entries(SLIDERS))
+    if (Number.isFinite(from[k])) into[k] = Math.min(s.max, Math.max(s.min, from[k]));
+  into.join = !!from.join;
+  if (Object.hasOwn(INKS, from.ink)) into.ink = from.ink;
+  if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
+};
+
+// copy whatever is valid in a saved state into this one, and ignore the rest
+export function merge(state, saved) {
+  if (!saved || typeof saved !== 'object') return state;
+  mergeSettings(state.A, saved.A);
+  mergeSettings(state.B, saved.B);
+  if (saved.slot === 'A' || saved.slot === 'B') state.slot = saved.slot;
+  if (Object.hasOwn(WORDS, saved.text)) state.text = saved.text;
+  else if (typeof saved.text === 'string' && clean(saved.text)) state.text = clean(saved.text);
+  if (state.text === FOX.toLowerCase()) state.text = FOX; // saved before there were capitals
+  for (const [key, set] of [
+    ['show', SHOWS],
+    ['view', VIEWS],
+    ['cam', CAMS],
+  ])
+    if (Object.hasOwn(set, saved[key])) state[key] = saved[key];
+  if (RATES.includes(saved.rate)) state.rate = saved.rate;
+  return state;
+}

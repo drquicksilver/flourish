@@ -1,0 +1,70 @@
+// Every setting: its slider, its limits and its default.
+const slider = (label, min, max, step, value, format) => ({ label, min, max, step, value, format });
+
+export const SPEED = {
+  tempo: slider('Top speed', 5, 90, 1, 28, (v) => v + ' mm/s'),
+  curve: slider('Slowing on curves', 0, 0.8, 0.01, 0.33, (v) => (+v).toFixed(2)),
+  ease: slider('Distance to reach full speed', 0.1, 6, 0.1, 1.6, (v) => (v * 2).toFixed(1) + ' mm'),
+  up: slider('Upstroke speed', 0.5, 2, 0.05, 1.2, (v) => (+v).toFixed(2) + '×'),
+  pause: slider('Settle before each stroke', 0, 0.8, 0.01, 0.14, (v) => Math.round(v * 1000) + ' ms'),
+  air: slider('Speed in the air', 0.5, 5, 0.1, 1.8, (v) => (+v).toFixed(1) + '×'),
+};
+
+export const FORM = {
+  angle: slider('Nib angle', 15, 70, 1, 45, (v) => v + '°'),
+  slant: slider('Slant', 0, 20, 0.5, 7, (v) => v + '°'),
+  xh: slider('Letter height', 3.5, 8, 0.1, 5, (v) => (+v).toFixed(1) + ' nibs'),
+  width: slider('Letter width', 0.35, 0.9, 0.01, 0.54, (v) => Math.round(v * 100) + '% of height'),
+  arch: slider('Where arches spring from', 0.15, 0.85, 0.01, 0.45, (v) => Math.round(v * 100) + '% up'),
+  cap: slider('Capital height', 1.1, 1.75, 0.01, 1.42, (v) => Math.round(v * 100) + '% of height'),
+  asc: slider('Ascenders and tails', 0.4, 1.4, 0.02, 0.78, (v) => Math.round(v * 100) + '% of height'),
+  space: slider('Space between letters', 0.7, 1.6, 0.01, 1.02, (v) => Math.round(v * 100) + '%'),
+  drift: slider('Hand drift', 0, 1, 0.05, 0.2, (v) => Math.round(v * 100) + '%'),
+};
+
+export const INK = {
+  wet: slider('Wetness of the nib', 0.4, 2, 0.05, 1, (v) => Math.round(v * 100) + '%'),
+  dip: slider('Writing per dip', 30, 300, 10, 130, (v) => Math.round((v * 2) / 10) + ' cm'),
+  dry: slider('Drying time', 1, 12, 0.5, 4, (v) => (+v).toFixed(1) + ' s'),
+  soak: slider('Paper thirst', 0, 2, 0.05, 0.25, (v) => Math.round(v * 100) + '%'),
+  bleed: slider('Feathering', 0, 1, 0.02, 0.06, (v) => Math.round(v * 100) + '%'),
+  tooth: slider('Paper roughness', 0, 1, 0.05, 0.25, (v) => Math.round(v * 100) + '%'),
+};
+
+export const LOOK = {
+  dark: slider('Ink strength', 0.15, 1.6, 0.05, 0.8, (v) => Math.round(v * 100) + '%'),
+  light: slider(
+    'Light comes from',
+    0,
+    360,
+    5,
+    125,
+    (v) =>
+      ['right', 'upper right', 'above', 'upper left', 'left', 'lower left', 'below', 'lower right'][
+        Math.round(v / 45) % 8
+      ],
+  ),
+};
+
+export const SLIDERS = { ...SPEED, ...FORM, ...INK, ...LOOK };
+
+// absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet
+export const INKS = {
+  black: { label: 'Black', absorb: [6.2, 6.3, 6.1], pale: 0 },
+  gall: { label: 'Iron gall', absorb: [6, 4.9, 3], pale: 0.5 },
+  walnut: { label: 'Walnut', absorb: [1.35, 2.2, 3.4], pale: 0.12 },
+  red: { label: 'Vermilion', absorb: [0.12, 2.1, 2.9], pale: 0.05 },
+};
+// feel: the ink sliders that choosing this paper sets
+export const PAPERS = {
+  smooth: { label: 'Hot-pressed', colour: [0.955, 0.945, 0.915], feel: { tooth: 0.25, soak: 0.25, bleed: 0.06 } },
+  rough: { label: 'Rough rag', colour: [0.93, 0.905, 0.85], feel: { tooth: 0.85, soak: 0.45, bleed: 0.12 } },
+  thirsty: { label: 'Blotting', colour: [0.93, 0.925, 0.9], feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 } },
+};
+
+export const defaults = () => ({
+  ...Object.fromEntries(Object.entries(SLIDERS).map(([k, s]) => [k, s.value])),
+  join: false,
+  ink: 'black',
+  paper: 'smooth',
+});

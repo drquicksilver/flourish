@@ -1,0 +1,180 @@
+// Performance: how the pen moves through the strokes, and the ink outline it leaves.
+import { NIB_MM, STEP, convexHull, countUpTo, nibAngle, nibCorners, wander } from './geometry.js';
+import { setLines } from './layout.js';
+
+export const VERTS = 12; // vertices per ink step, four floats each: x, y, speed, film
+
+// Returns a performance:
+//   path   rows of [x, y, height above the paper, time, speed (-1 in the air), nib turn]
+//   cam    the same without trips to the inkwell, for the camera to follow
+//   verts  triangles for each ink step; times is when each is laid
+//   lay    the layout; x0..y1 is the area it covers; dur is its length in seconds
+// flat moves the pen at one constant speed over the same total writing time
+export function perform(p, text, aspect, flat = false) {
+  const lay = setLines(p, text, aspect),
+    strokes = lay.strokes,
+    V = p.tempo / NIB_MM;
+  let len = 0,
+    time = 0;
+  for (const s of strokes) {
+    const q = [s.pts[0]];
+    let acc = 0;
+    for (let i = 1; i < s.pts.length; i++) {
+      let [ax, ay] = s.pts[i - 1];
+      const [bx, by] = s.pts[i];
+      let d = Math.hypot(bx - ax, by - ay);
+      while (acc + d >= STEP) {
+        const f = (STEP - acc) / d;
+        ax += (bx - ax) * f;
+        ay += (by - ay) * f;
+        q.push([ax, ay]);
+        d = Math.hypot(bx - ax, by - ay);
+        acc = 0;
+      }
+      acc += d;
+    }
+    const n = q.length,
+      v = new Float32Array(n),
+      top = V * (1 + 0.18 * p.drift * wander(s.L, 6)),
+      acc2 = ((top * top) / p.ease) * STEP;
+    for (let i = 0; i < n; i++) {
+      const a = q[Math.max(0, i - 3)],
+        b = q[i],
+        c = q[Math.min(n - 1, i + 3)],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        m = Math.hypot(c[0] - b[0], c[1] - b[1]),
+        o = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const cr = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+      let r = cr < 1e-7 ? 99 : (l * m * o) / (2 * cr);
+      const turn = l && m ? ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / (l * m) : 1;
+      let f = Math.min(1, (r / 3) ** p.curve);
+      if (turn < 0.5) f = Math.min(f, 0.2); // a reversal is nearly a stop
+      const dy = o ? (c[1] - a[1]) / o : 0;
+      v[i] = Math.max(0.08, f) * top * (1 + (p.up - 1) * Math.max(0, dy));
+    }
+    v[0] = 0.08 * top;
+    v[n - 1] = Math.min(v[n - 1], (s.flick ? 0.75 : 0.08) * top);
+    for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + acc2));
+    for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + acc2));
+    s.q = q;
+    s.v = v;
+    len += (n - 1) * STEP;
+    for (let i = 1; i < n; i++) time += (2 * STEP) / (v[i] + v[i - 1]);
+  }
+  if (flat) for (const s of strokes) s.v.fill(len / time);
+  // timeline rows: x, y, height above the paper, time, speed
+  const path = [],
+    ink = [];
+  let t = 0,
+    last = null,
+    load = 1,
+    was = 0;
+  for (const s of strokes) {
+    const from = path.length;
+    const [sx, sy] = s.q[0],
+      need = (s.q.length * STEP) / p.dip;
+    let dipped = false;
+    if (last && (load < 0.27 || load < need * 0.6)) {
+      dipped = true;
+      load = 1;
+    }
+    if (dipped) {
+      const [ax, ay] = last,
+        ex = p.xh + 6;
+      for (let i = 1; i <= 44; i++) {
+        const u = i / 44,
+          e = Math.sin(Math.PI * u) ** 0.7,
+          b = u * u * (3 - 2 * u),
+          q = [
+            ax + (sx - ax) * b + e * ex * 1.3,
+            ay + (sy - ay) * b - e * ex * 1.5,
+            Math.min(1.4, e * 2.4 + (u < 0.5 ? 0 : 0.3 * (1 - u))),
+            t + 1.9 * u,
+            -1,
+          ];
+        q.dip = true;
+        path.push(q);
+      }
+      t += 1.9;
+    } else if (last) {
+      const [ax, ay] = last,
+        D = Math.hypot(sx - ax, sy - ay),
+        far = D < 4 ? D : 4 * Math.sqrt(D / 4),
+        dur = far / (V * p.air) + 0.08;
+      for (let i = 1; i <= 20; i++) {
+        const u = i / 20,
+          e = flat ? u : u * u * u * (u * (6 * u - 15) + 10);
+        path.push([ax + (sx - ax) * e, ay + (sy - ay) * e, Math.sin(Math.PI * u * 0.86), t + dur * u, -1]);
+      }
+      t += dur;
+    } else {
+      path.push([sx, sy, 1, 0, -1]);
+      t = 0.35;
+    }
+    const set = Math.max(0.02, p.pause);
+    path.push([sx, sy, last ? 0.3 : 0.5, t + set * 0.3, -1]);
+    t += set;
+    const touch = path.length;
+    s.q.forEach((a, i) => {
+      if (i) t += (2 * STEP) / (s.v[i] + s.v[i - 1]);
+      path.push([a[0], a[1], 0, t, s.v[i]]);
+      if (i) {
+        load = Math.max(0, load - STEP / p.dip);
+        ink.push([
+          s.q[i - 1],
+          a,
+          t,
+          s.v[i] / V,
+          (1.3 - 0.5 * Math.min(1, s.v[i] / V)) * (0.4 + 0.6 * Math.min(1, load * 2.2) ** 0.7),
+          s.turn || 0,
+        ]);
+      }
+    });
+    for (let i = from; i < path.length; i++)
+      path[i][5] = i < touch ? was + (((s.turn || 0) - was) * (i - from + 1)) / (touch - from) : s.turn || 0;
+    was = s.turn || 0;
+    last = s.q.at(-1);
+  }
+  path.push([last[0] + 0.5, last[1] + 0.8, 1, t + 0.3, -1]);
+  // each step inks the exact area swept by the nib: the convex hull of its two positions
+  const nibs = {},
+    nibFor = (turn) => (nibs[turn] ||= nibCorners(nibAngle(p, turn))),
+    verts = new Float32Array(ink.length * 48),
+    times = new Float32Array(ink.length);
+  ink.forEach(([a, b, tt, sp, film, tw], i) => {
+    const nib = nibFor(tw);
+    const h = convexHull([
+      ...nib.map((n) => [a[0] + n[0], a[1] + n[1]]),
+      ...nib.map((n) => [b[0] + n[0], b[1] + n[1]]),
+    ]);
+    let o = i * 48;
+    for (let j = 1; j <= 4; j++)
+      for (const v of [h[0], h[Math.min(j, h.length - 1)], h[Math.min(j + 1, h.length - 1)]]) {
+        verts[o++] = v[0];
+        verts[o++] = v[1];
+        verts[o++] = sp;
+        verts[o++] = film;
+      }
+    times[i] = tt;
+  });
+  const cam = path.filter((q) => !q.dip);
+  let x0 = 1e9,
+    x1 = -1e9;
+  for (const [a] of cam) {
+    x0 = Math.min(x0, a);
+    x1 = Math.max(x1, a);
+  }
+  const y0 = lay.lo - (lay.rows - 1) * lay.pitch;
+  return { path, cam, verts, times, lay, y0, y1: lay.hi, dur: t + 0.3, x0: x0 - 0.8, x1: x1 + 0.8, xh: p.xh };
+}
+
+// where the pen is at time t
+export function penAt(m, t, P = m.path) {
+  const i = countUpTo(P.length, (j) => P[j][3], t);
+  if (!i) return P[0];
+  if (i >= P.length) return P.at(-1);
+  const a = P[i - 1],
+    b = P[i],
+    f = (t - a[3]) / (b[3] - a[3] || 1);
+  return [0, 1, 2, 3, 4, 5].map((k) => a[k] + ((b[k] || 0) - a[k]) * f);
+}
