@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stroke rhythm bench</title>
-<meta name="claude:search" content="A tuning bench for simulated broad-nib italic calligraphy. It writes typed lower-case words or a pangram stroke by stroke in simulated ink that pools, dries and soaks into paper, with sliders for ink, paper, pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
+<meta name="claude:search" content="A tuning bench for simulated broad-nib italic calligraphy. It writes typed lower-case words or a pangram stroke by stroke in simulated ink that pools, dries and soaks into paper, with a set of tricky letter pairs and sliders for ink, paper, pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@1,500&display=swap">
 <style>
 :root{color-scheme:light dark;--desk:light-dark(#1d3590,#101d55);--well:light-dark(#152a78,#0a1440);--text:#fff;--soft:#cfd8ff;--red:#ff5a36;--paper:light-dark(#fff,#f1f1ee);--ink:#0c0c10}
@@ -84,12 +84,38 @@ const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return (s-Math.floor(s)
 const wander=(i,c)=>(hash(i+c*31)+hash(i+1+c*31))/2; // neighbouring letters share a term, so drift is correlated
 
 // ---- Letter forms: centrelines in nib widths, upright, baseline at 0
-// How much each side of a letter closes up to its neighbour: straight 0, round, open
-const LEFT={a:.1,c:.1,d:.1,e:.1,g:.1,o:.1,q:.1,s:.12,v:.08,w:.08,x:.12,z:.12},RIGHT={b:.1,o:.1,p:.1,s:.12,c:.28,e:.26,f:.2,r:.3,k:.26,x:.26,z:.24,v:.14,w:.14,t:.06};
+// ---- Spacing: every pair is measured from the drawn shapes, so it follows the letter sliders
+const HOOK_SHY='bdfhijklt',HANGS='fgjpqy',BARS='ft'; // letters an f must duck under; letters with something below the line; letters with crossbars
+let fitKey='',shapes={},fits={};
+function shape(p,ch,opt){
+  const id=ch+(opt.hook?'h':'')+(opt.tail?'t':'');if(shapes[id])return shapes[id];
+  const g=word({...p,drift:0,join:false},ch,0,opt),k=Math.tan(p.slant*Math.PI/180),c=Math.cos(p.angle*Math.PI/180),sn=Math.sin(p.angle*Math.PI/180),a=(c-sn*k)/2,b=sn/2,R=.1,lo=-p.xh*p.asc-2,n=Math.ceil((p.xh*(1+2*p.asc)+4)/R);
+  const left=new Float32Array(n).fill(1e3),right=new Float32Array(n).fill(-1e3),nl=left.slice(),nr=right.slice(); // n = near edges, crossbars included
+  for(const s of g.strokes)for(let i=1;i<s.pts.length;i++){
+    const [x0,y0]=s.pts[i-1],[x1,y1]=s.pts[i],dx=x1-x0+(y1-y0)*k,dy=y1-y0,l=Math.hypot(dx,dy);if(!l||Math.abs(dx*sn-dy*c)/l<.15)continue; // hairlines don't hold space open
+    const m=Math.ceil(l/.08);for(let q=0;q<=m;q++){const x=x0+(x1-x0)*q/m,y=y0+dy*q/m;for(let u=-1;u<=1.01;u+=.2){const z=Math.round((y+u*b-lo)/R);if(z>=0&&z<n){const e=x+u*a;nl[z]=Math.min(nl[z],e);nr[z]=Math.max(nr[z],e);if(!s.bar){left[z]=Math.min(left[z],e);right[z]=Math.max(right[z],e)}}}}}
+  return shapes[id]={left,right,nl,nr,w:g.w,z0:Math.round(-lo/R)+2,z1:Math.round((p.xh-lo)/R)-2,n};
+}
+// distance from one letter's right-hand edge to the next letter's origin
+function pairGap(p,a,b,ao,bo){
+  const key=[p.angle,p.slant,p.xh,p.width,p.arch,p.asc,p.space].join();if(key!==fitKey){fitKey=key;shapes={};fits={}}
+  const id=a+(ao.hook?'h':'')+(ao.tail?'t':'')+b+(bo.hook?'h':'')+(bo.tail?'t':'');if(id in fits)return fits[id];
+  const A=shape(p,a,ao),B=shape(p,b,bo),stem=Math.cos(p.angle*Math.PI/180)-Math.sin(p.angle*Math.PI/180)*Math.tan(p.slant*Math.PI/180),want=p.width*p.xh*p.space-stem,deep=.3*p.xh;
+  // 1. between baseline and x-height, hold the same average white as between two n's; hollows only count to a certain depth
+  let rm=-1e3,lm=1e3;for(let z=A.z0;z<=A.z1;z++){rm=Math.max(rm,A.right[z]);lm=Math.min(lm,B.left[z])}
+  let sum=0;for(let z=A.z0;z<=A.z1;z++)sum+=Math.min(B.left[z],lm+deep)-Math.max(A.right[z],rm-deep);
+  let adv=want-sum/(A.z1-A.z0+1);
+  // a crossbar darkens the gap it reaches into, so those letters sit a little closer, and doubled ones closer still
+  const tied=BARS.includes(a)&&BARS.includes(b);adv-=tied?.2*want:(BARS.includes(a)?.12*want:0)+(BARS.includes(b)?.06*want:0);
+  // 2. but never let two bodies come too close, at any height
+  let need=-1e3;
+  for(let z=0;z<A.n;z++)for(let d=-3;d<=3;d++){const y=z+d;if(y<0||y>=A.n)continue;const mid=z>=A.z0&&z<=A.z1;if(tied&&Math.abs(z-A.z1)<9)continue;need=Math.max(need,A.nr[z]-B.nl[y]+(mid?.3*want:.22*want))}
+  return fits[id]=Math.max(adv,need)-A.w;
+}
 const ENTRY='ijmnpruvwy',PEN_JOINS='acdehiklmntu'; // which letters can take, and give, a joining stroke
-function word(p,text,first){
+function word(p,text,first,solo){
   const h=Math.sin(p.angle*Math.PI/180)/2,B=h,T=p.xh-h,H=T-B,A=T+p.asc*p.xh,D=B-p.asc*p.xh,strokes=[],late=[],R=1.05,d=p.drift;
-  let cur=null,L=0,open=false,joins=false,W=0,spring=0,x=0;
+  let cur=null,L=0,open=false,joins=false,W=0,spring=0,x=0,hook=false,shy=false,tieFrom=null,tieTo=false;
   const start=(a,b)=>{cur={pts:[[a,b]],L,flick:false};strokes.push(cur)};
   const cub=(a,b,c,e,f,g)=>{const [u,v]=cur.pts.at(-1);for(let i=1;i<=48;i++){const t=i/48,s=1-t;cur.pts.push([s*s*s*u+3*s*s*t*a+3*s*t*t*c+t*t*t*f,s*s*s*v+3*s*s*t*b+3*s*t*t*e+t*t*t*g])}};
   const line=(a,b)=>{const [u,v]=cur.pts.at(-1);cub(u+(a-u)/3,v+(b-v)/3,u+(a-u)*2/3,v+(b-v)*2/3,a,b)};
@@ -110,7 +136,9 @@ function word(p,text,first){
   const tail=(a,w)=>{line(a,D+.62*(B-D));cub(a,D+.24*(B-D),a-.3*w,D+.02,a-.86*w,D+.02);cub(a-1.0*w,D+.02,a-1.1*w,D+.06,a-1.2*w,D+.14);cur.flick=true};
   const loop=a=>{const h=B-D,lx=a-1.2*W;line(a,B-.2*h);cub(a,D+.3*h,a-.3*W,D,a-.72*W,D);cub(a-1.02*W,D,lx,D+.1*h,lx,D+.3*h);cub(lx,D+.52*h,a-.78*W,D+.68*h,a-.3*W,D+.86*h);cur.flick=true};
   const left=(a,w)=>{cub(a+.2*w,T,a,B+.68*H,a,B+.42*H);cub(a,B+.12*H,a+.17*w,B,a+.45*w,B)};
-  const bar=(a,b)=>{start(a,T);line(b,T)};
+  const bar=(a,b)=>{start(a,T);line(b,T);cur.bar=true}; // read through, so it doesn't count as mass when spacing
+  // neighbouring crossbars are written as one stroke through both letters
+  const cross=(a,l,q)=>{if(tieTo){if(tieFrom===null)tieFrom=a-l}else{bar(tieFrom===null?a-l:tieFrom,a+q);tieFrom=null}};
   const vee=(a,w)=>{cub(a+.1*w,B+.62*H,a+.28*w,B+.25*H,a+.42*w,B);cub(a+.72*w,B+.28*H,a+1.06*w,B+.62*H,a+w,T)};
   // each letter draws itself from x and returns the position of its right-hand edge
   const G={
@@ -119,11 +147,11 @@ function word(p,text,first){
     c(){const w=.86*W;start(x+w,T-.3);cub(x+.88*w,T+.02,x+.74*w,T,x+.6*w,T);left(x,w);out(x+.68*w,B,x+.88*w,B+.2,x+1.08*w,B+.75);return .9*w},
     d(){bowl(x);tall(x+W);exit(x+W);return W},
     e(){const w=.84*W;start(x+.04*w,B+.43*H);cub(x+.4*w,B+.47*H,x+w,B+.6*H,x+.97*w,B+.83*H);cub(x+.95*w,T-.04*H,x+.8*w,T,x+.58*w,T);left(x,w);out(x+.7*w,B,x+.9*w,B+.2,x+1.1*w,B+.75);return .92*w},
-    f(){start(x+1.75,A-.4);cub(x+1.5,A-.02,x+1.25,A,x+1,A);cub(x+.3,A,x,A-.8,x,A-1.9);tail(x,.8*W);bar(x-.8,x+1.2);return .1*W},
+    f(){const f=hook?.6:1;start(x+1.75*f,A-.4*f);cub(x+1.5*f,A-.02,x+1.25*f,A,x+f,A);cub(x+.3*f,A,x,A-.8*f,x,A-1.9*f);tail(x,(shy?.4:.8)*W);cross(x,.8,1.2);return .1*W},
     g(){bowl(x);loop(x+W);return W},
     h(){tall(x);arch(x);exit(x+W);return W},
     i(){entry(x);exit(x);late.push([L,x,'dot']);return 0},
-    j(){entry(x);tail(x,W);late.push([L,x,'dot']);return 0},
+    j(){entry(x);tail(x,(shy?.5:1)*W);late.push([L,x,'dot']);return 0},
     k(){tall(x);line(x,B);const w=.86*W;start(x,B+.42*H);cub(x+.08*w,B+.75*H,x+.4*w,T,x+.68*w,T);cub(x+1.02*w,T,x+.95*w,B+.56*H,x+.3*w,B+.5*H);cub(x+.55*w,B+.42*H,x+.6*w,B,x+.95*w,B);out(x+1.08*w,B,x+1.2*w,B+.25,x+1.33*w,B+.6);return .95*w},
     l(){tall(x);exit(x);return 0},
     m(){entry(x);arch(x);arch(x+W);exit(x+2*W);return 2*W},
@@ -133,7 +161,7 @@ function word(p,text,first){
     q(){bowl(x);line(x+W,D);line(x+W+.6,D+.6);cur.flick=true;return W},
     r(){entry(x);line(x,B);line(x,spring);cub(x+.03*W,spring+.45*(T-spring),x+.32*W,T,x+.56*W,T);cub(x+.68*W,T,x+.76*W,T-.1,x+.84*W,T-.38);return .78*W},
     s(){const w=.74*W;start(x+w,T-.4);cub(x+.88*w,T-.02,x+.72*w,T,x+.55*w,T);cub(x+.2*w,T,x,B+.92*H,x+.04*w,B+.75*H);cub(x+.1*w,B+.54*H,x+.94*w,B+.5*H,x+.96*w,B+.25*H);cub(x+.98*w,B+.06*H,x+.72*w,B,x+.45*w,B);cub(x+.25*w,B,x+.08*w,B+.05,x-.06*w,B+.42);return w},
-    t(){start(x,T+1.25);exit(x);if(joins)late.push([L,x,'bar']);else bar(x-.75,x+1.05);return 0},
+    t(){start(x,T+1.25);exit(x);if(joins&&!tieTo&&tieFrom===null)late.push([L,x,'bar']);else cross(x,.75,1.05);return 0},
     u(){entry(x);line(x,B+R);cup(x);exit(x+W);return W},
     v(){entry(x);vee(x,.88*W);return .88*W},
     w(){entry(x);vee(x,.8*W);vee(x+.8*W,.8*W);return 1.6*W},
@@ -143,9 +171,9 @@ function word(p,text,first){
   };
   [...text].forEach((ch,i,all)=>{
     L=first+i;W=p.width*p.xh*(1+.09*d*wander(L,1));spring=B+H*Math.min(.9,Math.max(.1,p.arch+.12*d*wander(L,3)));
-    const next=all[i+1];joins=!!(p.join&&next&&PEN_JOINS.includes(ch)&&ENTRY.includes(next));
+    const next=all[i+1],prev=all[i-1];hook=solo?!!solo.hook:ch==='f'&&!!next&&HOOK_SHY.includes(next);shy=solo?!!solo.tail:'fj'.includes(ch)&&!!prev&&HANGS.includes(prev);tieTo=BARS.includes(ch)&&!!next&&BARS.includes(next);joins=!!(p.join&&next&&PEN_JOINS.includes(ch)&&ENTRY.includes(next));
     x+=G[ch]();
-    if(next)x+=p.width*p.xh*p.space*(1+.1*d*wander(L,2))*(1-(RIGHT[ch]||0)-(LEFT[next]||0));
+    if(next)x+=pairGap(p,ch,next,{hook,tail:shy},{hook:next==='f'&&!!all[i+2]&&HOOK_SHY.includes(all[i+2]),tail:'fj'.includes(next)&&HANGS.includes(ch)})+p.width*p.xh*p.space*.1*d*wander(L,2);
   });
   // dots, and the crossbars of joined t's, wait until the word is finished
   for(const [l,a,what] of late){L=l;if(what==='dot'){const y=p.xh+1.55;start(a-.1,y);line(a+.24,y-.3)}else bar(a-.75,a+1.05)}
@@ -400,8 +428,9 @@ const clean=v=>String(v).toLowerCase().replace(/[^a-z ]/g,'').replace(/ +/g,' ')
 const KEY='rhythm-bench-1',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let st={A:defaults(),B:{...defaults(),curve:.6,ease:3,pause:.24,ink:'gall',paper:'rough',...PAPERS.rough[2]},slot:'A',text:FOX,show:'ink',view:'one',cam:innerWidth<620?'follow':'whole',rate:'1'};
 let t=0,playing=false,then=0,models=[],truth=0,score=[0,0],answered=false,sheets=[],builtFor=0;
-const WORDS={[FOX]:'Quick brown fox',minimum:'minimum'},SHOWS={ink:'Ink',flat:'Flat black',dot:'Dot only',speed:'Speed as colour'},CAMS={whole:'Whole sheet',follow:'Follow nib',macro:'Close-up'},VIEWS={one:'One',two:'A and B',blind:'Blind test'};
-const merge=o=>{if(!o||typeof o!=='object')return;const num=(d,s)=>{for(const k in ALL)if(Number.isFinite(s?.[k]))d[k]=Math.min(ALL[k][2],Math.max(ALL[k][1],s[k]));if(s){d.join=!!s.join;if(INKS[s.ink])d.ink=s.ink;if(PAPERS[s.paper])d.paper=s.paper}};num(st.A,o.A);num(st.B,o.B);if(o.slot==='B')st.slot='B';if(typeof o.text==='string'&&clean(o.text))st.text=clean(o.text);if(SHOWS[o.show])st.show=o.show;if(VIEWS[o.view])st.view=o.view;if(CAMS[o.cam])st.cam=o.cam;if(['1','.5','.25'].includes(o.rate))st.rate=o.rate};
+const TRICKY='ra ro re ry rs rt ss os sa oz zz sz vo ve vv ws ox xs ff ft tt fl fi fj'; // the pairs that moved most, or needed a letter to change shape
+const WORDS={[FOX]:'Quick brown fox',minimum:'minimum',[TRICKY]:'Tricky letter pairs'},SHOWS={ink:'Ink',flat:'Flat black',dot:'Dot only',speed:'Speed as colour'},CAMS={whole:'Whole sheet',follow:'Follow nib',macro:'Close-up'},VIEWS={one:'One',two:'A and B',blind:'Blind test'};
+const merge=o=>{if(!o||typeof o!=='object')return;const num=(d,s)=>{for(const k in ALL)if(Number.isFinite(s?.[k]))d[k]=Math.min(ALL[k][2],Math.max(ALL[k][1],s[k]));if(s){d.join=!!s.join;if(INKS[s.ink])d.ink=s.ink;if(PAPERS[s.paper])d.paper=s.paper}};num(st.A,o.A);num(st.B,o.B);if(o.slot==='B')st.slot='B';if(WORDS[o.text])st.text=o.text;else if(typeof o.text==='string'&&clean(o.text))st.text=clean(o.text);if(SHOWS[o.show])st.show=o.show;if(VIEWS[o.view])st.view=o.view;if(CAMS[o.cam])st.cam=o.cam;if(['1','.5','.25'].includes(o.rate))st.rate=o.rate};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const end=()=>Math.max(...models.map(m=>m.dur))+(st.show==='ink'?Math.min(9,2.5+1.4*st[st.slot].dry):st.cam==='whole'?0:st.cam==='macro'?2.4:1.5);
 let quality=1,slow=0,busy=false,chasing=false,rest;
