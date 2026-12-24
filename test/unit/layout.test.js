@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contexts, setLines, setWord } from '../../src/layout.js';
+import { contexts, setLines, setWord, wordGap } from '../../src/layout.js';
 import { FOX } from '../../src/state.js';
 import { steady } from './helpers.js';
 
@@ -61,4 +61,12 @@ test('narrow sheets get more lines than wide ones', () => {
 test('strokes stay inside the height reported for their line', () => {
   const { strokes, lo, hi } = setLines(steady(), 'The jolly fox', 3);
   for (const s of strokes) assert.ok(s.lo >= lo && s.hi <= hi);
+});
+
+test('the space between words is wider than between letters, and closes up after an open letter', () => {
+  const p = steady();
+  const between = (a, b) => setWord(p, a + b).w - setWord(p, a).w - setWord(p, b).w;
+  assert.ok(wordGap(p, 'n', 'n') > between('n', 'n') * 1.5);
+  assert.ok(wordGap(p, 'for', 'a') < wordGap(p, 'fon', 'a') - 0.3);
+  assert.ok(wordGap(p, 'n', 'n') < wordGap(steady({ space: 1.3 }), 'n', 'n'));
 });

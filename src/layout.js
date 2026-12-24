@@ -36,7 +36,16 @@ export function setWord(p, text, first = 0) {
       );
   });
   pen.finish();
-  return { strokes: pen.strokes, w: pen.x };
+  return { strokes: pen.strokes, w: pen.x, text };
+}
+
+// The space between words is measured like the space between letters, then opened up,
+// so it looks the same after an r as after an n
+export function wordGap(p, before, after) {
+  const pair = before.at(-1) + after[0],
+    left = contexts(before, p.join).at(-1),
+    [right] = contexts(after, p.join);
+  return pairGap(p, pair[0], pair[1], left, right) + 0.85 * p.width * p.xh * p.space;
 }
 
 // aspect is the sheet's width over its height
@@ -50,12 +59,12 @@ export function setLines(p, text, aspect) {
       n += t.length;
       return o;
     });
-  const space = p.width * p.xh * p.space * 1.8,
-    reach = p.xh * (1 + 2 * p.asc),
+  words.forEach((o, i) => (o.space = i + 1 < words.length ? wordGap(p, o.text, words[i + 1].text) : 0));
+  const reach = p.xh * (1 + 2 * p.asc),
     pitch = reach + 0.8;
   // try every sensible line break and keep the one that shows the letters largest
   let best = null;
-  const wide = words.reduce((a, o) => a + o.w + space, 0);
+  const wide = words.reduce((a, o) => a + o.w + o.space, 0);
   for (let lim = wide; lim > wide / 8; lim *= 0.96) {
     const rows = [[]];
     let w = 0,
@@ -67,7 +76,7 @@ export function setLines(p, text, aspect) {
       }
       rows.at(-1).push(o);
       mx = Math.max(mx, w + o.w);
-      w += o.w + space;
+      w += o.w + o.space;
     }
     const s = Math.min(aspect / (mx + 4), 1 / (rows.length * pitch));
     if (!best || s > best.top * 0.985) best = { top: Math.max(s, best ? best.top : 0), rows }; // near-ties go to the more even lines
@@ -89,7 +98,7 @@ export function setLines(p, text, aspect) {
         });
         out.push({ ...s, pts: q, lo, hi });
       }
-      ox += o.w + space;
+      ox += o.w + o.space;
     }
   });
   return {

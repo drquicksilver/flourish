@@ -1,6 +1,6 @@
 // Letter forms, as pen movements. Centrelines are upright, in nib widths, with the baseline at 0.
 // Slant is applied later, by the layout.
-import { radians, wander } from './geometry.js';
+import { nibAngle, radians, wander } from './geometry.js';
 
 export const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -318,7 +318,8 @@ export function scribe(p) {
       start(x + 0.115 * w, C - 0.12);
       line(x, B);
       foot(x);
-      start(x + 0.105 * w, C);
+      start(x + 0.105 * w, C - 0.04);
+      turn(10);
       line(x + 0.5 * w, B + 0.06 * H2);
       start(x + 0.945 * w, C - 0.12);
       line(x + 0.5 * w, B + 0.06 * H2);
@@ -332,9 +333,11 @@ export function scribe(p) {
       start(x, C);
       line(x, B);
       foot(x);
-      start(x - 0.65, C - 0.35);
-      line(x, C);
-      line(x + w, B);
+      // a steeper pen keeps the long diagonal from outweighing the stems
+      start(x - 0.02, C - 0.08);
+      turn(18);
+      line(x + w - 0.04, B + 0.08);
+      slab(x - 0.62, x + 0.1, top);
       start(x + w, C);
       line(x + w, B);
       slab(x + w - 0.65, x + w + 0.65, top);
@@ -540,11 +543,14 @@ export function scribe(p) {
     k() {
       tall(x);
       line(x, B);
-      const w = 0.86 * W;
-      start(x, B + 0.42 * H);
-      cub(x + 0.08 * w, B + 0.75 * H, x + 0.4 * w, T, x + 0.68 * w, T);
-      cub(x + 1.02 * w, T, x + 0.95 * w, B + 0.56 * H, x + 0.3 * w, B + 0.5 * H);
-      cub(x + 0.55 * w, B + 0.42 * H, x + 0.6 * w, B, x + 0.95 * w, B);
+      const w = 0.98 * W;
+      // a small closed bowl, then a separate leg kicking out from under it
+      start(x, B + 0.5 * H);
+      cub(x + 0.1 * w, B + 0.82 * H, x + 0.38 * w, T, x + 0.62 * w, T);
+      cub(x + 1.0 * w, T, x + 0.98 * w, B + 0.52 * H, x + 0.56 * w, B + 0.47 * H);
+      cub(x + 0.4 * w, B + 0.45 * H, x + 0.2 * w, B + 0.45 * H, x + 0.08 * w, B + 0.46 * H);
+      start(x + 0.4 * w, B + 0.47 * H);
+      cub(x + 0.55 * w, B + 0.3 * H, x + 0.68 * w, B, x + 0.95 * w, B);
       out(x + 1.08 * w, B, x + 1.2 * w, B + 0.25, x + 1.33 * w, B + 0.6);
       return 0.95 * w;
     },
@@ -597,13 +603,19 @@ export function scribe(p) {
       return 0.78 * W;
     },
     s() {
-      const w = 0.74 * W;
-      start(x + w, T - 0.4);
-      cub(x + 0.88 * w, T - 0.02, x + 0.72 * w, T, x + 0.55 * w, T);
-      cub(x + 0.2 * w, T, x, B + 0.92 * H, x + 0.04 * w, B + 0.75 * H);
-      cub(x + 0.1 * w, B + 0.54 * H, x + 0.94 * w, B + 0.5 * H, x + 0.96 * w, B + 0.25 * H);
-      cub(x + 0.98 * w, B + 0.06 * H, x + 0.72 * w, B, x + 0.45 * w, B);
-      cub(x + 0.25 * w, B, x + 0.08 * w, B + 0.05, x - 0.06 * w, B + 0.42);
+      // written with a flatter pen and a flatter spine: at the usual angle the spine is the nib's full width
+      const w = 0.78 * W,
+        half = Math.sin(nibAngle(p, -22)) / 2,
+        t = p.xh - half,
+        b = half,
+        q = t - b;
+      start(x + 0.98 * w, t - 0.34);
+      turn(-22);
+      cub(x + 0.88 * w, t - 0.02, x + 0.74 * w, t, x + 0.56 * w, t);
+      cub(x + 0.18 * w, t, x - 0.02 * w, b + 0.92 * q, x + 0.04 * w, b + 0.75 * q);
+      cub(x + 0.1 * w, b + 0.58 * q, x + 0.9 * w, b + 0.48 * q, x + 0.96 * w, b + 0.26 * q);
+      cub(x + 1.0 * w, b + 0.06 * q, x + 0.74 * w, b, x + 0.45 * w, b);
+      cub(x + 0.25 * w, b, x + 0.08 * w, b + 0.03, x - 0.05 * w, b + 0.36);
       return w;
     },
     t() {

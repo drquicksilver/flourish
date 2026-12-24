@@ -73,8 +73,6 @@ Every push to `main` runs both sets of tests. If they pass, `.github/workflows/c
 - Pressure isn't modelled.
 - Speeds and ink constants are tuned by eye, not measured.
 - Hand drift is smoothed randomness, not variation with a cause.
-- Spaces between words are a fixed width.
-- N and s look heavy, and the middle of k is clumsy.
 - Vermilion behaves like a transparent dye. The real pigment is opaque.
 - Feathering on blotting paper is limited by the grid.
 
