@@ -93,6 +93,21 @@ test(
   },
 );
 
+test('every word button writes its own words, whatever the hand', { timeout: 120_000 }, async () => {
+  const { page, errors } = await open({ text: 'Merry Christmas', show: 'flat', A: { hand: 'script' } });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+  for (const words of ['minimum', 'Quick brown fox', 'Capitals', 'Tricky capitals', 'Merry Christmas']) {
+    await button(page, 'Script').click();
+    const b = page.locator('#words button', { hasText: new RegExp(`^${words}$`) });
+    await b.click();
+    assert.equal(await b.getAttribute('aria-pressed'), 'true', words);
+    const script = words === 'Merry Christmas';
+    assert.equal((await saved()).A.hand, script ? 'script' : 'italic', words);
+    assert.equal(await page.isVisible('#hint'), !script, words);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test('nothing on the page is wider than a phone', { timeout: 60_000 }, async () => {
   const { page } = await open({ text: 'To', show: 'flat' });
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);

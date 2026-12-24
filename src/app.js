@@ -60,15 +60,21 @@ function guess(i) {
 let quality = 1;
 const budget = () => ((innerWidth < 700 ? 2e6 : 3e6) / (st.view === 'one' ? 1 : 2)) * quality;
 
+// the settings behind each sheet on view
+const shown = () => (st.view === 'two' ? [st.A, st.B] : st.view === 'blind' ? [settings(), settings()] : [settings()]);
+
 function rebuild() {
   $('sheets').className = (st.view === 'one' ? '' : 'two') + (st.text.length > 12 ? ' long' : '');
   $('s1').hidden = st.view === 'one';
   const { clientWidth, clientHeight } = $('c0');
   builtFor = (clientWidth || 700) / (clientHeight || 300);
   const p = settings();
-  const using = st.view === 'two' ? [st.A, st.B] : st.view === 'blind' ? [p, p] : [p];
+  const using = shown();
   // A and B can use different hands, so both must be able to write the words
-  if (!using.every((q) => canWrite(st.text, q.hand))) st.text = CHRISTMAS;
+  if (!using.every((q) => canWrite(st.text, q.hand))) {
+    st.text = CHRISTMAS;
+    tell('Script doesn’t have all of those letters yet, so here’s Merry Christmas.');
+  }
   const plain = SPECIMENS.includes(st.text) ? { flourish: 0, ornament: 'none' } : {};
   models = using.map((q, i) => perform({ ...q, ...plain }, st.text, builtFor, st.view === 'blind' && i !== test.truth));
   models.forEach((m, i) => {
@@ -219,12 +225,21 @@ function sync() {
   $('copyover').textContent = st.slot === 'A' ? 'Copy A to B' : 'Copy B to A';
 }
 
+// a word of explanation under the text box
+const tell = (message) => {
+  $('hint').textContent = message;
+  $('hint').hidden = !message;
+};
+
 function wire() {
   // what to write
   show.words = choices('words', WORDS, (text) => {
     st.text = text;
     $('own').value = '';
-    $('hint').hidden = true;
+    // the button means these words, so if script can't write them yet, italic does
+    const unable = shown().filter((q) => !canWrite(text, q.hand));
+    for (const q of unable) q.hand = 'italic';
+    tell(unable.length ? 'Script doesn’t have all of those letters yet, so this is in italic.' : '');
     replay();
   });
   let typing;
@@ -244,7 +259,7 @@ function wire() {
 
   show.hands = choices('hands', HANDS, (key) => {
     settings().hand = key;
-    $('hint').hidden = true;
+    tell('');
     replay();
   });
 
