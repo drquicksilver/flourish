@@ -83,7 +83,7 @@ export function perform(p, text, aspect, flat = false) {
         ex = p.xh + 6;
       for (let i = 1; i <= 44; i++) {
         const u = i / 44,
-          e = Math.sin(Math.PI * u) ** 0.7,
+          e = Math.sin(Math.PI * u) ** 2,
           b = u * u * (3 - 2 * u),
           q = [
             ax + (sx - ax) * b + e * ex * 1.3,

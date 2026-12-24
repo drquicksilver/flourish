@@ -26,9 +26,13 @@ export function frame(m, t, mode, w, h) {
     sy += q[1];
     line += clamp(Math.round((m.xh / 2 - q[1]) / lay.pitch), 0, lay.rows - 1);
   }
-  const half = w / near / 2,
-    fx = Math.min(Math.max(sx / 13, m.x0 + half), Math.max(m.x0 + half, m.x1 - half)),
-    fy = macro ? sy / 13 : (lay.lo + lay.hi) / 2 - (line / 13) * lay.pitch;
+  const halfW = w / near / 2,
+    halfH = h / near / 2,
+    [px, py] = penAt(m, clamp(t, 0, m.dur), m.cam);
+  // the average trails behind on the way to a new line, so never let the nib nearer than a tenth to the edge
+  const hold = (v, pen, half) => clamp(v, pen - half * 0.9, pen + half * 0.9);
+  const fx = hold(Math.min(Math.max(sx / 13, m.x0 + halfW), Math.max(m.x0 + halfW, m.x1 - halfW)), px, halfW);
+  const fy = hold(macro ? sy / 13 : (lay.lo + lay.hi) / 2 - (line / 13) * lay.pitch, py, halfH);
   const scale = near * (whole / near) ** e,
     k = near === whole ? e : (1 / scale - 1 / near) / (1 / whole - 1 / near);
   return { x: fx + (midX - fx) * k, y: fy + (midY - fy) * k, scale };

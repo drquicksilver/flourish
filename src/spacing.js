@@ -114,7 +114,9 @@ export function pairGap(p, a, b, ca = {}, cb = {}) {
       if (y < 0 || y >= A.n) continue;
       const mid = z >= A.z0 && z <= z1;
       if (tied && Math.abs(z - A.z1) < 9) continue;
-      need = Math.max(need, A.nr[z] - B.nl[y] + (both ? (0.4 * want) / 1.42 : mid ? 0.3 * want : 0.22 * want));
+      // the floor matters at the tightest settings, where the wanted white can fall below nothing
+      const clear = Math.max(0.3, both ? (0.4 * want) / 1.42 : mid ? 0.3 * want : 0.22 * want);
+      need = Math.max(need, A.nr[z] - B.nl[y] + clear);
     }
   return (gaps[id] = Math.max(adv, need) - A.w);
 }
