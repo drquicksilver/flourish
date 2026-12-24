@@ -97,30 +97,35 @@ function word(p,text,first){
   const over=a=>{cub(a+.03*W,spring+.45*(T-spring),a+.42*W,T,a+.74*W,T);cub(a+.93*W,T,a+W,T-.3,a+W,T-R)};
   const arch=a=>{line(a,B);line(a,spring);over(a)};
   const cup=a=>{const fall=B+T-spring;cub(a,B+.3,a+.07*W,B,a+.26*W,B);cub(a+.58*W,B,a+.97*W,fall-.45*(fall-B),a+W,fall);line(a+W,T)};
-  const bowl=a=>{start(a+.97*W,T-.06);cub(a+.74*W,T+.02,a+.54*W,T,a+.4*W,T-.26);cub(a+.13*W,T-.8,a,T-H*.45,a,B+R);cup(a)};
-  const belly=a=>{line(a+W,B+H*.5);cub(a+W,B+H*.2,a+.72*W,B,a+.4*W,B);cub(a+.24*W,B,a+.1*W,B+.08,a+.02*W,B+.3)};
-  const tail=a=>{line(a,D+1.6);cub(a,D+.4,a-.3*W,D,a-.66*W,D);cub(a-.9*W,D,a-1.1*W,D+.2,a-1.22*W,D+.6)};
+  // the bowl of a d g q, after Arrighi: flat top, straight-ish side, tight turn, thin diagonal climbing into the stem
+  const climb=()=>B+H*(1-.42*p.arch);
+  const bowl=a=>{start(a+W,T-.04);line(a+.66*W,T);cub(a+.3*W,T,a,B+.78*H,a,B+.36*H);cub(a,B+.11*H,a+.06*W,B,a+.19*W,B);cub(a+.42*W,B,a+.8*W,climb()-.42*H,a+W,climb());line(a+W,T)};
+  // b and p: the same leaf turned upside down, drawn from the stem
+  const belly=a=>{const q=B+T-climb();line(a,q);cub(a+.2*W,q+.42*H,a+.56*W,T,a+.79*W,T);cub(a+.94*W,T,a+W,T-.11*H,a+W,T-.36*H);cub(a+W,B+.24*H,a+.72*W,B,a+.36*W,B);cub(a+.24*W,B,a+.12*W,B+.04,a+.03*W,B+.2)};
+  // tails sweep off the stem and stop while still moving left: curling upward would show the nib's full width
+  const tail=(a,w)=>{line(a,D+.62*(B-D));cub(a,D+.24*(B-D),a-.3*w,D+.02,a-.86*w,D+.02);cub(a-1.0*w,D+.02,a-1.1*w,D+.06,a-1.2*w,D+.14);cur.flick=true};
+  const loop=a=>{const h=B-D,lx=a-1.2*W;line(a,B-.2*h);cub(a,D+.3*h,a-.3*W,D,a-.72*W,D);cub(a-1.02*W,D,lx,D+.1*h,lx,D+.3*h);cub(lx,D+.52*h,a-.78*W,D+.68*h,a-.3*W,D+.86*h);cur.flick=true};
   const left=(a,w)=>{cub(a+.2*w,T,a,B+.68*H,a,B+.42*H);cub(a,B+.12*H,a+.17*w,B,a+.45*w,B)};
   const bar=(a,b)=>{start(a,T);line(b,T)};
   const vee=(a,w)=>{cub(a+.1*w,B+.62*H,a+.28*w,B+.25*H,a+.42*w,B);cub(a+.72*w,B+.28*H,a+1.06*w,B+.62*H,a+w,T)};
   // each letter draws itself from x and returns the position of its right-hand edge
   const G={
     a(){bowl(x);exit(x+W);return W},
-    b(){tall(x);arch(x);belly(x);return W},
+    b(){tall(x);line(x,B);belly(x);return W},
     c(){const w=.86*W;start(x+w,T-.3);cub(x+.88*w,T+.02,x+.74*w,T,x+.6*w,T);left(x,w);out(x+.68*w,B,x+.88*w,B+.2,x+1.08*w,B+.75);return .9*w},
     d(){bowl(x);tall(x+W);exit(x+W);return W},
     e(){const w=.84*W;start(x+.04*w,B+.43*H);cub(x+.4*w,B+.47*H,x+w,B+.6*H,x+.97*w,B+.83*H);cub(x+.95*w,T-.04*H,x+.8*w,T,x+.58*w,T);left(x,w);out(x+.7*w,B,x+.9*w,B+.2,x+1.1*w,B+.75);return .92*w},
-    f(){start(x+1.75,A-.4);cub(x+1.5,A-.02,x+1.25,A,x+1,A);cub(x+.3,A,x,A-.8,x,A-1.9);line(x,D+1.6);cub(x,D+.4,x-.3,D,x-.85,D);cub(x-1.2,D,x-1.45,D+.15,x-1.65,D+.45);bar(x-.8,x+1.2);return .1*W},
-    g(){bowl(x);tail(x+W);return W},
+    f(){start(x+1.75,A-.4);cub(x+1.5,A-.02,x+1.25,A,x+1,A);cub(x+.3,A,x,A-.8,x,A-1.9);tail(x,.8*W);bar(x-.8,x+1.2);return .1*W},
+    g(){bowl(x);loop(x+W);return W},
     h(){tall(x);arch(x);exit(x+W);return W},
     i(){entry(x);exit(x);late.push([L,x,'dot']);return 0},
-    j(){entry(x);tail(x);late.push([L,x,'dot']);return 0},
+    j(){entry(x);tail(x,W);late.push([L,x,'dot']);return 0},
     k(){tall(x);line(x,B);const w=.86*W;start(x,B+.42*H);cub(x+.08*w,B+.75*H,x+.4*w,T,x+.68*w,T);cub(x+1.02*w,T,x+.95*w,B+.56*H,x+.3*w,B+.5*H);cub(x+.55*w,B+.42*H,x+.6*w,B,x+.95*w,B);out(x+1.08*w,B,x+1.2*w,B+.25,x+1.33*w,B+.6);return .95*w},
     l(){tall(x);exit(x);return 0},
     m(){entry(x);arch(x);arch(x+W);exit(x+2*W);return 2*W},
     n(){entry(x);arch(x);exit(x+W);return W},
     o(){const w=.98*W;start(x+.6*w,T);left(x,w);cub(x+.8*w,B,x+w,B+.32*H,x+w,B+.58*H);cub(x+w,B+.88*H,x+.86*w,T,x+.55*w,T);return w},
-    p(){entry(x);line(x,D);start(x,spring);over(x);belly(x);return W},
+    p(){entry(x);line(x,D);start(x,B+T-climb());belly(x);return W},
     q(){bowl(x);line(x+W,D);line(x+W+.6,D+.6);cur.flick=true;return W},
     r(){entry(x);line(x,B);line(x,spring);cub(x+.03*W,spring+.45*(T-spring),x+.32*W,T,x+.56*W,T);cub(x+.68*W,T,x+.76*W,T-.1,x+.84*W,T-.38);return .78*W},
     s(){const w=.74*W;start(x+w,T-.4);cub(x+.88*w,T-.02,x+.72*w,T,x+.55*w,T);cub(x+.2*w,T,x,B+.92*H,x+.04*w,B+.75*H);cub(x+.1*w,B+.54*H,x+.94*w,B+.5*H,x+.96*w,B+.25*H);cub(x+.98*w,B+.06*H,x+.72*w,B,x+.45*w,B);cub(x+.25*w,B,x+.08*w,B+.05,x-.06*w,B+.42);return w},
@@ -129,7 +134,7 @@ function word(p,text,first){
     v(){entry(x);vee(x,.88*W);return .88*W},
     w(){entry(x);vee(x,.8*W);vee(x+.8*W,.8*W);return 1.6*W},
     x(){const w=.86*W;start(x-.2,T-.5);cub(x+.02*w,T+.02,x+.18*w,T+.05,x+.27*w,T-.18*H);line(x+.7*w,B+.18*H);cub(x+.78*w,B-.02,x+.95*w,B,x+1.15*w,B+.55);cur.flick=true;start(x+w,T-.05);line(x-.04*w,B+.05);return w},
-    y(){entry(x);line(x,B+R);cup(x);tail(x+W);return W},
+    y(){entry(x);line(x,B+R);cup(x);tail(x+W,W);return W},
     z(){const w=.84*W;start(x-.05*w,T-.3);cub(x+.15*w,T+.08,x+.6*w,T-.08,x+w,T);line(x,B);cub(x+.35*w,B+.12,x+.75*w,B-.1,x+1.08*w,B+.35);return w}
   };
   [...text].forEach((ch,i,all)=>{
