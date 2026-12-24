@@ -1,4 +1,5 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
+import { SCRIPT_LETTERS } from './script.js';
 import { INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 
 export const FOX = 'The quick brown fox jumps over the lazy dog';
@@ -6,15 +7,18 @@ export const FOX = 'The quick brown fox jumps over the lazy dog';
 const TRICKY = 'ra ro re ry rs rt ss os sa oz zz sz vo ve vv ws ox xs ff ft tt fl fi fj';
 const CAPS = 'ABCDEFG HIJKLM NOPQRS TUVWXYZ',
   TRICKYCAPS = 'AV WA AT LT LY VA TA PA To Te Ty Va Ve We Yo Ya Fa Po Ro Ke Qu Ju';
+export const CHRISTMAS = 'Merry Christmas';
 export const WORDS = {
   [FOX]: 'Quick brown fox',
   minimum: 'minimum',
   [TRICKY]: 'Tricky letter pairs',
   [CAPS]: 'Capitals',
   [TRICKYCAPS]: 'Tricky capitals',
+  [CHRISTMAS]: 'Merry Christmas',
 };
 // ready-made texts that are there to show plain letters, so they are never flourished
 export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
+export const HANDS = { italic: 'Italic', script: 'Script' };
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
@@ -43,6 +47,7 @@ const mergeSettings = (into, from) => {
   for (const [k, s] of Object.entries(SLIDERS))
     if (Number.isFinite(from[k])) into[k] = Math.min(s.max, Math.max(s.min, from[k]));
   into.join = !!from.join;
+  if (Object.hasOwn(HANDS, from.hand)) into.hand = from.hand;
   if (Object.hasOwn(INKS, from.ink)) into.ink = from.ink;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
 };
@@ -65,3 +70,9 @@ export function merge(state, saved) {
   if (RATES.includes(saved.rate)) state.rate = saved.rate;
   return state;
 }
+
+// script has only some of its letters so far
+export const canWrite = (text, hand) =>
+  hand !== 'script' || [...text].every((ch) => ch === ' ' || SCRIPT_LETTERS.includes(ch));
+export const writable = (text, hand) =>
+  hand === 'script' ? clean([...text].filter((ch) => canWrite(ch, hand)).join('')) : text;

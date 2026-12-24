@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { setLines } from '../../src/layout.js';
+import { perform } from '../../src/performance.js';
+import { HAIRLINE, SCRIPT_LETTERS, press, setWord, smooth } from '../../src/script.js';
+import { CHRISTMAS, canWrite, initial, merge, writable } from '../../src/state.js';
+import { steady } from './helpers.js';
+
+const script = (changes) => steady({ hand: 'script', ...changes });
+const WORDS = ['Merry Christmas', 'Chris', 'mistery', 'My sister', 'aeria'];
+
+test('every script letter can be written, first, last, alone or in company', () => {
+  for (const a of SCRIPT_LETTERS)
+    for (const text of [a, ...[...SCRIPT_LETTERS].map((b) => a + b)]) {
+      const { strokes, w } = setWord(script(), text);
+      assert.ok(w > 0, text);
+      for (const s of strokes) {
+        assert.ok(s.pts.length > 1, text);
+        assert.ok(s.pts.flat().every(Number.isFinite), text);
+      }
+    }
+});
+
+test('there are no gaps in a stroke, flourished or not', () => {
+  for (const text of WORDS)
+    for (const flourish of [0, 1])
+      for (const s of setLines(script({ flourish }), text, 2).strokes)
+        for (let i = 1; i < s.pts.length; i++) {
+          const gap = Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1]);
+          assert.ok(gap < 1.2, `${text}: ${gap.toFixed(2)}`);
+        }
+});
+
+test('letters really join: a word takes far fewer strokes than letters', () => {
+  assert.equal(setWord(script(), 'erre').strokes.length, 1);
+  assert.ok(setWord(script(), 'merry').strokes.length === 1);
+});
+
+test('the pen is a hairline going up and full going down', () => {
+  const line = (dy) => Array.from({ length: 101 }, (_, i) => [0, (i / 100) * dy, 0, 0, 1]);
+  const width = (points) => press(points, 0.8)[50][4];
+  assert.ok(Math.abs(width(line(8)) - HAIRLINE) < 1e-9);
+  assert.ok(Math.abs(width(line(-8)) - 0.8) < 0.02);
+  const down = press(line(-8), 0.8);
+  assert.ok(down[0][4] < 0.2 && down.at(-1)[4] < 0.2, 'both ends taper');
+});
+
+test('line width never jumps', () => {
+  for (const s of setLines(script({ flourish: 1 }), CHRISTMAS, 2).strokes) {
+    if (s.dot) continue;
+    for (let i = 1; i < s.pts.length; i++) assert.ok(Math.abs(s.pts[i][4] - s.pts[i - 1][4]) < 0.45);
+  }
+});
+
+test('a curve through four points of a circle is all but a circle', () => {
+  const curve = smooth(
+    [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ],
+    [0, 1],
+    [1, 0],
+  );
+  for (const [x, y] of curve) assert.ok(Math.abs(Math.hypot(x, y) - 1) < 0.003);
+});
+
+test('flourishes cross only at a good angle, and stay off the dot of an i', () => {
+  let made = 0;
+  for (let arrange = 1; arrange <= 24; arrange++) {
+    const { flourishes, strokes } = setLines(script({ flourish: 1, arrange }), CHRISTMAS, 2);
+    made += flourishes.length;
+    const dot = strokes.find((s) => s.dot).pts[20];
+    for (const f of flourishes)
+      for (const [x, y] of f.placed) assert.ok(Math.hypot(x - dot[0], y - dot[1]) > 0.6, `no. ${arrange}: ${f.name}`);
+  }
+  assert.ok(made >= 24 * 3);
+});
+
+test('a flourish never removes part of a letter', () => {
+  const lowest = (changes) =>
+    Math.min(...setLines(script(changes), 'My', 2).strokes.flatMap((s) => s.pts.map(([, y]) => y)));
+  for (let arrange = 1; arrange <= 24; arrange++) assert.ok(lowest({ flourish: 1, arrange }) <= lowest({}) + 0.01);
+});
+
+test('only the ends of lines run on, so a phrase does not tangle', () => {
+  const { flourishes, rows } = setLines(script({ flourish: 1 }), 'My Christmas is starry', 2);
+  assert.ok(flourishes.filter((f) => f.kind === 'end').length <= rows);
+});
+
+test('lines are centred', () => {
+  const { strokes } = setLines(script(), 'Merry i', 0.3);
+  const middle = (row) => {
+    const x = strokes.filter((s) => s.row === row).flatMap((s) => s.pts.map((q) => q[0]));
+    return (Math.min(...x) + Math.max(...x)) / 2;
+  };
+  assert.ok(Math.abs(middle(0) - middle(1)) < 9);
+});
+
+test('script plays like any other hand', () => {
+  const m = perform(script({ flourish: 1 }), CHRISTMAS, 2);
+  assert.ok(m.verts.every(Number.isFinite));
+  for (let i = 1; i < m.times.length; i++) assert.ok(m.times[i] > m.times[i - 1]);
+});
+
+test('the bench only offers script what it can write', () => {
+  assert.ok(canWrite(CHRISTMAS, 'script'));
+  assert.ok(!canWrite('Jules', 'script'));
+  assert.ok(canWrite('Jules', 'italic'));
+  assert.equal(writable('Mary Bush', 'script'), 'Mary sh');
+  assert.equal(merge(initial(false), { A: { hand: 'script' } }).A.hand, 'script');
+  assert.equal(merge(initial(false), { A: { hand: 'constructor' } }).A.hand, 'italic');
+});
+
+test('hairlines barely use the ink, so the pen never runs dry inside a word', () => {
+  const m = perform(script({ flourish: 1, arrange: 2 }), CHRISTMAS, 2);
+  const film = [];
+  for (let i = 3; i < m.verts.length; i += 48) film.push(m.verts[i]);
+  assert.ok(Math.min(...film) > 0.6, `thinnest film ${Math.min(...film).toFixed(2)}`);
+});

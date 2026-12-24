@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stroke rhythm bench</title>
-<meta name="claude:search" content="A tuning bench for simulated broad-nib italic calligraphy. It writes typed words, with capitals, or a pangram stroke by stroke in simulated ink that pools, dries and soaks into paper, with a set of tricky letter pairs and sliders for ink, paper, pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
+<meta name="claude:search" content="A tuning bench for simulated italic and script calligraphy. It writes typed words, with capitals, or a pangram stroke by stroke in simulated ink that pools, dries and soaks into paper, with a set of tricky letter pairs and sliders for ink, paper, pen speed and letter shape, a dot-only view, side-by-side A and B settings and a blind test against constant speed. White sheet above an ultramarine control panel. Also: lettering simulator, pen kinematics prototype, WebGL calligraphy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@1,500&display=swap">
 
 <link rel="stylesheet" href="style.css">
@@ -16,8 +16,9 @@
 </div>
 <main>
 <h1>Stroke rhythm bench</h1>
-<p>Broad nib, 2 mm wide, italic. The ink is simulated: it pools, dries, soaks in and runs low. Close-up shows it best.</p><p id="nogl"></p>
+<p>Two hands: a broad-nib italic, and a pointed-pen script with its first eleven letters. The ink is simulated: it pools, dries, soaks in and runs low. Close-up shows it best.</p><p id="nogl"></p>
 <div class="row grp" id="words"><span>Words</span></div>
+<div class="row grp" id="hands"><span>Hand</span></div>
 <div class="row grp"><span></span><input id="own" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Or type your own" aria-label="Your own words"><small id="hint" hidden>Letters and spaces only for now.</small></div>
 <div class="row grp"><span>Flourish</span><button id="another">Try another arrangement</button></div>
 <div id="kV"></div>
@@ -27,7 +28,7 @@
 <div class="row grp" id="slotrow"><span>Editing</span><button id="sA" aria-pressed="true">A</button><button id="sB" aria-pressed="false">B</button><button id="copyover">Copy A to B</button></div>
 <div class="row grp" id="inks"><span>Ink</span></div>
 <div class="row grp" id="papers"><span>Paper</span></div>
-<div id="cols"><section><h2>Ink and paper</h2><p>Changes redraw what’s on the sheet.</p><div id="kI"></div><div id="kL"></div></section><section><h2>Speed</h2><p>Replays when you let go.</p><div id="kS"></div></section><section><h2>Letter shape</h2><p>Shows the finished word as you drag.</p><div id="kF"></div><button id="join" aria-pressed="false">Join the letters</button></section></div>
+<div id="cols"><section><h2>Ink and paper</h2><p>Changes redraw what’s on the sheet.</p><div id="kI"></div><div id="kL"></div></section><section><h2>Speed</h2><p>Replays when you let go.</p><div id="kS"></div></section><section><h2>Letter shape</h2><p>Shows the finished word as you drag.</p><div id="scriptonly" hidden><div id="kP"></div></div><div id="kF"></div><button id="join" aria-pressed="false">Join the letters</button></section></div>
 <div class="row" style="margin-top:26px"><button id="reset">Reset this version</button><button id="copy">Copy settings as JSON</button></div>
 </main>
 <script type="module" src="src/app.js"></script>

@@ -2,7 +2,9 @@
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
+import * as script from './script.js';
 import { BARS, pairGap } from './spacing.js';
+import { swash } from './swash.js';
 
 const TALL = 'bdfhijklt'; // letters an f must duck under
 const HANGS = 'fgjpqy'; // letters with something below the line
@@ -49,20 +51,45 @@ export function wordGap(p, before, after) {
   return pairGap(p, pair[0], pair[1], left, right) + 0.85 * p.width * p.xh * p.space;
 }
 
+// What sets one hand apart from another, once its letters are drawn
+const HANDS = {
+  italic: {
+    setWord,
+    wordGap,
+    flourish,
+    lean: (p) => p.slant,
+    pitch: (p) => p.xh * (1 + 2 * p.asc) + 0.8,
+  },
+  script: {
+    setWord: script.setWord,
+    wordGap: script.wordGap,
+    flourish: swash,
+    lean: (p) => p.slope,
+    pitch: (p) => p.xh * (1.3 + 1.9 * p.asc),
+    centred: true,
+    // pressure depends on the finished path, so it comes last
+    finish: (s, p) => {
+      s.upright = script.press(s.upright, p.shade, s.dot);
+      s.pts = s.upright.map((q) => s.put(q));
+    },
+  },
+};
+export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
+
 // aspect is the sheet's width over its height
 export function setLines(p, text, aspect) {
+  const hand = handOf(p);
   let n = 0;
   const words = text
     .split(' ')
     .filter(Boolean)
     .map((t) => {
-      const o = setWord(p, t, n);
+      const o = hand.setWord(p, t, n);
       n += t.length;
       return o;
     });
-  words.forEach((o, i) => (o.space = i + 1 < words.length ? wordGap(p, o.text, words[i + 1].text) : 0));
-  const reach = p.xh * (1 + 2 * p.asc),
-    pitch = reach + 0.8;
+  words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
+  const pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
   let best = null;
   const wide = words.reduce((a, o) => a + o.w + o.space, 1); // never nothing, though a lone i has no width
@@ -82,10 +109,12 @@ export function setLines(p, text, aspect) {
     const s = Math.min(aspect / (mx + 4), 1 / (rows.length * pitch));
     if (!best || s > best.top * 0.985) best = { top: Math.max(s, best ? best.top : 0), rows }; // near-ties go to the more even lines
   }
-  const k = Math.tan(radians(p.slant)),
+  const k = Math.tan(radians(hand.lean(p))),
     out = [];
+  const length = (row) => row.reduce((a, o, i) => a + o.w + (i + 1 < row.length ? o.space : 0), 0),
+    longest = Math.max(...best.rows.map(length));
   best.rows.forEach((row, r) => {
-    let ox = 0;
+    let ox = hand.centred ? (longest - length(row)) / 2 : 0;
     row.forEach((o, i) => {
       const at = ox,
         first = i === 0 && o.first,
@@ -104,6 +133,7 @@ export function setLines(p, text, aspect) {
           row: r,
           opens: s.L === first,
           closes: s.L === last,
+          lineEnd: last, // index of the line's last letter, for strokes that run through several
           lo: Math.min(...heights),
           hi: Math.max(...heights),
         });
@@ -111,7 +141,8 @@ export function setLines(p, text, aspect) {
       ox += o.w + o.space;
     });
   });
-  const flourishes = flourish(p, out, best.rows.length, words.length);
+  const flourishes = hand.flourish(p, out, best.rows.length, words.length);
+  if (hand.finish) for (const s of out) hand.finish(s, p);
   let bottom = 1e9,
     top = -1e9;
   for (const s of out)

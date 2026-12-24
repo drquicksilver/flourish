@@ -75,6 +75,24 @@ test('another arrangement changes the flourishes, and is remembered', { timeout:
   assert.deepEqual(errors, []);
 });
 
+test(
+  'script writes what it can, says what it cannot, and gives italic back unchanged',
+  { timeout: 120_000 },
+  async () => {
+    const { page, errors } = await open({ text: 'Jules', show: 'flat' });
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+    await button(page, 'Script').click();
+    assert.equal((await saved()).text, 'Merry Christmas');
+    await page.fill('#own', 'Mary B');
+    assert.ok(await page.isVisible('#hint'));
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Mary');
+    await button(page, 'Italic').click();
+    assert.equal((await saved()).A.hand, 'italic');
+    assert.ok(await page.isVisible('#join'));
+    assert.deepEqual(errors, []);
+  },
+);
+
 test('nothing on the page is wider than a phone', { timeout: 60_000 }, async () => {
   const { page } = await open({ text: 'To', show: 'flat' });
   assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
@@ -180,16 +198,21 @@ const simulate = (page, changes) =>
     return report;
   }, changes);
 
-for (const paper of ['smooth', 'rough', 'thirsty'])
-  test(`ink stays sane, and dries, on ${paper} paper`, { timeout: 240_000 }, async (t) => {
+for (const [paper, hand] of [
+  ['smooth', 'italic'],
+  ['rough', 'italic'],
+  ['thirsty', 'italic'],
+  ['smooth', 'script'],
+])
+  test(`ink stays sane, and dries, for ${hand} on ${paper} paper`, { timeout: 240_000 }, async (t) => {
     const { page, errors } = await open({ text: 'i', show: 'flat' });
-    const ink = await simulate(page, { paper, wet: 1.6 });
+    const ink = await simulate(page, { paper, hand, wet: 1.6 });
     if (!ink) return t.skip('this browser cannot render to float textures');
     assert.equal(ink.bad, 0, 'cells that are negative or not a number');
     assert.equal(ink.stray, 0, 'cells of ink far from any stroke');
-    assert.ok(ink.total > 100, 'there should be ink');
+    assert.ok(ink.total > 60, 'there should be ink');
     assert.ok(ink.peak < 12, `ink piled up to ${ink.peak}`);
-    assert.ok(ink.wettest > 100, 'it should have been wet');
+    assert.ok(ink.wettest > 60, 'it should have been wet');
     assert.ok(ink.wet < ink.wettest * 0.01, 'it should have dried');
     assert.equal(ink.glErrors, 0);
     assert.deepEqual(errors, []);

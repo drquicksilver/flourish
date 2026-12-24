@@ -360,14 +360,16 @@ export class Sheet {
   }
   // a steel nib in a dark holder, leaning back to the lower right, with a shadow that parts from it as it lifts
   pen(x, y, z, Lx, Ly, tw) {
-    const a = nibAngle(this.p, tw),
+    const pointed = this.p.hand === 'script',
+      a = pointed ? 0.65 : nibAngle(this.p, tw),
       c = Math.cos(a),
       s = Math.sin(a),
       turn = (u, v) => [u * c + v * s, u * s - v * c],
       P = (A, ox, oy, col) =>
         this.poly(
           A.map(([u, v]) => {
-            const q = turn(u, v);
+            // a script nib is the same shape drawn in to a point
+            const q = turn(pointed ? u * Math.min(0.8, 0.08 + v / 2.2) : u, v);
             return [x + ox + q[0], y + oy + q[1]];
           }),
           col,

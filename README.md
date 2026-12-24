@@ -15,6 +15,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 ## What it does
 
 - **Letters** are pen movements, not outlines. All 52 are built from shared parts (arch, bowl, tail, serif), so a slider reshapes whole families.
+- **Two hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down. Script has 11 letters so far, enough for "Merry Christmas".
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
@@ -33,8 +34,10 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/settings.js` | Every slider, its limits and default; inks and papers | |
 | `src/letters.js` | The letter forms, as pen strokes | geometry |
 | `src/spacing.js` | The gap between any two letters, measured from their shapes | letters |
-| `src/layout.js` | Letters into words, words into lines | spacing, flourish |
+| `src/layout.js` | Letters into words, words into lines | spacing, script, both flourish modules |
 | `src/flourish.js` | Where a stroke can be extended, and which extension to choose | geometry |
+| `src/script.js` | The script hand: joined letters, pressure, and the spline behind its ovals | |
+| `src/swash.js` | Script's flourishes, which may cross other strokes | script |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |
@@ -60,6 +63,8 @@ npm run test:browser                      # a minute or two
 - **Unit tests** check properties rather than exact shapes, so you can redraw a letter without breaking them. For example, no two letters may collide at either end of the sliders, time never runs backwards, and the nib stays in view.
 - **Browser tests** run the page and the real ink simulation in Chromium, then read the grid back. They check that the ink stays finite, stays near the strokes and dries.
 
+Italic is also locked: a test compares it with a saved copy. If you change it on purpose, run `UPDATE_LOCK=1 npm test`.
+
 Whether a letter is beautiful still needs an eye. `tools/pair-sheet.js` draws words to an SVG for that:
 
 ```
@@ -72,11 +77,11 @@ Every push to `main` runs both sets of tests. If they pass, `.github/workflows/c
 
 ## Known weak spots
 
-- Pressure isn't modelled.
+- Italic ignores pressure.
 - Speeds and ink constants are tuned by eye, not measured.
 - Hand drift is smoothed randomness, not variation with a cause.
 - Vermilion behaves like a transparent dye. The real pigment is opaque.
-- Flourishes never cross another stroke, though real ones often do, and round letters such as C, o and s don't get any.
+- Italic flourishes never cross another stroke, though real ones often do, and round letters such as C, o and s don't get any.
 - Feathering on blotting paper is limited by the grid.
 
 ## Reference

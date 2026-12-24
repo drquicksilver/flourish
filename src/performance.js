@@ -4,6 +4,28 @@ import { setLines } from './layout.js';
 
 export const VERTS = 12; // vertices per ink step, four floats each: x, y, speed, film
 
+// The outline a pointed pen leaves between samples i - 1 and i: as wide as it is pressed, square to its path.
+// It reaches back a little under the previous step, so no gap shows on the outside of a bend
+function ribbon(q, i) {
+  const [ax, ay] = q[i - 1],
+    [bx, by] = q[i],
+    l = Math.hypot(bx - ax, by - ay) || 1,
+    dx = (bx - ax) / l,
+    dy = (by - ay) / l,
+    a = q[i - 1][4] / 2,
+    b = q[i][4] / 2,
+    back = 0.04;
+  return [
+    [ax - dx * back - dy * a, ay - dy * back + dx * a],
+    [ax - dx * back + dy * a, ay - dy * back - dx * a],
+    [bx - dy * b, by + dx * b],
+    [bx + dy * b, by - dx * b],
+  ];
+}
+
+// how much ink a step of a pointed pen uses: the area it covers
+const draws = (sample) => STEP * sample[4];
+
 // Returns a performance:
 //   path   rows of [x, y, height above the paper, time, speed (-1 in the air), nib turn]
 //   cam    the same without trips to the inkwell, for the camera to follow
@@ -17,13 +39,14 @@ export function perform(p, text, aspect, flat = false) {
   let len = 0,
     time = 0;
   for (const s of strokes) {
-    const [x0, y0, t0 = s.turn || 0, f0 = 0] = s.pts[0];
-    const q = [[x0, y0, t0, f0]];
+    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0] = s.pts[0];
+    const q = [[x0, y0, t0, f0, w0]];
     let acc = 0;
     for (let i = 1; i < s.pts.length; i++) {
-      // points may carry a nib turn of their own, and how freely the pen moves there (0 to 1)
-      let [ax, ay, at = s.turn || 0, af = 0] = s.pts[i - 1];
-      const [bx, by, bt = s.turn || 0, bf = 0] = s.pts[i];
+      // points may carry a nib turn of their own, how freely the pen moves there (0 to 1),
+      // and, for a pointed pen, how wide the line is
+      let [ax, ay, at = s.turn || 0, af = 0, aw = 0] = s.pts[i - 1];
+      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0] = s.pts[i];
       let d = Math.hypot(bx - ax, by - ay);
       while (acc + d >= STEP) {
         const f = (STEP - acc) / d;
@@ -31,7 +54,8 @@ export function perform(p, text, aspect, flat = false) {
         ay += (by - ay) * f;
         at += (bt - at) * f;
         af += (bf - af) * f;
-        q.push([ax, ay, at, af]);
+        aw += (bw - aw) * f;
+        q.push([ax, ay, at, af, aw]);
         d = Math.hypot(bx - ax, by - ay);
         acc = 0;
       }
@@ -55,6 +79,7 @@ export function perform(p, text, aspect, flat = false) {
       if (turn < 0.5) f = Math.min(f, 0.2); // a reversal is nearly a stop
       const dy = o ? (c[1] - a[1]) / o : 0;
       v[i] = Math.max(0.08, f) * top * (1 + (p.up - 1) * Math.max(0, dy)) * (1 + 0.4 * b[3]);
+      if (s.pointed) v[i] *= 1 - 0.35 * b[4]; // pressing slows the hand
     }
     v[0] = 0.08 * top;
     v[n - 1] = Math.min(v[n - 1], (s.flick ? 0.75 : 0.08) * top);
@@ -76,9 +101,9 @@ export function perform(p, text, aspect, flat = false) {
   for (const s of strokes) {
     const from = path.length;
     const [sx, sy] = s.q[0],
-      need = (s.q.length * STEP) / p.dip;
+      need = s.pointed ? s.q.reduce((sum, a) => sum + draws(a), 0) / p.dip : (s.q.length * STEP) / p.dip;
     let dipped = false;
-    if (last && (load < 0.27 || load < need * 0.6)) {
+    if (last && (load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
       dipped = true;
       load = 1;
     }
@@ -123,14 +148,17 @@ export function perform(p, text, aspect, flat = false) {
       if (i) t += (2 * STEP) / (s.v[i] + s.v[i - 1]);
       path.push([a[0], a[1], 0, t, s.v[i], a[2]]);
       if (i) {
-        load = Math.max(0, load - STEP / p.dip);
+        load = Math.max(0, load - (s.pointed ? draws(a) : STEP) / p.dip);
         ink.push([
           s.q[i - 1],
           a,
           t,
           s.v[i] / V,
-          (1.3 - 0.5 * Math.min(1, s.v[i] / V)) * (0.4 + 0.6 * Math.min(1, load * 2.2) ** 0.7),
+          (1.3 - 0.5 * Math.min(1, s.v[i] / V)) *
+            (0.4 + 0.6 * Math.min(1, load * 2.2) ** 0.7) *
+            (s.pointed ? 0.86 + 0.28 * a[4] : 1), // open tines let out more ink
           a[2],
+          s.pointed ? ribbon(s.q, i) : null,
         ]);
       }
     });
@@ -145,12 +173,11 @@ export function perform(p, text, aspect, flat = false) {
     nibFor = (turn) => (nibs[Math.round(turn * 4)] ||= nibCorners(nibAngle(p, turn))),
     verts = new Float32Array(ink.length * 48),
     times = new Float32Array(ink.length);
-  ink.forEach(([a, b, tt, sp, film, tw], i) => {
+  ink.forEach(([a, b, tt, sp, film, tw, outline], i) => {
     const nib = nibFor(tw);
-    const h = convexHull([
-      ...nib.map((n) => [a[0] + n[0], a[1] + n[1]]),
-      ...nib.map((n) => [b[0] + n[0], b[1] + n[1]]),
-    ]);
+    const h = convexHull(
+      outline || [...nib.map((n) => [a[0] + n[0], a[1] + n[1]]), ...nib.map((n) => [b[0] + n[0], b[1] + n[1]])],
+    );
     let o = i * 48;
     for (let j = 1; j <= 4; j++)
       for (const v of [h[0], h[Math.min(j, h.length - 1)], h[Math.min(j + 1, h.length - 1)]]) {

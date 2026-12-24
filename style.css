@@ -68,9 +68,10 @@ button:disabled {
   }
   #rate {
     width: 54px;
+    padding: 0 4px !important;
   }
   #cam {
-    width: 92px;
+    width: 100px;
   }
   .wide {
     display: none;

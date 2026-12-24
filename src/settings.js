@@ -14,6 +14,11 @@ export const FLOURISH = {
   flourish: slider('Flourishes', 0, 1, 0.05, 0.5, (v) => (v > 0 ? Math.round(v * 100) + '%' : 'none')),
   arrange: slider('Arrangement of flourishes', 1, 24, 1, 1, (v) => 'no. ' + v),
 };
+// only script uses these
+export const SCRIPT = {
+  slope: slider('Slope of script', 15, 45, 1, 31, (v) => v + '°'),
+  shade: slider('Weight of downstrokes', 0.3, 1.1, 0.02, 0.76, (v) => (v * 2).toFixed(1) + ' mm'),
+};
 export const FORM = {
   angle: slider('Nib angle', 15, 70, 1, 45, (v) => v + '°'),
   slant: slider('Slant', 0, 20, 0.5, 7, (v) => v + '°'),
@@ -50,7 +55,7 @@ export const LOOK = {
   ),
 };
 
-export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...INK, ...LOOK };
+export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...INK, ...LOOK };
 
 // absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet
 export const INKS = {
@@ -69,6 +74,7 @@ export const PAPERS = {
 export const defaults = () => ({
   ...Object.fromEntries(Object.entries(SLIDERS).map(([k, s]) => [k, s.value])),
   join: false,
+  hand: 'italic',
   ink: 'black',
   paper: 'smooth',
 });
