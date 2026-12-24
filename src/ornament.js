@@ -3,7 +3,7 @@
 import { wander } from './geometry.js';
 import { HAIRLINE, smooth } from './script.js';
 
-export const ORNAMENTS = { none: 'None', gold: 'Gold sprigs', holly: 'Holly and gold' };
+export const ORNAMENTS = { none: 'None', gold: 'Gold sprigs', holly: 'Holly and gold', deco: 'Deco corners' };
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards
 
@@ -144,8 +144,74 @@ function clearances(points, X, reach) {
   };
 }
 
+// ---- Deco corners: one corner drawn as if at the top left, then mirrored into the other three.
+// It is its own mirror image about the diagonal, so only half is described. Units are x-heights in from the corner
+// prettier-ignore
+const HALF = [
+  // the outer rule, and the thick curve that carries it in towards the square
+  { ink: 'gold', width: 0.027, at: [[1.77, 0], [0.61, 0]] },
+  { ink: 'gold', width: 0.05, at: [[0.612, 0], [0.6, 0.12], [0.555, 0.26], [0.485, 0.376]], round: true },
+  { ink: 'gold', width: 0.027, at: [[0.49, 0.376], [0.383, 0.376]] },
+  // the tick under the end of the first ink's rule
+  { ink: 'gold', width: 0.03, at: [[1.38, 0.144], [1.25, 0.215], [1.15, 0.345]], round: true },
+  { ink: 'gold', width: 0.03, at: [[1.158, 0.352], [1.122, 0.312]] },
+  { ink: 'second', width: 0.027, at: [[1.126, 0.252], [0.4, 0.252]] },
+  { ink: 'first', width: 0.025, at: [[1.468, 0.133], [0.383, 0.133], [0.383, 0.24]] },
+];
+// prettier-ignore
+const ONCE = [
+  // a square with a window in it, then a small solid one framed in gold
+  { ink: 'gold', width: 0.108, at: [[0.092, 0.05], [0.092, 0.27]] },
+  { ink: 'gold', width: 0.097, at: [[0.14, 0.098], [0.263, 0.098]] },
+  { ink: 'gold', width: 0.03, at: [[0.25, 0.14], [0.25, 0.27]] },
+  { ink: 'gold', width: 0.03, at: [[0.14, 0.255], [0.263, 0.255]] },
+  { ink: 'gold', width: 0.022, at: [[0.262, 0.262], [0.378, 0.262], [0.378, 0.378], [0.262, 0.378], [0.262, 0.262]] },
+  { ink: 'first', width: 0.09, at: [[0.32, 0.275], [0.32, 0.365]] },
+  { ink: 'gold', width: 0.162, at: [[0.59, 0.509], [0.59, 0.671]], diamond: true },
+];
+
+function corners(p, strokes) {
+  const X = p.xh;
+  let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
+  for (const s of strokes)
+    for (const [x, y] of s.pts) {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+  const margin = 0.86 * X;
+  [x0, x1, y0, y1] = [x0 - margin, x1 + margin, y0 - margin, y1 + margin];
+  // the arms of two corners must not meet
+  const size = Math.min(X, (0.42 * (x1 - x0)) / 1.77, (0.42 * (y1 - y0)) / 1.77);
+  const parts = [...HALF, ...HALF.map((s) => ({ ...s, at: s.at.map(([a, b]) => [b, a]) })), ...ONCE];
+  const out = [];
+  for (const [cx, cy, sx, sy] of [
+    [x0, y1, 1, -1],
+    [x1, y1, -1, -1],
+    [x1, y0, -1, 1],
+    [x0, y0, 1, 1],
+  ])
+    for (const { ink, width, at, round, diamond } of parts) {
+      let path = round ? [at[0], ...smooth(at)] : at;
+      if (diamond) path = Array.from({ length: 21 }, (_, i) => [at[0][0], at[0][1] + ((at[1][1] - at[0][1]) * i) / 20]);
+      out.push({
+        ink,
+        pts: path.map(([a, b], i) => [
+          cx + sx * a * size,
+          cy + sy * b * size,
+          0,
+          2,
+          size * (diamond ? Math.max(0.01, width * (1 - Math.abs(i / 10 - 1))) : width),
+        ]),
+      });
+    }
+  return { strokes: out, placed: [{ name: 'corners', x: (x0 + x1) / 2, y: (y0 + y1) / 2 }] };
+}
+
 // strokes are those already on the sheet. Returns more of them, with what was put where
 export function ornament(p, strokes) {
+  if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   const set = SETS[p.ornament];
   if (!set || !strokes.length) return { strokes: [], placed: [] };
   const X = p.xh,

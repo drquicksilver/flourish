@@ -19,6 +19,11 @@ export const SCRIPT = {
   slope: slider('Slope of script', 15, 45, 1, 31, (v) => v + '°'),
   shade: slider('Weight of downstrokes', 0.3, 1.1, 0.02, 0.76, (v) => (v * 2).toFixed(1) + ' mm'),
 };
+export const DECO = {
+  weight: slider('Weight of the stems', 0.08, 0.2, 0.005, 0.14, (v) => (v * 100).toFixed(1) + '% of height'),
+  drop: slider('Drop lines', 0, 0.09, 0.005, 0.05, (v) => (v ? (v * 100).toFixed(1) + '% away' : 'none')),
+};
+
 export const FORM = {
   angle: slider('Nib angle', 15, 70, 1, 45, (v) => v + '°'),
   slant: slider('Slant', 0, 20, 0.5, 7, (v) => v + '°'),
@@ -56,7 +61,7 @@ export const LOOK = {
   ),
 };
 
-export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...INK, ...LOOK };
+export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...DECO, ...INK, ...LOOK };
 
 // absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet.
 // Paints also have a body colour, how opaque they are, and how metallic
@@ -67,6 +72,8 @@ export const INKS = {
   red: { label: 'Vermilion', absorb: [0.12, 2.1, 2.9], pale: 0.05, body: [0.68, 0.045, 0.02], opaque: 1.1 },
   crimson: { label: 'Crimson', absorb: [0.85, 4.6, 3], pale: 0.12 },
   green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.12 },
+  navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.1 },
+  rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.1 },
   gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
 };
 // feel: the ink sliders that choosing this paper sets
@@ -80,9 +87,10 @@ export const PAPERS = {
 export function palette(p) {
   const keys = [p.ink];
   if (p.ink2 && p.ink2 !== 'none') keys.push(p.ink2);
-  if (p.ornament && p.ornament !== 'none')
-    for (const key of p.ornament === 'holly' ? ['gold', 'green', 'crimson'] : ['gold'])
-      if (!keys.includes(key) && keys.length < 4) keys.push(key);
+  const more = [];
+  if ((p.ornament && p.ornament !== 'none') || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
+  if (p.ornament === 'holly') more.push('green', 'crimson');
+  for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
   return keys;
 }
 

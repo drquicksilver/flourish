@@ -93,6 +93,24 @@ test(
   },
 );
 
+test('one tap on a card sets up the whole piece', { timeout: 120_000 }, async () => {
+  const { page, errors } = await open({ text: 'To', show: 'flat', A: { ink: 'gall', slant: 12 } });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+  for (const [name, hand, ink] of [
+    ['Mysterious Affair', 'deco', 'navy'],
+    ['Merry Christmas', 'script', 'green'],
+  ]) {
+    const card = page.locator('#cards button', { hasText: name });
+    await card.click();
+    assert.equal(await card.getAttribute('aria-pressed'), 'true');
+    const { A } = await saved();
+    assert.deepEqual([A.hand, A.ink, A.slant], [hand, ink, 7]);
+  }
+  await page.locator('#hands button', { hasText: 'Italic' }).click();
+  assert.equal(await page.locator('#cards [aria-pressed=true]').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
 test('every word button writes its own words, whatever the hand', { timeout: 120_000 }, async () => {
   const { page, errors } = await open({ text: 'Merry Christmas', show: 'flat', A: { hand: 'script' } });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));

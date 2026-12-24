@@ -1,4 +1,5 @@
 // Layout: letters into words, words into lines.
+import * as deco from './deco.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
@@ -77,6 +78,21 @@ const HANDS = {
     },
   },
 };
+HANDS.deco = {
+  setWord: deco.setWord,
+  wordGap: deco.wordGap,
+  flourish: () => [],
+  lean: () => 0,
+  pitch: (p) => p.xh * (p.cap * 0.96 + 0.34),
+  centred: true,
+  inkByLine: true,
+  // a drop line is gold, except that the first ink's later lines take the second ink's
+  trim: (p, strokes, pitch) =>
+    deco.dropLines(p, strokes, pitch).map((s) => ({
+      ...s,
+      ink: s.row && s.row % 2 === 0 && p.ink2 && p.ink2 !== 'none' ? 'second' : 'gold',
+    })),
+};
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 
 // How far apart lines must be for each to sit in the gaps of the one above, when every line may slide a little
@@ -117,21 +133,28 @@ export function nest(rows, { least, clear, slide }) {
 export function setLines(p, text, aspect) {
   const hand = handOf(p);
   let n = 0;
-  const words = text
-    .split(' ')
-    .filter(Boolean)
-    .map((t) => {
-      const o = hand.setWord(p, t, n);
-      n += t.length;
-      return o;
-    });
-  words.forEach((o, i) => (o.slot = p.ink2 && p.ink2 !== 'none' ? i % 2 : 0));
+  // a stroke, /, starts a new line; without any, the best breaks are worked out below
+  const asked = text
+    .split('/')
+    .map((line) =>
+      line
+        .split(' ')
+        .filter(Boolean)
+        .map((t) => {
+          const o = hand.setWord(p, t, n);
+          n += t.length;
+          return o;
+        }),
+    )
+    .filter((line) => line.length);
+  const words = asked.flat(),
+    two = p.ink2 && p.ink2 !== 'none';
   words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
   let pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
-  let best = null;
+  let best = asked.length > 1 ? { rows: asked } : null;
   const wide = words.reduce((a, o) => a + o.w + o.space, 1); // never nothing, though a lone i has no width
-  for (let lim = wide; lim > wide / 8; lim *= 0.96) {
+  for (let lim = wide; asked.length < 2 && lim > wide / 8; lim *= 0.96) {
     const rows = [[]];
     let w = 0,
       mx = 0;
@@ -151,6 +174,8 @@ export function setLines(p, text, aspect) {
     out = [];
   const length = (row) => row.reduce((a, o, i) => a + o.w + (i + 1 < row.length ? o.space : 0), 0),
     longest = Math.max(...best.rows.map(length));
+  let turn = 0;
+  best.rows.forEach((row, r) => row.forEach((o) => (o.slot = two ? (hand.inkByLine ? r : turn++) % 2 : 0)));
   const slides = best.rows.map(() => 0);
   best.rows.forEach((row, r) => {
     let ox = hand.centred ? (longest - length(row)) / 2 : 0;
@@ -205,9 +230,22 @@ export function setLines(p, text, aspect) {
   // ornaments come last, once everything they must fit around is in place
   const extra = ornament(p, out),
     inks = palette(p);
-  extra.strokes.forEach((s, i) =>
-    out.push({ ...s, L: n + i, slot: inks.indexOf(inks.includes(s.ink) ? s.ink : 'gold') }),
-  );
+  // 'first' and 'second' are whatever inks the words are in
+  const slotOf = (ink) =>
+    ink === 'first' ? 0 : ink === 'second' ? (two ? 1 : 0) : inks.indexOf(inks.includes(ink) ? ink : 'gold');
+  const late = [...(hand.trim ? hand.trim(p, [...out], pitch) : []), ...extra.strokes].map((s) => ({
+    pointed: true,
+    flick: false,
+    sites: [],
+    ...s,
+    slot: slotOf(s.ink),
+  }));
+  // finish with one ink before starting the next, gold first
+  const turnOf = (s) => (s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot);
+  late
+    .map((s, i) => [s, i])
+    .sort(([a, i], [b, j]) => turnOf(a) - turnOf(b) || i - j)
+    .forEach(([s], i) => out.push({ ...s, L: n + i }));
   let bottom = 1e9,
     top = -1e9;
   for (const s of out)

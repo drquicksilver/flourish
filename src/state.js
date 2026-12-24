@@ -17,9 +17,37 @@ export const WORDS = {
   [TRICKYCAPS]: 'Tricky capitals',
   [CHRISTMAS]: 'Merry Christmas',
 };
+// finished pieces: words with everything set to suit them
+export const CARDS = {
+  christmas: {
+    label: 'Merry Christmas',
+    text: CHRISTMAS,
+    set: { hand: 'script', ink: 'green', ink2: 'crimson', ornament: 'holly', lines: 0, flourish: 0.8, arrange: 2 },
+  },
+  styles: {
+    label: 'Mysterious Affair',
+    text: 'The Mysterious / Affair at / Styles',
+    set: {
+      hand: 'deco',
+      ink: 'navy',
+      ink2: 'rust',
+      ornament: 'deco',
+      lines: 0,
+      drift: 0.1,
+      tempo: 45,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+};
+// which card the bench is showing, if it hasn't been changed since
+export const cardOf = (text, p) =>
+  Object.keys(CARDS).find(
+    (k) => CARDS[k].text === text && Object.entries(CARDS[k].set).every(([key, v]) => p[key] === v),
+  );
 // ready-made texts that are there to show plain letters, so they are never flourished
 export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
-export const HANDS = { italic: 'Italic', script: 'Script' };
+export const HANDS = { italic: 'Italic', script: 'Script', deco: 'Deco' };
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
@@ -27,7 +55,8 @@ const RATES = ['1', '.5', '.25'];
 
 export const clean = (v) =>
   String(v)
-    .replace(/[^a-zA-Z ]/g, '')
+    .replace(/[^a-zA-Z /]/g, '')
+    .replace(/^[ /]+/, '')
     .replace(/ +/g, ' ')
     .trim()
     .slice(0, 60);
@@ -76,6 +105,6 @@ export function merge(state, saved) {
 
 // script has only some of its letters so far
 export const canWrite = (text, hand) =>
-  hand !== 'script' || [...text].every((ch) => ch === ' ' || SCRIPT_LETTERS.includes(ch));
+  hand !== 'script' || [...text].every((ch) => ch === ' ' || ch === '/' || SCRIPT_LETTERS.includes(ch));
 export const writable = (text, hand) =>
   hand === 'script' ? clean([...text].filter((ch) => canWrite(ch, hand)).join('')) : text;

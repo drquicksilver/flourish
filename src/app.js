@@ -2,10 +2,11 @@
 import { ORNAMENTS } from './ornament.js';
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
-import { FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, defaults } from './settings.js';
+import { DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, defaults } from './settings.js';
 import { Sheet } from './sheet.js';
 import {
   CAMS,
+  CARDS,
   CHRISTMAS,
   HANDS,
   SHOWS,
@@ -13,6 +14,7 @@ import {
   VIEWS,
   WORDS,
   canWrite,
+  cardOf,
   clean,
   initial,
   merge,
@@ -194,6 +196,7 @@ function sync() {
   const p = settings(),
     over = !playing && t >= end();
   show.words(st.text);
+  show.cards(cardOf(st.text, p));
   show.shows(st.show);
   show.views(st.view);
   show.inks(p.ink);
@@ -202,7 +205,8 @@ function sync() {
   show.papers(p.paper);
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
-  $('join').hidden = p.hand === 'script';
+  $('decoonly').hidden = p.hand !== 'deco';
+  $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
   if (document.activeElement !== $('own')) $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
   $('pause').textContent = playing ? 'Pause' : 'Resume';
@@ -232,6 +236,15 @@ const tell = (message) => {
 };
 
 function wire() {
+  // a finished piece sets everything at once
+  show.cards = choices('cards', labels(CARDS), (key) => {
+    const { text, set } = CARDS[key];
+    Object.assign(settings(), defaults(), set);
+    st.text = text;
+    $('own').value = '';
+    tell('');
+    replay();
+  });
   // what to write
   show.words = choices('words', WORDS, (text) => {
     st.text = text;
@@ -247,8 +260,10 @@ function wire() {
     const { hand } = settings(),
       text = writable(clean(value), hand),
       left = hand === 'script' && !canWrite(clean(value), hand);
-    $('hint').textContent = left ? 'Script has only M C a e h i m r s t y so far.' : 'Letters and spaces only for now.';
-    $('hint').hidden = !left && !/[^a-zA-Z ]/.test(value);
+    $('hint').textContent = left
+      ? 'Script has only M C a e h i m r s t y so far.'
+      : 'Letters and spaces only for now. A / starts a new line.';
+    $('hint').hidden = !left && !/[^a-zA-Z /]/.test(value);
     clearTimeout(typing);
     if (text && text !== st.text)
       typing = setTimeout(() => {
@@ -335,6 +350,7 @@ function wire() {
     }),
     sliders('kF', FORM, reshape),
     sliders('kP', SCRIPT, reshape),
+    sliders('kD', DECO, reshape),
     sliders('kL', LOOK, (key, value) => {
       set(key, value);
       save();

@@ -37,11 +37,12 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/settings.js` | Every slider, its limits and default; inks and papers | |
 | `src/letters.js` | The letter forms, as pen strokes | geometry |
 | `src/spacing.js` | The gap between any two letters, measured from their shapes | letters |
-| `src/layout.js` | Letters into words, words into lines | spacing, script, both flourish modules |
+| `src/layout.js` | Letters into words, words into lines | spacing, script, deco, both flourish modules, ornament |
 | `src/flourish.js` | Where a stroke can be extended, and which extension to choose | geometry |
 | `src/script.js` | The script hand: joined letters, pressure, and the spline behind its ovals | |
 | `src/swash.js` | Script's flourishes, which may cross other strokes | script |
-| `src/ornament.js` | Sprigs, buds, dots and holly, and finding room for them | script, geometry |
+| `src/deco.js` | The deco hand: capitals in two sizes, their spacing, and drop lines | script |
+| `src/ornament.js` | Sprigs, holly and deco corners, and finding room for them | script, geometry |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |

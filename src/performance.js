@@ -6,7 +6,8 @@ export const VERTS = 12; // vertices per ink step, four floats each: x, y, speed
 
 // The outline a pointed pen leaves between samples i - 1 and i: as wide as it is pressed, square to its path.
 // It reaches back a little under the previous step, so no gap shows on the outside of a bend
-function ribbon(q, i) {
+// level cuts it straight across the page instead, for slanting strokes that stand on the line
+function ribbon(q, i, level) {
   const [ax, ay] = q[i - 1],
     [bx, by] = q[i],
     l = Math.hypot(bx - ax, by - ay) || 1,
@@ -15,6 +16,15 @@ function ribbon(q, i) {
     a = q[i - 1][4] / 2,
     b = q[i][4] / 2,
     back = 0.04;
+  if (level) {
+    const k = 1 / Math.max(0.3, Math.abs(dy));
+    return [
+      [ax - a * k, ay],
+      [ax + a * k, ay],
+      [bx - b * k, by],
+      [bx + b * k, by],
+    ];
+  }
   return [
     [ax - dx * back - dy * a, ay - dy * back + dx * a],
     [ax - dx * back + dy * a, ay - dy * back - dx * a],
@@ -39,14 +49,14 @@ export function perform(p, text, aspect, flat = false) {
   let len = 0,
     time = 0;
   for (const s of strokes) {
-    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0] = s.pts[0];
-    const q = [[x0, y0, t0, f0, w0]];
+    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0, c0 = 0] = s.pts[0];
+    const q = [[x0, y0, t0, f0, w0, c0]];
     let acc = 0;
     for (let i = 1; i < s.pts.length; i++) {
       // points may carry a nib turn of their own, how freely the pen moves there (0 to 1),
-      // and, for a pointed pen, how wide the line is
+      // for a pointed pen, how wide the line is, and how much extra ink is left there (1 for twice as much)
       let [ax, ay, at = s.turn || 0, af = 0, aw = 0] = s.pts[i - 1];
-      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0] = s.pts[i];
+      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0, bc = 0] = s.pts[i];
       let d = Math.hypot(bx - ax, by - ay);
       while (acc + d >= STEP) {
         const f = (STEP - acc) / d;
@@ -55,7 +65,7 @@ export function perform(p, text, aspect, flat = false) {
         at += (bt - at) * f;
         af += (bf - af) * f;
         aw += (bw - aw) * f;
-        q.push([ax, ay, at, af, aw]);
+        q.push([ax, ay, at, af, aw, bc]);
         d = Math.hypot(bx - ax, by - ay);
         acc = 0;
       }
@@ -159,9 +169,10 @@ export function perform(p, text, aspect, flat = false) {
           s.v[i] / V,
           (1.3 - 0.5 * Math.min(1, s.v[i] / V)) *
             (0.4 + 0.6 * Math.min(1, load * 2.2) ** 0.7) *
-            (s.pointed ? 0.86 + 0.28 * a[4] : 1), // open tines let out more ink
+            (s.pointed ? 0.86 + 0.28 * a[4] : 1) * // open tines let out more ink
+            (1 + (a[5] || 0)),
           a[2],
-          s.pointed ? ribbon(s.q, i) : null,
+          s.pointed ? ribbon(s.q, i, s.level) : null,
           s.slot || 0,
         ]);
       }
