@@ -67,6 +67,7 @@ const HANDS = {
     lean: (p) => p.slope,
     pitch: (p) => p.xh * (1.3 + 1.9 * p.asc),
     centred: true,
+    nest: (p) => ({ least: 2.05 * p.xh, clear: 0.28 * p.xh, slide: 1.1 * p.xh }),
     // pressure depends on the finished path, so it comes last
     finish: (s, p) => {
       s.upright = script.press(s.upright, p.shade, s.dot);
@@ -75,6 +76,40 @@ const HANDS = {
   },
 };
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
+
+// How far apart lines must be for each to sit in the gaps of the one above, when every line may slide a little
+// to either side. All the lines share one spacing, so the ruling stays even.
+// rows are lists of points, each measured from its own baseline
+export function nest(rows, { least, clear, slide }) {
+  const BIN = 0.25,
+    reach = Math.ceil(clear / BIN),
+    bin = (x) => Math.round(x / BIN);
+  // the outline of a line from below or above, widened by the clearance
+  const outline = (points, side) => {
+    const far = new Map();
+    for (const [x, y] of points)
+      for (let i = bin(x) - reach; i <= bin(x) + reach; i++)
+        if (!far.has(i) || (y - far.get(i)) * side > 0) far.set(i, y);
+    return far;
+  };
+  const steps = [0];
+  for (let i = 1; i * BIN * 2 <= slide; i++) steps.push(2 * i, -2 * i);
+  const pairs = rows.slice(1).map((row, i) => {
+    const above = outline(rows[i], -1),
+      below = outline(row, 1);
+    return steps.map((step) => {
+      let need = least;
+      for (const [x, y] of below) if (above.has(x + step)) need = Math.max(need, y - above.get(x + step) + clear);
+      return { step, need };
+    });
+  });
+  const pitch = Math.max(least, ...pairs.map((all) => Math.min(...all.map((o) => o.need))));
+  // of the places that allow this spacing, take the one nearest the middle
+  const slides = [0];
+  for (const all of pairs) slides.push(slides.at(-1) + BIN * all.find((o) => o.need <= pitch + 1e-9).step);
+  const middle = (Math.min(...slides) + Math.max(...slides)) / 2;
+  return { pitch, slides: slides.map((x) => x - middle) };
+}
 
 // aspect is the sheet's width over its height
 export function setLines(p, text, aspect) {
@@ -90,7 +125,7 @@ export function setLines(p, text, aspect) {
     });
   words.forEach((o, i) => (o.slot = p.ink2 && p.ink2 !== 'none' ? i % 2 : 0));
   words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
-  const pitch = hand.pitch(p);
+  let pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
   let best = null;
   const wide = words.reduce((a, o) => a + o.w + o.space, 1); // never nothing, though a lone i has no width
@@ -114,6 +149,7 @@ export function setLines(p, text, aspect) {
     out = [];
   const length = (row) => row.reduce((a, o, i) => a + o.w + (i + 1 < row.length ? o.space : 0), 0),
     longest = Math.max(...best.rows.map(length));
+  const slides = best.rows.map(() => 0);
   best.rows.forEach((row, r) => {
     let ox = hand.centred ? (longest - length(row)) / 2 : 0;
     row.forEach((o, i) => {
@@ -124,7 +160,11 @@ export function setLines(p, text, aspect) {
         const kk = k + Math.tan(0.035 * p.drift * wander(s.L, 4)),
           by = 0.22 * p.drift * wander(s.L, 5);
         // from upright letter coordinates to the sheet; anything else a point carries is left alone
-        const put = ([a, b, ...rest]) => [at + a + b * k + (b - p.xh / 2) * (kk - k), b + by - r * pitch, ...rest];
+        const put = ([a, b, ...rest]) => [
+          at + a + b * k + (b - p.xh / 2) * (kk - k) + slides[r],
+          b + by - r * pitch,
+          ...rest,
+        ];
         const heights = s.pts.map(([, b]) => b);
         out.push({
           ...s,
@@ -143,6 +183,19 @@ export function setLines(p, text, aspect) {
       ox += o.w + o.space;
     });
   });
+  if (hand.nest && best.rows.length > 1) {
+    const lines = best.rows.map((_, r) =>
+      out.filter((s) => s.row === r).flatMap((s) => s.pts.map(([x, y]) => [x, y + r * pitch])),
+    );
+    const centres = lines.map((q) => (Math.min(...q.map(([x]) => x)) + Math.max(...q.map(([x]) => x))) / 2);
+    const fit = nest(
+      lines.map((q, r) => q.map(([x, y]) => [x - centres[r], y])),
+      hand.nest(p),
+    );
+    pitch = fit.pitch;
+    fit.slides.forEach((x, r) => (slides[r] = x + centres[0] - centres[r]));
+    for (const s of out) s.pts = s.upright.map((q) => s.put(q));
+  }
   const flourishes = hand.flourish(p, out, best.rows.length, words.length);
   if (hand.finish) for (const s of out) hand.finish(s, p);
   let bottom = 1e9,

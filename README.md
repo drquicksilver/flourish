@@ -21,6 +21,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
 - **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.
+- **Composition** (script): lines are centred, slide a little and close up until each sits in the gaps of the one above. All the flourishes are then chosen together, so none repeats and the piece stays balanced.
 - **Spacing** is measured from the drawn shapes for each pair, so it follows slant, width and nib angle.
 
 Settings A and B can be compared side by side. The blind test pits your speed settings against constant speed.

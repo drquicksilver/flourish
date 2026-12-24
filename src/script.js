@@ -289,7 +289,9 @@ export function setWord(p, text, first = 0) {
       over(b);
       over(b + 0.95 * W);
       over(b + 1.9 * W, false);
+      const foot = cur.pts.length + 40; // where the last leg stops being straight
       under(b + 1.9 * W);
+      cur.leg = { kind: 'leg', keep: foot, letter: L };
     },
     a() {
       const b = a + (midway() ? 0.82 : 0.7) * W * gap;
@@ -302,6 +304,8 @@ export function setWord(p, text, first = 0) {
           b + 0.03 * W,
           (high ? 0.62 : 0.46) * X,
         );
+        // nothing hangs on the last leg of an m here, so it is free to run on below the line
+        if (cur.leg?.letter === L - 1) cur.sites.push(cur.leg);
         lift();
       }
       start(b + 0.8 * W, 0.8 * X);
@@ -355,7 +359,9 @@ export function setWord(p, text, first = 0) {
   return { strokes, w: a + 0.4 * W, text, first };
 }
 
-export const wordGap = (p) => p.xh * p.width * p.space * 1.3;
+// Capitals start well to the left of their first stem, so they need more room after another word
+export const wordGap = (p, before, after) =>
+  p.xh * p.width * p.space * (1.3 + (after?.[0] === 'M' ? 1.5 : after?.[0] === 'C' ? 0.5 : 0));
 
 // Turns weights into widths: full on the way down, a hairline on the way up.
 // The tines open only once the pen is heading down and close before it turns, so strokes taper at both ends

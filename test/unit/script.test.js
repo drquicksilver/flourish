@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setLines } from '../../src/layout.js';
+import { nest, setLines } from '../../src/layout.js';
 import { perform } from '../../src/performance.js';
 import { HAIRLINE, SCRIPT_LETTERS, press, setWord, smooth } from '../../src/script.js';
 import { CHRISTMAS, canWrite, initial, merge, writable } from '../../src/state.js';
@@ -145,4 +145,60 @@ test('hairlines barely use the ink, so the pen never runs dry inside a word', ()
   const film = [];
   for (let i = 3; i < m.verts.length; i += 48) film.push(m.verts[i]);
   assert.ok(Math.min(...film) > 0.6, `thinnest film ${Math.min(...film).toFixed(2)}`);
+});
+
+test('lines nest: closer than they would sit apart, without letters touching', () => {
+  const p = script(),
+    { strokes, rows, pitch } = setLines(p, CHRISTMAS, 2);
+  assert.equal(rows, 2);
+  assert.ok(pitch < p.xh * 2.5 && pitch >= p.xh * 2.05, `${(pitch / p.xh).toFixed(2)} x-heights apart`);
+  const [above, below] = [0, 1].map((r) => strokes.filter((s) => s.row === r).flatMap((s) => s.pts));
+  const nearest = Math.min(...above.map(([x, y]) => Math.min(...below.map(([a, b]) => Math.hypot(a - x, b - y)))));
+  assert.ok(nearest > 0.2 * p.xh, `${nearest.toFixed(2)} apart at the closest`);
+});
+
+test('nesting uses the gap: a tail drops in beside a tall letter', () => {
+  const how = { least: 1, clear: 0.5, slide: 0 };
+  const tail = [...Array(41)].map((_, i) => [i / 4, i === 20 ? -3 : 0]);
+  const post = (at) => [...Array(41)].map((_, i) => [i / 4, i === at ? 6 : 2]);
+  assert.equal(nest([tail, post(20)], how).pitch, 9.5);
+  assert.equal(nest([tail, post(4)], how).pitch, 6.5);
+  // allowed to slide, a line moves out of the way, and the piece stays in the middle
+  const moved = nest([tail, post(20)], { ...how, slide: 2 });
+  assert.equal(moved.pitch, 6.5);
+  assert.ok(Math.abs(moved.slides[0] + moved.slides[1]) < 1e-9);
+});
+
+test('flourishes suit the whole piece: never the same line-ending twice, and it stays balanced', () => {
+  for (let arrange = 1; arrange <= 24; arrange++) {
+    const p = script({ flourish: 0.8, arrange }),
+      { flourishes, strokes } = setLines(p, CHRISTMAS, 2);
+    const ends = flourishes.filter((f) => f.kind === 'end').map((f) => f.name);
+    assert.equal(new Set(ends).size, ends.length, `no. ${arrange}: ${ends}`);
+    const across = (all) => {
+      const x = all.flatMap((s) => s.pts.map((q) => q[0]));
+      return (Math.min(...x) + Math.max(...x)) / 2;
+    };
+    const plain = across(setLines(script(), CHRISTMAS, 2).strokes);
+    assert.ok(Math.abs(across(strokes) - plain) < p.xh, `no. ${arrange} leans to one side`);
+  }
+});
+
+test('the last leg of an m runs on below only where the pen lifts and there is room', () => {
+  const legs = (text, aspect = 2) =>
+    setLines(script({ flourish: 1 }), text, aspect).flourishes.filter((f) => f.kind === 'leg').length;
+  assert.equal(legs('ma'), 1);
+  assert.equal(legs('mi'), 0);
+  assert.equal(legs('Mama Christmas', 1.6), 1);
+});
+
+test('a capital in the middle of a line keeps clear of the word before it', () => {
+  for (const text of ['Merry Mary', 'My Christmas']) {
+    const p = script(),
+      { strokes } = setLines(p, text, 20),
+      second = text.indexOf(' ');
+    const [a, b] = [(s) => s.L < second, (s) => s.L >= second].map((f) => strokes.filter(f).flatMap((s) => s.pts));
+    const nearest = Math.min(...a.map(([x, y]) => Math.min(...b.map(([u, v]) => Math.hypot(u - x, v - y)))));
+    assert.ok(nearest > 0.2 * p.xh, `${text}: ${nearest.toFixed(2)}`);
+  }
 });
