@@ -2,6 +2,8 @@
 
 A calligraphy prototype. It writes words with a simulated broad nib, then simulates the ink drying on the paper. The point is to watch it being written, not just to see the result.
 
+**Try it:** https://drquicksilver.github.io/flourish/
+
 It's one self-contained page with no build step. Open `index.html` in a browser with WebGL 2. If it can't run the ink simulation, it falls back to flat ink.
 
 ## What it does
@@ -28,6 +30,10 @@ Settings A and B can be compared side by side. The blind test pits your speed se
 | Simulation loop, camera, drawn pen | `class Sheet` |
 
 Lengths are in nib widths, with the baseline at 0. The nib is taken to be 2 mm wide.
+
+## Publishing
+
+Every push to `main` publishes `index.html` to GitHub Pages, through `.github/workflows/pages.yml`.
 
 ## Checking letters and spacing
 
