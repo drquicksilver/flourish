@@ -190,6 +190,7 @@ function sync() {
   show.shows(st.show);
   show.views(st.view);
   show.inks(p.ink);
+  show.inks2(p.ink2);
   show.papers(p.paper);
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
@@ -281,6 +282,11 @@ function wire() {
     set('ink', key);
     save();
     paint();
+    sync();
+  });
+  show.inks2 = choices('inks2', { none: 'Same', ...labels(INKS) }, (key) => {
+    set('ink2', key);
+    rebuildInPlace();
     sync();
   });
   show.papers = choices('papers', labels(PAPERS), (key) => {

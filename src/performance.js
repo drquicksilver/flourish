@@ -29,7 +29,7 @@ const draws = (sample) => STEP * sample[4];
 // Returns a performance:
 //   path   rows of [x, y, height above the paper, time, speed (-1 in the air), nib turn]
 //   cam    the same without trips to the inkwell, for the camera to follow
-//   verts  triangles for each ink step; times is when each is laid
+//   verts  triangles for each ink step; times is when each is laid, and slots which ink it is
 //   lay    the layout; x0..y1 is the area it covers; dur is its length in seconds
 // flat moves the pen at one constant speed over the same total writing time
 export function perform(p, text, aspect, flat = false) {
@@ -97,14 +97,17 @@ export function perform(p, text, aspect, flat = false) {
   let t = 0,
     last = null,
     load = 1,
-    was = 0;
+    was = 0,
+    held = strokes[0]?.slot || 0; // the ink in the pen
   for (const s of strokes) {
     const from = path.length;
     const [sx, sy] = s.q[0],
       need = s.pointed ? s.q.reduce((sum, a) => sum + draws(a), 0) / p.dip : (s.q.length * STEP) / p.dip;
     let dipped = false;
-    if (last && (load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
+    const other = (s.slot || 0) !== held;
+    if (last && (other || load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
       dipped = true;
+      held = s.slot || 0;
       load = 1;
     }
     if (dipped) {
@@ -159,6 +162,7 @@ export function perform(p, text, aspect, flat = false) {
             (s.pointed ? 0.86 + 0.28 * a[4] : 1), // open tines let out more ink
           a[2],
           s.pointed ? ribbon(s.q, i) : null,
+          s.slot || 0,
         ]);
       }
     });
@@ -172,8 +176,10 @@ export function perform(p, text, aspect, flat = false) {
   const nibs = {},
     nibFor = (turn) => (nibs[Math.round(turn * 4)] ||= nibCorners(nibAngle(p, turn))),
     verts = new Float32Array(ink.length * 48),
-    times = new Float32Array(ink.length);
-  ink.forEach(([a, b, tt, sp, film, tw, outline], i) => {
+    times = new Float32Array(ink.length),
+    slots = new Uint8Array(ink.length);
+  ink.forEach(([a, b, tt, sp, film, tw, outline, slot], i) => {
+    slots[i] = slot;
     const nib = nibFor(tw);
     const h = convexHull(
       outline || [...nib.map((n) => [a[0] + n[0], a[1] + n[1]]), ...nib.map((n) => [b[0] + n[0], b[1] + n[1]])],
@@ -200,6 +206,7 @@ export function perform(p, text, aspect, flat = false) {
     cam,
     verts,
     times,
+    slots,
     lay,
     dur: t + 0.3,
     x0: x0 - 0.8,

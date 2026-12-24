@@ -79,6 +79,7 @@ export class Sheet {
       for (const o of this.T) {
         g.deleteTexture(o.t);
         g.deleteTexture(o.c);
+        g.deleteTexture(o.i);
         g.deleteFramebuffer(o.f);
       }
       if (this.ms) {
@@ -104,15 +105,17 @@ export class Sheet {
       this.T = [0, 1, 2].map((i) => {
         const t = tex(i < 2),
           c = i < 2 ? tex(false) : null,
+          inks = i < 2 ? tex(true) : null,
           f = g.createFramebuffer();
         g.bindFramebuffer(g.FRAMEBUFFER, f);
         g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
         if (c) {
           g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT1, g.TEXTURE_2D, c, 0);
-          g.drawBuffers([g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1]);
+          g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT2, g.TEXTURE_2D, inks, 0);
+          g.drawBuffers([g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1, g.COLOR_ATTACHMENT2]);
         }
         ok();
-        return { t, c, f };
+        return { t, c, i: inks, f };
       });
       // the nib is drawn multisampled, which is where partial coverage of a cell comes from
       const b = g.createRenderbuffer(),
@@ -210,7 +213,7 @@ export class Sheet {
         sc = (dens / 40) ** 2;
       g.useProgram(this.step.p);
       g.bindFramebuffer(g.FRAMEBUFFER, this.T[1 - this.k].f);
-      [this.T[this.k].t, this.T[2].t, this.P, this.T[this.k].c].forEach((x, i) => {
+      [this.T[this.k].t, this.T[2].t, this.P, this.T[this.k].c, this.T[this.k].i].forEach((x, i) => {
         g.activeTexture(g.TEXTURE0 + i);
         g.bindTexture(g.TEXTURE_2D, x);
       });
@@ -218,6 +221,9 @@ export class Sheet {
       g.uniform1i(u.N, 1);
       g.uniform1i(u.P, 2);
       g.uniform1i(u.C, 3);
+      g.uniform1i(u.I, 4);
+      const slot = n1 > n0 ? m.slots[n1 - 1] : 0;
+      g.uniform4f(u.slot, ...[0, 1, 2, 3].map((i) => +(i === slot)));
       g.uniform2f(u.e, 1 / W, 1 / H);
       g.uniform2f(u.org, ...org);
       g.uniform2f(u.ext, ...ext);
@@ -231,6 +237,12 @@ export class Sheet {
     g.disable(g.SCISSOR_TEST);
     g.activeTexture(g.TEXTURE0);
     return t - this.simT;
+  }
+  // the inks in use, by slot: up to four on one sheet
+  inks() {
+    const first = INKS[this.p.ink],
+      second = INKS[this.p.ink2] || first;
+    return [first, second, first, first];
   }
   background() {
     return getComputedStyle(this.cv.parentElement)
@@ -285,19 +297,30 @@ export class Sheet {
       const u = this.show.u,
         B = PAPERS[p.paper].colour;
       g.useProgram(this.show.p);
-      [wet ? this.T[this.k].t : null, this.P, wet ? this.T[this.k].c : null].forEach((x, i) => {
-        g.activeTexture(g.TEXTURE0 + i);
-        g.bindTexture(g.TEXTURE_2D, x);
-      });
+      [wet ? this.T[this.k].t : null, this.P, wet ? this.T[this.k].c : null, wet ? this.T[this.k].i : null].forEach(
+        (x, i) => {
+          g.activeTexture(g.TEXTURE0 + i);
+          g.bindTexture(g.TEXTURE_2D, x);
+        },
+      );
       g.uniform1i(u.S, 0);
       g.uniform1i(u.P, 1);
       g.uniform1i(u.C, 2);
+      g.uniform1i(u.I, 3);
       g.uniform2f(u.org, ...(this.org || [0, 0]));
       g.uniform2f(u.ext, ...(wet ? this.ext : [1e-6, 1e-6]));
       g.uniform2f(u.cen, cx, cy);
       g.uniform2f(u.half_, w / S / 2, h / S / 2);
-      g.uniform3f(u.K, ...INKS[p.ink].absorb);
-      g.uniform1f(u.pale, INKS[p.ink].pale);
+      const inks = this.inks();
+      g.uniform4fv(
+        u['K[0]'],
+        inks.flatMap((ink) => [...ink.absorb, ink.pale]),
+      );
+      g.uniform4fv(
+        u['body[0]'],
+        inks.flatMap((ink) => [...(ink.body || [0, 0, 0]), ink.opaque || 0]),
+      );
+      g.uniform4f(u.metal, ...inks.map((ink) => ink.metal || 0));
       g.uniform3f(u.base, ...B);
       g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, 0);
       g.uniform1f(u.tooth, p.tooth);
@@ -330,14 +353,25 @@ export class Sheet {
           );
     if (show === 'flat' || show === 'speed' || (show === 'ink' && !wet)) {
       const n = countUpTo(m.times.length, (i) => m.times[i], t),
-        K = INKS[p.ink].absorb,
         B = PAPERS[p.paper].colour,
-        c = show === 'ink' ? B.map((b, i) => (b * Math.exp(-K[i] * 1.1 * p.dark)) ** (1 / 2.2)) : [0.047, 0.047, 0.063];
+        flatInk = (ink) =>
+          B.map((b, i) => {
+            const hide = 1 - Math.exp(-3.4 * 1.1 * p.dark * (ink.opaque || 0));
+            const through = b * Math.exp(-ink.absorb[i] * 1.1 * p.dark);
+            return (through * (1 - hide) + (ink.body ? ink.body[i] : 0) * hide) ** (1 / 2.2);
+          }),
+        colours = show === 'ink' ? this.inks().map(flatInk) : null;
       g.bindBuffer(g.ARRAY_BUFFER, this.a);
       g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0);
-      g.uniform4f(this.flat.u.c, ...c, 1);
       g.uniform1f(this.flat.u.m, show === 'speed' ? 1 : 0);
-      g.drawArrays(g.TRIANGLES, 0, n * 12);
+      // one run of steps for each change of ink
+      for (let i = 0; i < n;) {
+        let j = i + 1;
+        while (j < n && (!colours || m.slots[j] === m.slots[i])) j++;
+        g.uniform4f(this.flat.u.c, ...(colours ? colours[m.slots[i]] : [0.047, 0.047, 0.063]), 1);
+        g.drawArrays(g.TRIANGLES, i * 12, (j - i) * 12);
+        i = j;
+      }
     }
     if (t < m.dur) {
       const [x, y, z, , , tw] = penAt(m, t);

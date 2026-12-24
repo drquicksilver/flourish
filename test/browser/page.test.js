@@ -52,7 +52,7 @@ test('the page writes, skips to the end and remembers what was typed', { timeout
 
 test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, async () => {
   const { page, errors } = await open({ text: 'To' });
-  for (const row of ['shows', 'views', 'inks', 'papers']) {
+  for (const row of ['shows', 'inks', 'inks2', 'papers', 'views']) {
     const ids = await page.$$eval(`#${row} button`, (all) => all.map((b) => b.id));
     assert.ok(ids.length >= 3, row);
     for (const id of ids) {
@@ -217,3 +217,48 @@ for (const [paper, hand] of [
     assert.equal(ink.glErrors, 0);
     assert.deepEqual(errors, []);
   });
+
+test('two inks stay themselves, and every bit of pigment belongs to one of them', { timeout: 240_000 }, async (t) => {
+  const { page, errors } = await open({ text: 'i', show: 'flat' });
+  const got = await page.evaluate(async () => {
+    const [{ Sheet }, { perform }, { defaults }] = await Promise.all(
+      ['sheet', 'performance', 'settings'].map((name) => import(`/src/${name}.js`)),
+    );
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:200px;height:120px';
+    document.querySelector('.sheet').append(canvas);
+    const p = { ...defaults(), drift: 0, flourish: 0, dry: 1.5, ink: 'green', ink2: 'gold' };
+    const m = perform(p, 'i i', 1.6),
+      sheet = new Sheet(canvas, 150_000);
+    if (!sheet.canSim) return null;
+    sheet.set(m, p);
+    sheet.draw(0.01, 'ink', 'whole', false);
+    while (sheet.advance(m.dur + 6, 60) > 0.002);
+    const g = sheet.g,
+      { W, H } = sheet,
+      state = new Float32Array(W * H * 4),
+      inks = new Float32Array(W * H * 4);
+    g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
+    g.readPixels(0, 0, W, H, g.RGBA, g.FLOAT, state);
+    g.readBuffer(g.COLOR_ATTACHMENT2);
+    g.readPixels(0, 0, W, H, g.RGBA, g.FLOAT, inks);
+    g.readBuffer(g.COLOR_ATTACHMENT0);
+    const sum = [0, 0, 0, 0];
+    let pigment = 0,
+      mixed = 0;
+    for (let i = 0; i < inks.length; i += 4) {
+      pigment += state[i + 1] + state[i + 3];
+      for (let k = 0; k < 4; k++) sum[k] += inks[i + k];
+      if (inks[i] > 0.05 && inks[i + 1] > 0.05) mixed++;
+    }
+    return { sum, pigment, mixed, glErrors: g.getError() };
+  });
+  if (!got) return t.skip('this browser cannot render to float textures');
+  const [first, second, ...rest] = got.sum;
+  assert.ok(first > 30 && second > 30, `both inks should be on the sheet: ${got.sum}`);
+  assert.deepEqual(rest, [0, 0]);
+  assert.ok(Math.abs(first + second - got.pigment) < got.pigment * 0.03, `${first + second} against ${got.pigment}`);
+  assert.equal(got.mixed, 0, 'words this far apart should not run together');
+  assert.equal(got.glErrors, 0);
+  assert.deepEqual(errors, []);
+});

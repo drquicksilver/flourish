@@ -88,6 +88,7 @@ export function setLines(p, text, aspect) {
       n += t.length;
       return o;
     });
+  words.forEach((o, i) => (o.slot = p.ink2 && p.ink2 !== 'none' ? i % 2 : 0));
   words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
   const pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
@@ -131,6 +132,7 @@ export function setLines(p, text, aspect) {
           pts: s.pts.map(put),
           put,
           row: r,
+          slot: o.slot, // which ink it is written in
           opens: s.L === first,
           closes: s.L === last,
           lineEnd: last, // index of the line's last letter, for strokes that run through several

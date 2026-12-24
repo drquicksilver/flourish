@@ -49,6 +49,7 @@ const mergeSettings = (into, from) => {
   into.join = !!from.join;
   if (Object.hasOwn(HANDS, from.hand)) into.hand = from.hand;
   if (Object.hasOwn(INKS, from.ink)) into.ink = from.ink;
+  if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
 };
 

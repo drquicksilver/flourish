@@ -17,6 +17,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Letters** are pen movements, not outlines. All 52 are built from shared parts (arch, bowl, tail, serif), so a slider reshapes whole families.
 - **Two hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down. Script has 11 letters so far, enough for "Merry Christmas".
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
+- **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion and gold are opaque, and gold is metal.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
 - **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.
@@ -80,7 +81,7 @@ Every push to `main` runs both sets of tests. If they pass, `.github/workflows/c
 - Italic ignores pressure.
 - Speeds and ink constants are tuned by eye, not measured.
 - Hand drift is smoothed randomness, not variation with a cause.
-- Vermilion behaves like a transparent dye. The real pigment is opaque.
+- Gold's glint moves with the camera, not with a tilt of the device.
 - Italic flourishes never cross another stroke, though real ones often do, and round letters such as C, o and s don't get any.
 - Feathering on blotting paper is limited by the grid.
 

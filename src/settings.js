@@ -57,12 +57,16 @@ export const LOOK = {
 
 export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...INK, ...LOOK };
 
-// absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet
+// absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet.
+// Paints also have a body colour, how opaque they are, and how metallic
 export const INKS = {
   black: { label: 'Black', absorb: [6.2, 6.3, 6.1], pale: 0 },
   gall: { label: 'Iron gall', absorb: [6, 4.9, 3], pale: 0.5 },
   walnut: { label: 'Walnut', absorb: [1.35, 2.2, 3.4], pale: 0.12 },
-  red: { label: 'Vermilion', absorb: [0.12, 2.1, 2.9], pale: 0.05 },
+  red: { label: 'Vermilion', absorb: [0.12, 2.1, 2.9], pale: 0.05, body: [0.68, 0.045, 0.02], opaque: 1.1 },
+  crimson: { label: 'Crimson', absorb: [0.85, 4.6, 3], pale: 0.12 },
+  green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.12 },
+  gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
 };
 // feel: the ink sliders that choosing this paper sets
 export const PAPERS = {
@@ -76,5 +80,6 @@ export const defaults = () => ({
   join: false,
   hand: 'italic',
   ink: 'black',
+  ink2: 'none', // every other word can have an ink of its own
   paper: 'smooth',
 });
