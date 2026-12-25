@@ -55,7 +55,7 @@ export function pulled(points, weight, fine, pull = [0, -1]) {
     return f * f * (3 - 2 * f) * weight(far[i] / (far[n - 1] || 1));
   });
   // no swell grows or fades faster than the tines can move
-  const steep = Math.max(...want) / OPENING;
+  const steep = Math.max(...want) / Math.min(OPENING, 0.2 * far[n - 1]);
   want[0] = 0;
   for (let i = 1; i < n; i++) want[i] = Math.min(want[i], want[i - 1] + steep * (far[i] - far[i - 1]));
   want[n - 1] = 0;
@@ -247,32 +247,63 @@ function peacock({ pen, dot, go, vary }) {
     return along(quill);
   };
   const stems = Array.from({ length: long }, (_, i) =>
-    feather((i + 0.5) / long, ends(i / (long - 1)), 12.5, i % 2 ? 0.1 : 0, i),
+    feather((i + 0.5) / long, ends(i / (long - 1)), 14, i % 2 ? 0.1 : 0, i),
   );
   for (let i = 1; i < long - 1; i++) {
     const [a, b] = [stems[i - 1](0.68), stems[i](0.68)];
-    feather(i / long, mix(a.slice(0, 2), b.slice(0, 2), 0.5), 7.5, 0.3, long + i);
+    feather(i / long, mix(a.slice(0, 2), b.slice(0, 2), 0.5), 8, 0.3, long + i);
   }
-  // each eye is two presses round a drop of gold
+  // The end of each feather is a teardrop, narrow at the quill and round at the tip, with barbs either side of the quill
   const place = ({ x, y, heading }) => {
     const [c, s] = [Math.cos(heading), Math.sin(heading)];
     return (u, v) => [x + u * c - v * s, y + u * s + v * c];
   };
-  for (const eye of eyes) {
-    const P = place(eye),
-      { r } = eye;
+  eyes.forEach((eye, n) => {
+    const { r } = eye,
+      P = place(eye),
+      Q = (u, v) => P(u * r, v * r);
     for (const side of [-1, 1])
       pen(
         'second',
-        swell(5.5),
+        swell(r * 0.3, 0.6),
         curve(
-          P(-1.5 * r, side * 0.8),
-          P(-0.8 * r, side * 1.5 * r),
-          P(1.1 * r, side * 1.35 * r),
-          P(1.75 * r, side * 0.6),
+          Q(-1.6, side * 0.04),
+          Q(-0.9, side * 0.2),
+          Q(-0.55, side * 1.02),
+          Q(0.25, side * 1.02),
+          Q(0.85, side * 1.02),
+          Q(1.25, side * 0.6),
+          Q(1.25, side * 0.08),
         ),
         'turned',
       );
+    // barbs leave the quill in pairs and sweep forward beside the drop, longest next to it
+    const pairs = r > 10 ? 5 : 3;
+    for (let j = 0; j < pairs; j++)
+      for (const side of [-1, 1]) {
+        const u = -1.75 - 0.42 * j,
+          l = (1.75 - 0.2 * j) * (1 + 0.08 * vary(n * 11 + j * 2 + side)),
+          out = 1.36 - 0.17 * j;
+        pen(
+          'second',
+          swell(1.5, 0.6),
+          curve(
+            Q(u, side * 0.06),
+            Q(u + 0.22 * l, side * 0.5 * out),
+            Q(u + 0.5 * l, side * out),
+            Q(u + l, side * (out + 0.08)),
+          ),
+          'turned',
+        );
+      }
+  });
+  // the dark heart sits towards the tip, and gold cups the far side of it
+  for (const eye of eyes) {
+    const P = place(eye),
+      { r } = eye,
+      Q = (u, v) => P(u * r, v * r);
+    pen('first', swell(r * 0.78, 0.66), curve(Q(-0.75, 0), Q(-0.3, 0), Q(0.2, 0), Q(0.62, 0)), 'turned', 8);
+    pen('gold', swell(r * 0.3), curve(Q(0.15, -0.72), Q(1.15, -0.62), Q(1.15, 0.62), Q(0.15, 0.72)), 'turned', 9);
   }
   // the crest
   for (let j = -2; j <= 2; j++) {
@@ -287,8 +318,7 @@ function peacock({ pen, dot, go, vary }) {
     );
     dot('gold', ...tip, 4.2, 9);
   }
-  for (const { x, y, r } of eyes) dot('gold', x, y, 0.5 * r, 9);
-  dot('first', 802, 92, 3.8, 10);
+  dot('first', 802, 92, 3.8, 8);
 }
 
 function fern({ pen, dot, go, vary }) {
