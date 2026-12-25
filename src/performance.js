@@ -135,7 +135,7 @@ export function perform(p, text, aspect, flat = false) {
     let dipped = false;
     // a second pen, in the other hand, drops ink in: there's no trip to the inkwell for that
     const other = !s.dab && (s.slot || 0) !== held,
-      reload = s.initial && p.blend === 'loaded' && s.L !== initial;
+      reload = s.merged && s.initial && p.blend === 'loaded' && s.L !== initial;
     if (last && !s.dab && (other || reload || load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
       dipped = true;
       held = s.slot || 0;

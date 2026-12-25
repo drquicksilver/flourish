@@ -157,17 +157,18 @@ export function nest(rows, { least, clear, slide }) {
 function dropIn(p, strokes, n) {
   const X = p.xh,
     out = [];
-  // the stretches of each stroke where the pen comes down broadly
-  const falls = strokes.map((s) =>
-    s.pts
-      .slice(1)
-      .map((q, i) => [q, s.pts[i]])
-      .filter(
-        ([a, b]) =>
-          b[1] - a[1] > 0.8 * Math.hypot(a[0] - b[0], a[1] - b[1]) && (s.pointed ? a[4] > 0.4 : (a[4] || 1) > 0.6),
-      )
-      .map(([a]) => a),
-  );
+  // the longest stretch of each stroke where the pen comes down broadly, without a break
+  const falls = strokes.map((s) => {
+    const runs = [[]];
+    s.pts.slice(1).forEach((a, i) => {
+      const b = s.pts[i],
+        falling = b[1] - a[1] > 0.8 * Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (falling && (s.pointed ? a[4] > 0.4 : (a[4] || 1) > 0.6)) runs.at(-1).push(a);
+      else if (runs.at(-1).length) runs.push([]);
+    });
+    const height = (run) => (run.length ? run[0][1] - run.at(-1)[1] : 0);
+    return runs.reduce((a, b) => (height(b) > height(a) ? b : a));
+  });
   const drop = falls.map((f) => (f.length ? f[0][1] - f.at(-1)[1] : 0));
   strokes.forEach((s, i) => {
     out.push(s);
@@ -186,12 +187,11 @@ function dropIn(p, strokes, n) {
       wide = broad * (0.42 + 0.2 * chance(2));
     // the drop runs down the middle of the stroke it fell on, wherever that goes
     const across = (y) => {
-      const k = Math.max(
-          1,
-          f.findIndex((q) => q[1] <= y),
-        ),
-        [a, b] = [f[k - 1], f[k]];
-      return b ? a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (a[1] - y) / (a[1] - b[1] || 1))) : a[0];
+      const k = f.findIndex((q) => q[1] <= y);
+      if (k < 0) return f.at(-1)[0]; // rounding can put the last point a hair below the stretch
+      if (k === 0) return f[0][0];
+      const [a, b] = [f[k - 1], f[k]];
+      return a[0] + ((b[0] - a[0]) * (a[1] - y)) / (a[1] - b[1]);
     };
     out.push({
       ...s,
