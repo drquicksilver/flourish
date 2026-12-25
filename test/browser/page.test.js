@@ -419,3 +419,31 @@ test('where both inks are on the nib they mingle, and none is lost', { timeout: 
   assert.equal(got.glErrors, 0);
   assert.deepEqual(errors, []);
 });
+
+test('a capped simulation reaches the last letter', { timeout: 120000 }, async (t) => {
+  const { page, errors } = await open({ text: 'To', show: 'flat' });
+  const report = await page.evaluate(async () => {
+    const { Sheet } = await import('/src/sheet.js');
+    const { perform } = await import('/src/performance.js');
+    const { defaults } = await import('/src/settings.js');
+    const sheet = new Sheet(document.createElement('canvas'), 150000);
+    if (!sheet.canSim) return null;
+    sheet.gridLimit = 256;
+    const p = { ...defaults(), join: false, flourish: 0, tempo: 90, dry: 1 };
+    const m = perform(p, 'MerryChristmasToYou', 3);
+    sheet.set(m, p);
+    while (sheet.advance(m.dur + 4, 60) > 0.002);
+    const { W, H, g } = sheet;
+    const pixels = new Float32Array(W * H * 4);
+    g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
+    g.readPixels(0, 0, W, H, g.RGBA, g.FLOAT, pixels);
+    let ink = 0;
+    for (let i = 0; i < W * H; i++) if (i % W >= W * 0.95) ink += pixels[4 * i + 3];
+    return { W, ink, error: g.getError() };
+  });
+  if (!report) return t.skip('no ink simulation');
+  assert.equal(report.W, 256);
+  assert.equal(report.error, 0);
+  assert.ok(report.ink > 0, JSON.stringify(report));
+  assert.deepEqual(errors, []);
+});
