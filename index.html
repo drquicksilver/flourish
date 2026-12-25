@@ -18,13 +18,14 @@
 <h1>Stroke rhythm bench</h1>
 <p>Seven hands: a broad-nib italic, a pointed-pen script, deco capitals, a round uncial, blackletter, an upright book hand and a chancery. The ink is simulated: it pools, dries, soaks in and runs low. Close-up shows it best.</p><p id="nogl"></p>
 <div class="row grp" id="cards"><span>Cards</span></div>
+<div class="row grp" id="arrangements"><span>Arranged</span></div>
 <div class="row grp" id="creatures"><span>Creatures</span></div>
 <div class="row grp" id="plants"><span>Plants</span></div>
 <div class="row grp" id="shapes"><span>Shapes</span></div>
 <div class="row grp" id="words"><span>Words</span></div>
 <div class="row grp" id="hands"><span>Hand</span></div>
 <div class="row grp"><span></span><input id="own" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Or type your own" aria-label="Your own words"><small id="hint" hidden>Letters and spaces only for now. A / starts a new line.</small></div>
-<div class="row grp"><span>Flourish</span><button id="another">Try another arrangement</button></div>
+<div class="row grp"><span>Flourish</span><button id="surprise">Surprise me</button><button id="another">Try another</button></div>
 <div id="kV"></div>
 <div class="row grp" id="shows"><span>Show</span></div>
 <div class="row grp" id="views"><span>View</span></div>
@@ -35,6 +36,9 @@
 <div class="row grp" id="inks3" hidden><span title="for every third word">3rd ink</span></div>
 <div class="row grp" id="blends" hidden><span title="how two inks are used together">Two inks</span></div>
 <div class="row grp" id="ornaments"><span>Ornaments</span></div>
+<div class="row grp" id="plans" hidden><span>Plan</span></div>
+<div class="row grp" id="themes" hidden><span>Theme</span></div>
+<div id="composeonly" hidden><div id="kC"></div></div>
 <div class="row grp" id="knots" hidden><span>Knots</span></div>
 <div class="row grp" id="papers"><span>Paper</span></div>
 <div id="cols"><section><h2>Ink and paper</h2><p>Changes redraw what’s on the sheet.</p><div id="kI"></div><div id="kL"></div></section><section><h2>Speed</h2><p>Replays when you let go.</p><div id="kS"></div></section><section><h2>Letter shape</h2><p>Shows the finished word as you drag.</p><div id="scriptonly" hidden><div id="kP"></div></div><div id="decoonly" hidden><div id="kD"></div></div><div id="uncialonly" hidden><div id="kU"></div></div><div id="kF"></div><button id="join" aria-pressed="false">Join the letters</button></section></div>

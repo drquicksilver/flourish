@@ -3,7 +3,7 @@
 // `pen` draws a stroke, and `go` carries on from where the last letter leaves off
 import { along, always, curve, leaf, mix, swell } from './strokes.js';
 
-export function fern({ pen, dot, go, vary }) {
+export function fern({ pen, dot, go, vary, few }) {
   // the stem runs back under the words and curls over at the end
   const stem = [
     ...go([846, 318], [670, 324]),
@@ -23,7 +23,7 @@ export function fern({ pen, dot, go, vary }) {
   pen('first', always(5.5), stem);
   const back = curve([716, 320], [676, 324], [676, 324], [670, 324], [470, 330], [292, 246], [118, 319]),
     at = along(back),
-    n = 24;
+    n = few(24);
   const fronds = [];
   for (let j = 0; j < n; j++)
     for (const side of [-1, 1]) {
@@ -181,7 +181,7 @@ export function barley({ pen, go, vary }) {
 }
 
 // an open rose: five ruffled petals, each drawn down both its sides, with a crowd of stamens in the middle
-function rose({ pen, dot, vary }, cx, cy, r, turn, seed) {
+export function rose({ pen, dot, vary, few }, cx, cy, r, turn, seed) {
   for (let k = 0; k < 5; k++) {
     const a = turn + (k * 2 * Math.PI) / 5,
       P = (u, v) => [cx + r * (u * Math.cos(a) - v * Math.sin(a)), cy + r * (u * Math.sin(a) + v * Math.cos(a))],
@@ -214,7 +214,7 @@ function rose({ pen, dot, vary }, cx, cy, r, turn, seed) {
         4,
       );
   }
-  const n = 14;
+  const n = 2 * few(7);
   for (let j = 0; j < n; j++) {
     const a = (j * 2 * Math.PI) / n,
       far = r * (j % 2 ? 0.2 : 0.29),
@@ -227,7 +227,7 @@ function rose({ pen, dot, vary }, cx, cy, r, turn, seed) {
 }
 
 // a broad leaf with a rib and veins, drawn down one side and then the other
-function broadLeaf({ pen }, x, y, a, l, w) {
+export function broadLeaf({ pen }, x, y, a, l, w) {
   const P = (u, v) => [x + l * u * Math.cos(a) - w * v * Math.sin(a), y + l * u * Math.sin(a) + w * v * Math.cos(a)];
   for (const m of [1, -1])
     pen('green', swell(5, 0.45), curve(P(0, 0), P(0.12, 0.62 * m), P(0.55, 0.72 * m), P(1, 0)), 'turned', 3);

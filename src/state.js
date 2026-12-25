@@ -1,4 +1,5 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
+import { PLANS, THEMES } from './compose.js';
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 
@@ -394,9 +395,105 @@ export const CARDS = {
       pause: 0.08,
     },
   },
+  graceful: {
+    label: 'Vine border',
+    text: 'Grace',
+    set: {
+      hand: 'italic',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'composed',
+      plan: 'border',
+      theme: 'garden',
+      lavish: 0.8,
+      arrange: 4,
+      lines: 0,
+      drift: 0.15,
+      tempo: 85,
+      air: 5,
+      pause: 0.02,
+    },
+  },
+  sunday: {
+    label: 'Meadow',
+    text: 'Sunday',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'composed',
+      plan: 'meadow',
+      theme: 'garden',
+      lavish: 0.9,
+      arrange: 2,
+      lines: 0,
+      drift: 0.15,
+      tempo: 85,
+      air: 5,
+      pause: 0.02,
+    },
+  },
+  stillness: {
+    label: 'A pair of koi',
+    text: 'Still',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'composed',
+      plan: 'pair',
+      theme: 'water',
+      lavish: 0.7,
+      arrange: 1,
+      lines: 0,
+      drift: 0.15,
+      tempo: 85,
+      air: 5,
+      pause: 0.02,
+    },
+  },
+  harvesting: {
+    label: 'Harvest',
+    text: 'Harvest / home',
+    set: {
+      hand: 'book',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'composed',
+      plan: 'meadow',
+      theme: 'harvest',
+      lavish: 0.8,
+      arrange: 5,
+      lines: 0,
+      drift: 0.15,
+      tempo: 85,
+      air: 5,
+      pause: 0.02,
+    },
+  },
+  courting: {
+    label: 'From the words',
+    text: 'Happy / Birthday',
+    set: {
+      hand: 'italic',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'composed',
+      plan: 'sprout',
+      theme: 'garden',
+      lavish: 0.7,
+      arrange: 1,
+      lines: 0,
+      drift: 0.15,
+      tempo: 85,
+      air: 5,
+      pause: 0.02,
+    },
+  },
 };
 // the cards come in rows: finished pieces first, then drawings by what they are of
 const IN = {
+  arrangements: ['graceful', 'sunday', 'stillness', 'harvesting', 'courting'],
   creatures: ['swan', 'swift', 'peacock', 'butterfly', 'koi', 'hummingbird'],
   plants: ['fern', 'blossom', 'barley', 'olive', 'roses', 'grapes'],
   shapes: ['heart', 'nautilus', 'windrose', 'chain', 'seal', 'corners', 'lace'],
@@ -457,6 +554,8 @@ const mergeSettings = (into, from) => {
   if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
   if (from.ink3 === 'none' || Object.hasOwn(INKS, from.ink3)) into.ink3 = from.ink3;
   if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
+  if (Object.hasOwn(PLANS, from.plan)) into.plan = from.plan;
+  if (Object.hasOwn(THEMES, from.theme)) into.theme = from.theme;
   if (Object.hasOwn(KNOTS, from.knots)) into.knots = from.knots;
   if (Object.hasOwn(BLENDS, from.blend)) into.blend = from.blend;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;

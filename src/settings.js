@@ -12,7 +12,17 @@ export const SPEED = {
 
 export const FLOURISH = {
   flourish: slider('Flourishes', 0, 1, 0.05, 0.5, (v) => (v > 0 ? Math.round(v * 100) + '%' : 'none')),
-  arrange: slider('Arrangement of flourishes', 1, 24, 1, 1, (v) => 'no. ' + v),
+  arrange: slider('Arrangement of flourishes', 1, 99, 1, 1, (v) => 'no. ' + v),
+};
+export const COMPOSE = {
+  lavish: slider(
+    'How lavish',
+    0,
+    1,
+    0.05,
+    0.6,
+    (v) => ['sparing', 'light', 'rich', 'lavish'][Math.min(3, Math.floor(v * 4))],
+  ),
 };
 // only script uses these
 export const SCRIPT = {
@@ -65,7 +75,7 @@ export const LOOK = {
   ),
 };
 
-export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...DECO, ...UNCIAL, ...INK, ...LOOK };
+export const SLIDERS = { ...SPEED, ...FLOURISH, ...COMPOSE, ...FORM, ...SCRIPT, ...DECO, ...UNCIAL, ...INK, ...LOOK };
 
 // absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet.
 // Paints also have a body colour, how opaque they are, and how metallic
@@ -133,6 +143,8 @@ export const SECOND = {
   ),
 };
 
+// and the one that comes with each theme, when the ornament is a whole arrangement
+export const THEME_INK = { garden: 'claret', water: 'teal', harvest: 'claret', sky: 'teal' };
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {
   const keys = [p.ink];
@@ -145,10 +157,12 @@ export function palette(p) {
   if ((p.ornament && !['none', 'knots', 'candle', 'archive'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0))
     more.push('gold');
   if (p.ornament === 'roses' || p.ornament === 'grapes') more.push('green');
+  if (p.ornament === 'composed') more.push('green');
   if (p.ornament === 'candle') more.push('ochre');
   if (p.ornament === 'archive') more.push('olive');
   if (p.ornament === 'holly') more.push('green', 'crimson');
-  if (SECOND[p.ornament] && keys.length < 2) more.push(SECOND[p.ornament]);
+  const second = p.ornament === 'composed' ? THEME_INK[p.theme] : SECOND[p.ornament];
+  if (second && keys.length < 2) more.push(second);
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
   return keys;
 }
@@ -162,6 +176,8 @@ export const defaults = () => ({
   ink2: 'none', // every other word can have an ink of its own
   ink3: 'none', // and so can a third
   ornament: 'none',
+  plan: 'surprise', // how an arrangement is laid out
+  theme: 'garden', // and what is in it
   knots: 'panels', // the style of Celtic knots
   paper: 'smooth',
 });

@@ -1,9 +1,11 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
+import { PLANS, THEMES } from './compose.js';
 import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
 import { $, choices, setPressed, sliders, menu } from './controls.js';
 import { perform } from './performance.js';
 import {
   BLENDS,
+  COMPOSE,
   DECO,
   FLOURISH,
   FORM,
@@ -213,6 +215,9 @@ function sync() {
   show.blends(p.blend);
   $('blends').hidden = p.ink2 === 'none';
   show.ornaments(p.ornament);
+  show.plans(p.plan);
+  show.themes(p.theme);
+  for (const id of ['plans', 'themes', 'composeonly']) $(id).hidden = p.ornament !== 'composed';
   show.knots(p.knots);
   $('knots').hidden = p.ornament !== 'knots';
   show.papers(p.paper);
@@ -351,6 +356,16 @@ function wire() {
     rebuildInPlace();
     sync();
   });
+  for (const [row, key, names] of [
+    ['plans', 'plan', PLANS],
+    ['themes', 'theme', THEMES],
+  ])
+    show[row] = choices(row, names, (value) => {
+      set(key, value);
+      hold();
+      showFinished();
+      sync();
+    });
   show.knots = choices('knots', KNOTS, (key) => {
     set('knots', key);
     rebuildInPlace();
@@ -378,6 +393,7 @@ function wire() {
       busy = false;
       if (!playing) paint();
     }),
+    sliders('kC', COMPOSE, reshape),
     sliders('kF', FORM, reshape),
     sliders('kP', SCRIPT, reshape),
     sliders('kD', DECO, reshape),
@@ -388,10 +404,24 @@ function wire() {
       if (!playing) paint();
     }),
   ];
+  const any = (choices) => choices[Math.floor(Math.random() * choices.length)];
+  // the words, the hand and the ink stay as they are, and everything round them is new
+  $('surprise').onclick = () => {
+    if (SPECIMENS.includes(st.text)) st.text = 'Grace';
+    const before = `${settings().plan} ${settings().theme}`;
+    set('ornament', 'composed');
+    do {
+      set('plan', any(Object.keys(PLANS).filter((plan) => plan !== 'surprise')));
+      set('theme', any(Object.keys(THEMES)));
+    } while (before === `${settings().plan} ${settings().theme}`);
+    set('lavish', any([0.35, 0.55, 0.75, 0.95]));
+    set('arrange', 1 + Math.floor(Math.random() * FLOURISH.arrange.max));
+    replay();
+  };
   $('another').onclick = () => {
     const { min, max } = FLOURISH.arrange;
     set('arrange', settings().arrange < max ? settings().arrange + 1 : min);
-    if (!settings().flourish) set('flourish', FLOURISH.flourish.value);
+    if (!settings().flourish && settings().ornament !== 'composed') set('flourish', FLOURISH.flourish.value);
     hold();
     showFinished();
   };

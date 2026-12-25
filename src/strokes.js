@@ -54,8 +54,9 @@ export const leaf = (pen, at, t, angle, l, wide, side, stage) => {
 };
 
 // feathers, rays or fins: strokes pulled out from one curve to another, side by side
-export function fan({ pen, vary }, ink, roots, tips, n, bend, wide, stage = 4) {
-  const [a, b] = [along(roots), along(tips)];
+export function fan({ pen, vary, few }, ink, roots, tips, count, bend, wide, stage = 4) {
+  const [a, b] = [along(roots), along(tips)],
+    n = few(count);
   for (let j = 0; j < n; j++) {
     const t = j / (n - 1),
       [x, y] = a(t),

@@ -3,7 +3,7 @@
 // `pen` draws a stroke, and `go` carries on from where the last letter leaves off
 import { along, always, curve, fan, mix, swell } from './strokes.js';
 
-export function swan({ pen, dot, go, vary }) {
+export function swan({ pen, dot, go, vary, few, bare }) {
   // the last letter's exit falls into the hollow of her back, climbs the neck and goes over the head
   pen('first', always(6), [
     ...go([616, 204], [630, 258]),
@@ -39,7 +39,7 @@ export function swan({ pen, dot, go, vary }) {
   );
   // the wing: each feather is pulled from the shoulder out to its tip, and none of them meet
   const at = along(curve([592, 250], [618, 272], [616, 304], [574, 326])),
-    n = 10;
+    n = few(10);
   for (let j = 0; j < n; j++) {
     const t = j / (n - 1),
       [rx, ry] = at(t),
@@ -53,7 +53,7 @@ export function swan({ pen, dot, go, vary }) {
     );
   }
   // the water
-  for (let j = 0; j < 3; j++)
+  for (let j = 0; j < 3 && !bare; j++)
     pen(
       j === 1 ? 'gold' : 'second',
       swell(1.6),
@@ -73,7 +73,7 @@ export function swan({ pen, dot, go, vary }) {
   dot('first', 781, 102, 4.6, 6);
 }
 
-export function swift({ pen, dot, go, vary }) {
+export function swift({ pen, dot, go, vary, few, bare }) {
   // one line from the last letter: the belly, out to one fork of the tail, back for the other, and over the head
   pen('first', always(5.5), [
     ...go([806, 168], [690, 156]),
@@ -100,7 +100,7 @@ export function swift({ pen, dot, go, vary }) {
   pen('first', swell(6, 0.6), edge, 'turned');
   const at = along(edge),
     end = along(curve([330, -10], [376, 84], [470, 126], [600, 134])),
-    n = 13;
+    n = few(13);
   for (let j = 0; j < n; j++) {
     const t = j / (n - 1),
       [rx, ry] = at(0.72 - 0.66 * t),
@@ -113,29 +113,30 @@ export function swift({ pen, dot, go, vary }) {
       'turned',
     );
   }
-  pen(
-    'gold',
-    always(3),
-    curve(
-      [560, 176],
-      [420, 200],
-      [220, 70],
-      [100, 92],
-      [22, 108],
-      [70, 176],
-      [150, 160],
-      [236, 140],
-      [214, 66],
-      [164, 92],
-      [132, 112],
-      [156, 142],
-      [188, 130],
-    ),
-  );
+  if (!bare)
+    pen(
+      'gold',
+      always(3),
+      curve(
+        [560, 176],
+        [420, 200],
+        [220, 70],
+        [100, 92],
+        [22, 108],
+        [70, 176],
+        [150, 160],
+        [236, 140],
+        [214, 66],
+        [164, 92],
+        [132, 112],
+        [156, 142],
+        [188, 130],
+      ),
+    );
   dot('first', 776, 103, 3.6);
 }
 
-export function peacock({ pen, dot, go, vary }) {
+export function peacock({ pen, dot, go, vary, few }) {
   pen('first', always(5), [
     ...go([676, 196], [690, 256]),
     ...curve(
@@ -156,7 +157,7 @@ export function peacock({ pen, dot, go, vary }) {
   // the train fans out from the back: long feathers first, then a shorter one in each gap between them
   const ends = along(curve([84, 254], [84, 352], [270, 424], [530, 412])),
     root = along(curve([680, 236], [672, 262], [674, 284], [690, 304])),
-    long = 7,
+    long = few(7),
     eyes = [];
   // a feather leaves the back and droops a little, but every one keeps to its own spoke of the fan
   const feather = (t, [x, y], r, lift, j) => {
@@ -252,27 +253,28 @@ export function peacock({ pen, dot, go, vary }) {
   dot('first', 802, 92, 3.8, 8);
 }
 
-export function butterfly({ pen, dot, go, vary }) {
+export function butterfly({ pen, dot, go, vary, few, bare }) {
   const [x, y, a, z] = [790, 160, 0.3, 0.86],
     P = (u, v) => [x + z * (u * Math.cos(a) - v * Math.sin(a)), y + z * (u * Math.sin(a) + v * Math.cos(a))],
     C = (...q) => curve(...q.map((v) => P(...v)));
   // she has flown up from the last letter, and the line of her flight ends in her tail
   const tail = P(0, 66);
-  pen('first', always(4), [
-    ...go([600, 384], [650, 374]),
-    ...curve(
-      [650, 374],
-      [692, 366],
-      [686, 318],
-      [652, 322],
-      [616, 326],
-      [626, 388],
-      [700, 376],
-      [766, 364],
-      P(0, 130),
-      tail,
-    ),
-  ]);
+  if (!bare)
+    pen('first', always(4), [
+      ...go([600, 384], [650, 374]),
+      ...curve(
+        [650, 374],
+        [692, 366],
+        [686, 318],
+        [652, 322],
+        [616, 326],
+        [626, 388],
+        [700, 376],
+        [766, 364],
+        P(0, 130),
+        tail,
+      ),
+    ]);
   pen('first', swell(15, 0.4), C([0, -36], [2, -10], [1, 30], [0, 66]));
   dot('first', ...P(0, -44), 6.5);
   for (const m of [1, -1]) {
@@ -293,8 +295,9 @@ export function butterfly({ pen, dot, go, vary }) {
   }
   for (const m of [1, -1]) {
     // the veins are pulled out from the body, and start apart so that they don't run together
-    const fan = (root, edge, n, from) => {
-      const at = along(edge);
+    const fan = (root, edge, count, from) => {
+      const at = along(edge),
+        n = few(count);
       for (let j = 0; j < n; j++) {
         const [u, v] = at((j + 0.5) / n),
           lift = from + (j % 2) * 0.12,
