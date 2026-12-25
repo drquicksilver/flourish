@@ -19,6 +19,53 @@ export const WORDS = {
 };
 // finished pieces: words with everything set to suit them
 export const CARDS = {
+  orchard: {
+    label: 'Orchard',
+    text: 'Thank you',
+    set: {
+      hand: 'script',
+      ink: 'green',
+      ink2: 'claret',
+      ornament: 'orchard',
+      lines: 0,
+      flourish: 0,
+      tempo: 85,
+      dry: 1,
+      air: 5,
+      pause: 0,
+    },
+  },
+  marquee: {
+    label: 'Marquee',
+    text: 'Midnight',
+    set: {
+      hand: 'deco',
+      ink: 'navy',
+      ornament: 'marquee',
+      drop: 0,
+      lines: 0,
+      drift: 0.1,
+      tempo: 85,
+      dry: 1,
+      air: 5,
+      pause: 0,
+    },
+  },
+  fizz: {
+    label: 'Fizz',
+    text: 'Cheers',
+    set: {
+      hand: 'uncial',
+      ink: 'claret',
+      ink2: 'red',
+      ornament: 'fizz',
+      lines: 0,
+      tempo: 85,
+      dry: 1,
+      air: 5,
+      pause: 0,
+    },
+  },
   christmas: {
     label: 'Merry Christmas',
     text: CHRISTMAS,

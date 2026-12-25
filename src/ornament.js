@@ -1,3 +1,4 @@
+import { edition, editions } from './editions.js';
 // Ornaments: small drawings set into the gaps the lettering leaves.
 // Each is made of pen strokes like any other, so they are drawn, inked and dried the same way.
 import { wander } from './geometry.js';
@@ -9,6 +10,7 @@ import { archive, candle } from './rules.js';
 import { HAIRLINE, smooth } from './script.js';
 
 export const ORNAMENTS = {
+  ...editions,
   none: 'None',
   composed: 'An arrangement',
   gold: 'Gold sprigs',
@@ -41,7 +43,18 @@ export const ORNAMENTS = {
 
 // how they are grouped in the menu
 export const ORNAMENT_GROUPS = {
-  Ornaments: ['none', 'composed', 'gold', 'holly', 'deco', 'knots', 'filigree', 'candle', 'archive'],
+  Ornaments: [
+    'none',
+    ...Object.keys(editions),
+    'composed',
+    'gold',
+    'holly',
+    'deco',
+    'knots',
+    'filigree',
+    'candle',
+    'archive',
+  ],
   Creatures: ['swan', 'swift', 'peacock', 'butterfly', 'koi', 'hummingbird'],
   Plants: ['fern', 'blossom', 'barley', 'olive', 'roses', 'grapes'],
   'Shapes and borders': ['heart', 'nautilus', 'windrose', 'chain', 'seal', 'corners', 'lace'],
@@ -666,6 +679,7 @@ function knotted(p, strokes) {
 
 // strokes are those already on the sheet. Returns more of them, with what was put where
 export function ornament(p, strokes) {
+  if (strokes.length && Object.hasOwn(editions, p.ornament)) return edition(p, strokes);
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
   if (p.ornament === 'composed' && strokes.length) return compose(p, strokes);

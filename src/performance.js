@@ -1,4 +1,5 @@
 // Performance: how the pen moves through the strokes, and the ink outline it leaves.
+import { editions } from './editions.js';
 import { NIB_MM, STEP, convexHull, countUpTo, nibAngle, nibCorners, wander } from './geometry.js';
 import { setLines } from './layout.js';
 
@@ -258,6 +259,8 @@ export function perform(p, text, aspect, flat = false) {
     tints,
     lay,
     dur: t + 0.3,
+    // Leave room for trimming on the three wide card studies.
+    fit: Object.hasOwn(editions, p.ornament) ? 0.9 : 1,
     x0: x0 - 0.8,
     x1: x1 + 0.8,
     y0: lay.bottom,

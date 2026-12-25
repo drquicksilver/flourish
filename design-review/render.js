@@ -1,0 +1,44 @@
+import { serve } from '../tools/serve.js';
+import { chromium } from 'playwright';
+import { CARDS } from '../src/state.js';
+const site = await serve(),
+  browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
+import { cards } from './cases.js';
+const [show, ...names] = process.argv.slice(2);
+try {
+  for (const name of names) {
+    const { text, set } = cards[name] || CARDS[name];
+    const page = await browser.newPage({
+      viewport: { width: 1150, height: 900 },
+      deviceScaleFactor: +process.env.DPR || 1,
+    });
+    page.on('pageerror', console.error);
+    await page.route(/fonts\.google/, (r) => r.fulfill({ body: '' }));
+    await page.addInitScript((s) => localStorage.setItem('rhythm-bench-1', JSON.stringify(s)), {
+      show,
+      cam: 'whole',
+      text,
+      A: { ...set, ...(process.env.FAST ? { tempo: 90, dry: 1, air: 5, pause: 0 } : {}) },
+    });
+    if (process.env.GRID)
+      await page.route('**/src/app.js', async (r) => {
+        const response = await r.fetch();
+        await r.fulfill({
+          response,
+          body: (await response.text()).replace('let quality = 1;', 'let quality = ' + Number(process.env.GRID) + ';'),
+        });
+      });
+    await page.goto(site.url);
+    await page.click('#skip');
+    await page.waitForSelector('#sheets[aria-busy=false]', { timeout: 900000 });
+    console.log(name, await page.locator('#nogl').innerText(), await page.locator('#c0').boundingBox(), new Date());
+    await page.locator('#c0').screenshot({ path: 'design-review/' + name + '-' + show + '.png' });
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  site.close();
+}
