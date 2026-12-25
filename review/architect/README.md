@@ -4,6 +4,16 @@ Baseline ad6dbe62e4118dcb807f8b5f2d0bb70dde057a50, verified against origin/main 
 
 **Keep the pen model and the browser-native modules.** The most important boundary is the finished piece. Today the viewport can change its composition and device speed can change its ink. Fix simulation coordinates first, preserve the chosen arrangement independently of screen size next, then give export its own repeatable clock. No joining work is needed for these gains.
 
+**Visible result.** The baseline shows 12 complete letters, a fragment of the 13th and no 14th. Chromium logged 105 negative-width scissor errors. The patch shows all 14 and logged no INVALID messages. The last 55 columns of the 1,100 × 470 screenshots went from zero to 1,005 dark pixels (red channel below 35%).
+
+**Before**
+
+![Baseline with two damaged or missing letters](stress-before.png)
+
+**After**
+
+![All fourteen letters visible](stress-after.png)
+
 ## How a piece reaches the page
 
 | Stage | Contract and ownership |
