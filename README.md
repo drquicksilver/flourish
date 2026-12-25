@@ -49,7 +49,11 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/plait.js` | Knotwork panels of any shape: a plait on a grid, with some crossings broken and rejoined | knot, geometry |
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
-| `src/offhand.js` | Offhand flourishing: birds, a butterfly and plants that grow out of the last letter | geometry |
+| `src/offhand.js` | Offhand flourishing: pressure, and fitting a drawing round the words so it grows from the last letter | geometry, the three below |
+| `src/creatures.js` | Swan, swift, peacock, butterfly and koi | strokes |
+| `src/plants.js` | Fern, blossom, olive branches, barley, roses and grapevine | strokes |
+| `src/curios.js` | Heart and nautilus | strokes |
+| `src/strokes.js` | Curves, places along them, and ways to swell | |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |
