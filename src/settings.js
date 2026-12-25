@@ -104,8 +104,14 @@ export const BLENDS = {
 // the second ink some ornaments bring with them when the words have only one
 export const SECOND = {
   filigree: 'claret',
+  roses: 'claret',
+  grapes: 'claret',
+  heart: 'claret',
   ...Object.fromEntries(
-    ['swan', 'swift', 'peacock', 'fern', 'blossom', 'butterfly', 'barley', 'olive'].map((kind) => [kind, 'teal']),
+    ['swan', 'swift', 'peacock', 'fern', 'blossom', 'butterfly', 'barley', 'olive', 'koi', 'nautilus'].map((kind) => [
+      kind,
+      'teal',
+    ]),
   ),
 };
 
@@ -116,6 +122,7 @@ export function palette(p) {
   const more = [];
   if (p.ornament === 'knots') more.push('bronze');
   if ((p.ornament && !['none', 'knots'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
+  if (p.ornament === 'roses' || p.ornament === 'grapes') more.push('green');
   if (p.ornament === 'holly') more.push('green', 'crimson');
   if (SECOND[p.ornament] && keys.length < 2) more.push(SECOND[p.ornament]);
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);

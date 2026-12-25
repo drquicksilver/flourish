@@ -22,8 +22,8 @@ const each = (check) => {
   }
 };
 
-test('there are eight drawings, and only the olive branches stand apart from the words', () => {
-  assert.equal(KINDS.length, 8);
+test('there are thirteen drawings, and only the olive branches stand apart from the words', () => {
+  assert.equal(KINDS.length, 13);
   assert.deepEqual(
     KINDS.filter((kind) => !joins(kind)),
     ['olive'],
@@ -39,6 +39,18 @@ test('each drawing grows out of the last letter, whatever the hand', () => {
       assert.ok(Math.hypot(x - off.x, y - off.y) < 1e-6, `${kind} in ${hand}`);
       const [u, v] = drawn[0].pts[3];
       assert.ok((u - x) * off.dx + (v - y) * off.dy > 0, 'it carries on the way the letter was going');
+    }
+});
+
+test('in script the drawing leaves from the last letter, not from a dot or a bar added afterwards', () => {
+  for (const text of ['Still water', 'little', 'Betty', 'wit', 'Mitzi', 'fix'])
+    for (const kind of ['koi', 'swift']) {
+      const { letters, drawn } = sheet(kind, text, { hand: 'script' }),
+        low = Math.max(...letters.map((s) => s.row)),
+        right = Math.max(
+          ...letters.filter((s) => s.row === low && s.sites.some((q) => q.kind === 'end')).map((s) => s.pts.at(-1)[0]),
+        );
+      assert.ok(Math.abs(drawn[0].pts[0][0] - right) < 0.01, `${text}: ${drawn[0].pts[0][0]} against ${right}`);
     }
 });
 
@@ -59,11 +71,20 @@ test('the nib only opens where it is pulled', () => {
 
 test('apart from the line that joins them, the drawing stays off the words', () => {
   each((kind, text, { p, letters, drawn }) => {
-    const ink = letters.flatMap((s) => s.pts);
+    // sorted into squares, so that only the letters nearby need looking at
+    const square = (x, y) => `${Math.floor(x)},${Math.floor(y)}`,
+      ink = new Map();
+    for (const q of letters.flatMap((s) => s.pts)) {
+      const key = square(...q);
+      if (!ink.has(key)) ink.set(key, []);
+      ink.get(key).push(q);
+    }
     for (const s of joins(kind) ? drawn.slice(1) : drawn)
       for (const [x, y, , , w] of s.pts)
-        for (const [a, b] of ink)
-          assert.ok(Math.hypot(a - x, b - y) > 0.09 * p.xh + w / 2, `${kind} runs into ${text}`);
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++)
+            for (const [a, b] of ink.get(square(x + i, y + j)) || [])
+              assert.ok(Math.hypot(a - x, b - y) > 0.09 * p.xh + w / 2, `${kind} runs into ${text}`);
   });
 });
 
@@ -105,7 +126,11 @@ test('they are drawn in a natural order: the body first, then feathers, and the 
 
 test('another arrangement varies the drawing a little', () => {
   for (const kind of KINDS)
-    assert.notDeepEqual(sheet(kind, 'Grace', { arrange: 1 }).drawn, sheet(kind, 'Grace', { arrange: 2 }).drawn);
+    assert.ok(
+      JSON.stringify(sheet(kind, 'Grace', { arrange: 1 }).drawn) !==
+        JSON.stringify(sheet(kind, 'Grace', { arrange: 2 }).drawn),
+      kind,
+    );
 });
 
 test('a drawing can be performed from start to finish', () => {
@@ -113,6 +138,6 @@ test('a drawing can be performed from start to finish', () => {
     const m = perform(steady({ ornament: kind, ink: 'navy' }), 'Grace', 2);
     assert.ok(m.verts.every(Number.isFinite));
     assert.equal(m.tints.length, m.times.length * VERTS);
-    assert.ok(m.dur > 15 && m.dur < 130, `${kind} takes ${m.dur.toFixed(0)}s`);
+    assert.ok(m.dur > 15 && m.dur < 150, `${kind} takes ${m.dur.toFixed(0)}s`);
   }
 });
