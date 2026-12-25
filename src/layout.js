@@ -4,9 +4,10 @@ import * as deco from './deco.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
+import { growsFrom } from './offhand.js';
 import { ornament } from './ornament.js';
 import * as script from './script.js';
-import { palette } from './settings.js';
+import { SECOND, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 import * as uncial from './uncial.js';
@@ -312,7 +313,12 @@ export function setLines(p, text, aspect) {
     fit.slides.forEach((x, r) => (slides[r] = x + centres[0] - centres[r]));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
-  const flourishes = hand.flourish(p, out, best.rows.length, words.length);
+  const flourishes = hand.flourish(
+    growsFrom(p.ornament) ? { ...p, flourish: 0 } : p, // the drawing is the flourish
+    out,
+    best.rows.length,
+    words.length,
+  );
   if (hand.finish) for (const s of out) hand.finish(s, p);
   const lo = Math.min(...out.map((s) => s.lo)) - 0.5,
     hi = Math.max(...out.map((s) => s.hi)) + 0.5;
@@ -326,19 +332,20 @@ export function setLines(p, text, aspect) {
       : ink === 'second'
         ? two
           ? 1
-          : p.ornament === 'filigree'
-            ? inks.indexOf('claret')
-            : 0
+          : Math.max(0, inks.indexOf(SECOND[p.ornament]))
         : inks.indexOf(inks.includes(ink) ? ink : 'gold');
-  const late = [...(hand.trim ? hand.trim(p, [...out], pitch) : []), ...extra.strokes].map((s) => ({
-    pointed: true,
-    flick: false,
-    sites: [],
-    ...s,
-    slot: slotOf(s.ink),
-  }));
+  const late = [...(hand.trim && !growsFrom(p.ornament) ? hand.trim(p, [...out], pitch) : []), ...extra.strokes].map(
+    (s) => ({
+      pointed: true,
+      flick: false,
+      sites: [],
+      ...s,
+      slot: slotOf(s.ink),
+    }),
+  );
   // finish with one ink before starting the next, gold first
-  const turnOf = (s) => (s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot);
+  const turnOf = (s) =>
+    s.inOrder ? 9 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;
   late
     .map((s, i) => [s, i])
     .sort(([a, i], [b, j]) => turnOf(a) - turnOf(b) || i - j)

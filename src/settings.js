@@ -76,6 +76,7 @@ export const INKS = {
   red: { label: 'Vermilion', absorb: [0.12, 2.1, 2.9], pale: 0.05, body: [0.68, 0.045, 0.02], opaque: 1.1 },
   crimson: { label: 'Crimson', absorb: [0.85, 4.6, 3], pale: 0.12 },
   green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.12 },
+  teal: { label: 'Teal', absorb: [4.6, 1.6, 1.75], pale: 0.1 },
   navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.1 },
   rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.1 },
   slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
@@ -100,6 +101,9 @@ export const BLENDS = {
   drop: 'Dropped in', // touched into the letters while they are still wet
 };
 
+// the second ink some ornaments bring with them when the words have only one
+export const SECOND = { filigree: 'claret', swan: 'teal', swift: 'teal', peacock: 'teal', fern: 'teal' };
+
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {
   const keys = [p.ink];
@@ -108,7 +112,7 @@ export function palette(p) {
   if (p.ornament === 'knots') more.push('bronze');
   if ((p.ornament && !['none', 'knots'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
   if (p.ornament === 'holly') more.push('green', 'crimson');
-  if (p.ornament === 'filigree' && keys.length < 2) more.push('claret');
+  if (SECOND[p.ornament] && keys.length < 2) more.push(SECOND[p.ornament]);
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
   return keys;
 }

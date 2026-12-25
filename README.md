@@ -48,6 +48,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/plait.js` | Knotwork panels of any shape: a plait on a grid, with some crossings broken and rejoined | knot, geometry |
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
+| `src/offhand.js` | Offhand flourishing: a swan, a swift, a peacock and a fern that grow out of the last letter | geometry |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |

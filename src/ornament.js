@@ -2,6 +2,7 @@
 // Each is made of pen strokes like any other, so they are drawn, inked and dried the same way.
 import { wander } from './geometry.js';
 import { interlace, ring, triquetra, twist } from './knot.js';
+import { growsFrom, offhand } from './offhand.js';
 import { design, draw, flipDiagonal, flipX, flipY, halfTurn, rectangle } from './plait.js';
 import { HAIRLINE, smooth } from './script.js';
 
@@ -12,6 +13,10 @@ export const ORNAMENTS = {
   deco: 'Deco corners',
   knots: 'Celtic knots',
   filigree: 'Filigree',
+  swan: 'Swan',
+  swift: 'Swift',
+  peacock: 'Peacock',
+  fern: 'Fern',
 };
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards
@@ -635,6 +640,7 @@ function knotted(p, strokes) {
 export function ornament(p, strokes) {
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
+  if (growsFrom(p.ornament) && strokes.length) return offhand(p, strokes);
   if (p.ornament === 'filigree' && strokes.length) return filigree(p, strokes);
   const set = SETS[p.ornament];
   if (!set || !strokes.length) return { strokes: [], placed: [] };
