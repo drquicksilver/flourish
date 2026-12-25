@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { PLANS, THEMES, composePlan } from '../../src/compose.js';
 import { setLines } from '../../src/layout.js';
 import { perform } from '../../src/performance.js';
-import { palette } from '../../src/settings.js';
+import { defaults, palette } from '../../src/settings.js';
 import { initial, merge } from '../../src/state.js';
 import { steady } from './helpers.js';
 
@@ -122,4 +122,13 @@ test('a saved plan or theme is only kept if it exists', () => {
   assert.equal(back({ plan: 'toString' }).plan, 'surprise');
   assert.equal(back({ theme: 'sky' }).theme, 'sky');
   assert.equal(back({ theme: 'nonsense' }).theme, 'garden');
+});
+
+test('the Garden snail still finds its perch above Happy', () => {
+  const p = { ...defaults(), hand: 'script', flourish: 0.8, lines: 0, ornament: 'composed' };
+  const sheet = setLines(p, 'Happy / Birthday', 1.45);
+  const snail = sheet.ornaments.find((o) => o.name === 'snail');
+  assert.ok(snail);
+  assert.ok(Math.abs(snail.x - 17.950302178835166) < 1e-6);
+  assert.ok(Math.abs(snail.y - 6.283916385039025) < 1e-6);
 });
