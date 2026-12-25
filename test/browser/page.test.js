@@ -39,7 +39,8 @@ async function open(saved, setup) {
   return { page, errors };
 }
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-const settled = (page) => page.waitForSelector('#sheets[aria-busy=false]', { timeout: 120_000 });
+// without a graphics card the ink can take minutes
+const settled = (page) => page.waitForSelector('#sheets[aria-busy=false]', { timeout: 300_000 });
 
 test('the page writes, skips to the end and remembers what was typed', { timeout: 180_000 }, async () => {
   const { page, errors } = await open({ text: 'minimum', show: 'flat' });
@@ -68,6 +69,32 @@ test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, asyn
   }
   await page.click('#g0');
   assert.match(await page.textContent('#say'), /of 1 so far/);
+  assert.deepEqual(errors, []);
+});
+
+test('changing the first ink leaves the ornaments in their own colours', { timeout: 120_000 }, async () => {
+  // without float textures the page paints plain ink colours, which is quick and shows the same thing
+  const { page, errors } = await open({ text: 'Poe', cam: 'whole', A: { hand: 'black', ornament: 'filigree' } }, () => {
+    const real = WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension = function (name) {
+      return name.startsWith('EXT_color_buffer') ? null : real.call(this, name);
+    };
+  });
+  const look = async () => {
+    await page.waitForTimeout(100); // let the change begin
+    await settled(page);
+    return (await page.locator('#c0').screenshot({ timeout: 120_000 })).toString('base64');
+  };
+  const choose = (row, name) => page.locator(`#${row} button`).getByText(name, { exact: true }).click();
+  await button(page, 'Skip to the end').click();
+  // gold is one of the filigree's own inks, so it moves the others along
+  for (const ink of ['Gold', 'Black']) {
+    await choose('inks', ink);
+    const changed = await look();
+    await choose('ornaments', 'None');
+    await choose('ornaments', 'Filigree');
+    assert.ok((await look()) === changed, `${ink}: not the same as starting afresh`);
+  }
   assert.deepEqual(errors, []);
 });
 
@@ -148,11 +175,14 @@ test('without WebGL 2 the page says so and still works', { timeout: 60_000 }, as
   assert.deepEqual(errors, []);
 });
 
-test('the finished ink reaches the screen', { timeout: 180_000 }, async () => {
-  const { page } = await open({ text: 'To', cam: 'whole' });
+test('the finished ink reaches the screen', { timeout: 480_000 }, async (t) => {
+  const { page } = await open({ text: 'To', cam: 'whole', A: { dry: 1 } });
+  const start = performance.now();
   await button(page, 'Skip to the end').click();
   await settled(page);
-  const png = await page.locator('#c0').screenshot();
+  const finished = performance.now();
+  const png = await page.locator('#c0').screenshot({ timeout: 120_000 });
+  t.diagnostic(`ink ${Math.round(finished - start)} ms, screenshot ${Math.round(performance.now() - finished)} ms`);
   const dark = await page.evaluate(
     async (src) => {
       const image = new Image();

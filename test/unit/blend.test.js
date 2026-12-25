@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setLines } from '../../src/layout.js';
 import { VERTS, perform } from '../../src/performance.js';
+import { BLENDS, defaults } from '../../src/settings.js';
 import { HANDS, initial, merge } from '../../src/state.js';
 import { steady } from './helpers.js';
 
@@ -72,4 +74,33 @@ test('ink is dropped into strokes the moment they are written, from a second pen
 test('a saved way of blending is only kept if it exists', () => {
   assert.equal(merge(initial(), { A: { blend: 'drop' } }).A.blend, 'drop');
   assert.equal(merge(initial(), { A: { blend: 'toString' } }).A.blend, 'apart');
+});
+
+test('a drop stays on the stroke it was dropped into, right to its end', () => {
+  const texts = { script: ['Mary Christmas'], others: ['A', 'Ada', 'Art', 'Allan', 'gypsy', 'The quick brown fox'] };
+  let drops = 0;
+  for (const hand of Object.keys(HANDS))
+    for (const text of texts[hand] || texts.others) {
+      const p = { ...defaults(), flourish: 0, hand, ink2: 'crimson', blend: 'drop' },
+        { strokes } = setLines(p, text, 2);
+      strokes.forEach((s, i) => {
+        if (!s.dab) return;
+        drops++;
+        const parent = strokes[i - 1].pts;
+        for (const [x, y] of s.pts) {
+          const near = Math.min(...parent.map(([a, b]) => Math.hypot(a - x, b - y)));
+          assert.ok(near < 0.3, `${hand} ${text}: ${near.toFixed(2)} nib widths off`);
+        }
+      });
+      if (text === 'A' && hand === 'italic') assert.equal(strokes.filter((s) => s.dab).length, 1);
+    }
+  assert.ok(drops > 30);
+});
+
+test('with one ink, a way of blending chosen earlier changes nothing', () => {
+  for (const hand of ['italic', 'black']) {
+    const [plain, ...rest] = Object.keys(BLENDS).map((blend) => write('mim nim', { hand, ink2: 'none', blend }));
+    for (const m of rest)
+      for (const key of ['times', 'verts', 'slots', 'tints']) assert.deepEqual(m[key], plain[key], `${hand} ${key}`);
+  }
 });

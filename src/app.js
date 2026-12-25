@@ -2,7 +2,21 @@
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
-import { BLENDS, DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, UNCIAL, defaults } from './settings.js';
+import {
+  BLENDS,
+  DECO,
+  FLOURISH,
+  FORM,
+  INK,
+  INKS,
+  LOOK,
+  PAPERS,
+  SCRIPT,
+  SPEED,
+  UNCIAL,
+  defaults,
+  palette,
+} from './settings.js';
 import { Sheet } from './sheet.js';
 import {
   CAMS,
@@ -316,9 +330,15 @@ function wire() {
     settings()[key] = value;
   };
   show.inks = choices('inks', labels(INKS), (key) => {
+    // a new colour only needs painting again, unless it changes which slot the other inks are in
+    const others = () => palette(settings()).slice(1).join(),
+      before = others();
     set('ink', key);
-    save();
-    paint();
+    if (others() !== before) rebuildInPlace();
+    else {
+      save();
+      paint();
+    }
     sync();
   });
   show.inks2 = choices('inks2', { none: 'Same', ...labels(INKS) }, (key) => {
