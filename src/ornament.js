@@ -26,6 +26,12 @@ export const ORNAMENTS = {
   grapes: 'Grapevine',
   heart: 'Heart',
   nautilus: 'Nautilus',
+  windrose: 'Wind rose',
+  hummingbird: 'Hummingbird',
+  chain: 'Chain',
+  seal: 'Oval seal',
+  corners: 'Tied corners',
+  lace: 'Lace',
 };
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards

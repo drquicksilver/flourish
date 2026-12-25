@@ -128,3 +128,54 @@ export function nautilus({ pen, dot, go, vary }) {
   }
   dot('gold', cx, cy, 2.6, 9);
 }
+
+export function windrose({ pen, dot, go }) {
+  // the last letter runs round in a ring, and the points of the compass are drawn across it
+  const [cx, cy, R] = [752, 208, 74],
+    ring = Array.from({ length: 200 }, (_, i) => {
+      const a = Math.PI / 2 - (i / 199) * 2.06 * Math.PI;
+      return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+    });
+  pen('first', always(5), [...go([cx - 120, cy + R], [cx, cy + R]), ...ring]);
+  // each point has a light side and a dark one, as on an old chart
+  const point = (i, long, wide, ink, stage) => {
+    const a = (i * Math.PI) / 8 - Math.PI / 2,
+      P = (u, v) => [cx + u * Math.cos(a) - v * Math.sin(a), cy + u * Math.sin(a) + v * Math.cos(a)];
+    pen(
+      ink,
+      swell(1),
+      curve(
+        P(18, 0),
+        P(24, -wide),
+        P(34, -wide),
+        P(44, -wide * 0.8),
+        P(60, -wide * 0.5),
+        P(long * 0.8, -2),
+        P(long, 0),
+      ),
+      'turned',
+      stage,
+    );
+    pen(
+      ink,
+      swell(wide * 0.95, 0.3),
+      curve(P(20, wide * 0.42), P(30, wide * 0.5), P(long * 0.55, wide * 0.42), P(long, 0)),
+      'turned',
+      stage,
+    );
+  };
+  for (let i = 0; i < 16; i += 4) point(i, 142, 13, 'first', 2);
+  for (let i = 2; i < 16; i += 4) point(i, 112, 11, 'second', 4);
+  for (let i = 1; i < 16; i += 2) {
+    const a = (i * Math.PI) / 8 - Math.PI / 2,
+      P = (r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    pen('gold', swell(7, 0.35), curve(P(30), P(44), P(66), P(88)), 'turned', 9);
+    dot('gold', ...P(98), 3, 9);
+  }
+  for (let i = 0; i < 16; i += 2) {
+    const a = (i * Math.PI) / 8 - Math.PI / 2,
+      r = i % 4 ? 122 : 154;
+    dot('gold', cx + r * Math.cos(a), cy + r * Math.sin(a), i % 4 ? 2.6 : 3.6, 9);
+  }
+  dot('gold', cx, cy, 6, 9);
+}

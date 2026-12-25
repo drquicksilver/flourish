@@ -1,7 +1,7 @@
 // Offhand creatures, for offhand.js.
 // Each drawing is laid out around a box for the words, on a page measured in pixels with y downwards.
 // `pen` draws a stroke, and `go` carries on from where the last letter leaves off
-import { along, always, curve, leaf, mix, swell } from './strokes.js';
+import { along, always, curve, fan, mix, swell } from './strokes.js';
 
 export function swan({ pen, dot, go, vary }) {
   // the last letter's exit falls into the hollow of her back, climbs the neck and goes over the head
@@ -322,7 +322,8 @@ export function butterfly({ pen, dot, go, vary }) {
   }
 }
 
-export function koi({ pen, dot, go, vary }) {
+export function koi(tools) {
+  const { pen, dot, go } = tools;
   // the last letter swings out behind her, in through the fork of her tail, over her back and round under her chin
   const K = (x, y) => [930 - x, y + 168];
   pen('first', always(6), [
@@ -355,29 +356,9 @@ export function koi({ pen, dot, go, vary }) {
   pen('first', swell(2), curve(K(655, 178), K(676, 196), K(690, 190), K(700, 176)), 'turned');
   pen('first', swell(2), curve(K(651, 192), K(664, 214), K(680, 214), K(694, 204)), 'turned');
   // the tail and the fins are pulled out from the body
-  const fan = (roots, tips, n, bend, wide) => {
-    const [a, b] = [along(roots), along(tips)];
-    for (let j = 0; j < n; j++) {
-      const t = j / (n - 1),
-        [x, y] = a(t),
-        [u, v] = b(t),
-        [p, q] = [u - x, v - y],
-        c = bend * (1 + 0.1 * vary(j));
-      pen(
-        'second',
-        swell(wide, 0.6),
-        curve(
-          [x, y],
-          [x + 0.35 * p - c * q, y + 0.35 * q + c * p],
-          [x + 0.72 * p - c * q, y + 0.72 * q + c * p],
-          [u, v],
-        ),
-        'turned',
-        4,
-      );
-    }
-  };
   fan(
+    tools,
+    'second',
     curve(K(262, 212), K(256, 215), K(250, 217), K(244, 219)),
     curve(K(62, 58), K(44, 100), K(60, 146), K(112, 190)),
     7,
@@ -385,6 +366,8 @@ export function koi({ pen, dot, go, vary }) {
     6,
   );
   fan(
+    tools,
+    'second',
     curve(K(262, 236), K(256, 235), K(250, 233), K(244, 231)),
     curve(K(76, 392), K(52, 346), K(64, 296), K(112, 254)),
     7,
@@ -392,6 +375,8 @@ export function koi({ pen, dot, go, vary }) {
     6,
   );
   fan(
+    tools,
+    'second',
     curve(K(536, 246), K(526, 252), K(516, 256), K(504, 258)),
     curve(K(478, 372), K(446, 372), K(420, 362), K(404, 344)),
     6,
@@ -399,6 +384,8 @@ export function koi({ pen, dot, go, vary }) {
     5,
   );
   fan(
+    tools,
+    'second',
     curve(K(500, 100), K(460, 102), K(424, 118), K(392, 144)),
     curve(K(470, 50), K(420, 42), K(372, 54), K(326, 98)),
     8,
@@ -436,4 +423,68 @@ export function koi({ pen, dot, go, vary }) {
         7,
       );
     }
+}
+
+export function hummingbird(tools) {
+  const { pen, dot, go } = tools,
+    U = (x, y) => [536 + 0.64 * x, 14 + 0.64 * y],
+    C = (...q) => curve(...q.map((v) => U(...v)));
+  // the last letter loops up into her belly, and runs on under her throat
+  pen('first', always(6), [
+    ...go(U(230, 372), U(330, 274)),
+    ...C(
+      [330, 274],
+      [392, 214],
+      [470, 108],
+      [540, 140],
+      [562, 150],
+      [566, 164],
+      [556, 170],
+      [520, 208],
+      [506, 236],
+      [474, 264],
+      [430, 300],
+      [376, 312],
+      [318, 300],
+    ),
+  ]);
+  pen('first', swell(9, 0.35), C([556, 160], [598, 156], [628, 152], [690, 138]), 'turned');
+  pen('first', swell(3), C([560, 170], [600, 164], [632, 158], [688, 141]), 'turned');
+  dot('first', ...U(528, 157), 4.2);
+  // both wings: a front edge from the shoulder, and feathers pulled back off it
+  pen('first', swell(8, 0.6), C([352, 250], [262, 170], [236, 60], [100, 14]), 'turned', 2);
+  fan(
+    tools,
+    'second',
+    C([330, 226], [282, 176], [246, 108], [180, 62]),
+    C([300, 262], [214, 226], [176, 170], [118, 52]),
+    10,
+    0.1,
+    5,
+  );
+  pen('first', swell(7, 0.6), C([424, 190], [452, 110], [520, 60], [572, -24]), 'turned', 2);
+  fan(
+    tools,
+    'second',
+    C([416, 178], [436, 116], [484, 62], [528, 16]),
+    C([376, 200], [372, 130], [420, 50], [516, -14]),
+    8,
+    0.1,
+    4.2,
+  );
+  // the tail
+  fan(
+    tools,
+    'second',
+    C([300, 280], [302, 286], [304, 290], [308, 296]),
+    C([88, 262], [84, 300], [96, 344], [128, 384]),
+    6,
+    0.05,
+    5,
+  );
+  // a gold throat
+  for (let j = 0; j < 5; j++) {
+    const [x, y] = [522 - 13 * j, 186 + 15 * j];
+    pen('gold', swell(4), C([x, y], [x - 8, y + 7], [x - 20, y + 8], [x - 30 - 2 * j, y + 3]), 'turned', 9);
+  }
 }

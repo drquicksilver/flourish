@@ -107,11 +107,25 @@ export const SECOND = {
   roses: 'claret',
   grapes: 'claret',
   heart: 'claret',
+  seal: 'claret',
+  lace: 'claret',
   ...Object.fromEntries(
-    ['swan', 'swift', 'peacock', 'fern', 'blossom', 'butterfly', 'barley', 'olive', 'koi', 'nautilus'].map((kind) => [
-      kind,
-      'teal',
-    ]),
+    [
+      'swan',
+      'swift',
+      'peacock',
+      'fern',
+      'blossom',
+      'butterfly',
+      'barley',
+      'olive',
+      'koi',
+      'nautilus',
+      'windrose',
+      'hummingbird',
+      'chain',
+      'corners',
+    ].map((kind) => [kind, 'teal']),
   ),
 };
 

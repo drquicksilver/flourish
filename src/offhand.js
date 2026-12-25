@@ -1,8 +1,9 @@
 // Offhand flourishing: birds and ferns drawn with a pointed pen, growing out of the last letter written.
 // A pointed nib only opens when it is pulled, so every swell here is a pull: towards the writer, or along the
 // stroke itself where the writer would have turned the page to make it.
-import { butterfly, koi, peacock, swan, swift } from './creatures.js';
-import { heart, nautilus } from './curios.js';
+import { chain, corners, lace, seal } from './borders.js';
+import { butterfly, hummingbird, koi, peacock, swan, swift } from './creatures.js';
+import { heart, nautilus, windrose } from './curios.js';
 import { wander } from './geometry.js';
 import { barley, blossom, fern, grapes, olive, roses } from './plants.js';
 import { curve } from './strokes.js';
@@ -48,11 +49,15 @@ const DRAWINGS = {
   roses: { draw: roses, box: [112, 61, 688, 213], below: true },
   grapes: { draw: grapes, box: [60, 180, 560, 330], below: true },
   heart: { draw: heart, box: [112, 50, 688, 204], below: true },
+  windrose: { draw: windrose, box: [60, 180, 540, 330], below: true },
+  hummingbird: { draw: hummingbird, box: [60, 190, 530, 340], below: true },
   nautilus: { draw: nautilus, box: [60, 180, 540, 330], below: true },
   olive: { draw: olive, box: [250, 130, 650, 262], centred: true }, // round the words, not out of them
 };
-export const joins = (kind) => growsFrom(kind) && !DRAWINGS[kind].centred;
-export const growsFrom = (kind) => Object.hasOwn(DRAWINGS, kind);
+// borders go round the words or beside them, and take their measure from them
+const BORDERS = { chain, seal, corners, lace };
+export const joins = (kind) => growsFrom(kind) && !BORDERS[kind] && !DRAWINGS[kind].centred;
+export const growsFrom = (kind) => Object.hasOwn(DRAWINGS, kind) || Object.hasOwn(BORDERS, kind);
 
 // Where the pen leaves the last letter and which way it is going: the end of its exit stroke if it has one,
 // or else the point furthest to the right
@@ -73,14 +78,17 @@ export function exit(strokes) {
 
 // The drawing for a sheet of lettering, in the order it would be drawn
 export function offhand(p, letters) {
-  const { draw, box, below, centred } = DRAWINGS[p.ornament],
+  const border = BORDERS[p.ornament],
+    { draw, box, below, centred } = border ? { draw: border, box: [0, 0, 0, 0], centred: true } : DRAWINGS[p.ornament],
     all = letters.flatMap((s) => s.pts),
     xs = all.map((q) => q[0]),
     ys = all.map((q) => q[1]),
     [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
     // big enough for the words. A second line needn't double the drawing, unless it goes all the way round them
     rows = 1 + Math.max(...letters.map((q) => q.row || 0)),
-    k = Math.max((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (centred ? 1 : rows ** 0.7) / (box[3] - box[1])),
+    k = border
+      ? p.xh / 70
+      : Math.max((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (centred ? 1 : rows ** 0.7) / (box[3] - box[1])),
     // where the words' box and the words themselves are held together
     [bx, by, wx, wy] = centred
       ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (x0 + x1) / 2, (y0 + y1) / 2]
@@ -125,7 +133,7 @@ export function offhand(p, letters) {
     const reach = 0.3 * Math.hypot(to[0] - from[0], to[1] - from[1]);
     return curve(from, [from[0] + off.dx * reach, from[1] - off.dy * reach], handle, to);
   };
-  draw({ pen, dot, go, vary: (i) => wander(i, p.arrange + 90) });
+  draw({ pen, dot, go, w: (x1 - x0) / k, h: (y1 - y0) / k, vary: (i) => wander(i, p.arrange + 90) });
   strokes.sort((a, b) => a.stage - b.stage);
   return { strokes, placed: [{ name: p.ornament, x: strokes[0].pts[0][0], y: strokes[0].pts[0][1] }] };
 }
