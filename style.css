@@ -190,8 +190,9 @@ p {
   margin: 0 0 14px;
 }
 .grp > span {
-  width: 64px;
   font-weight: 700;
+  flex: 0 0 auto;
+  min-width: 84px;
 }
 #own {
   flex: 0 1 340px;

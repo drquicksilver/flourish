@@ -78,6 +78,9 @@ export const INKS = {
   green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.12 },
   teal: { label: 'Teal', absorb: [4.6, 1.6, 1.75], pale: 0.1 },
   navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.1 },
+  olive: { label: 'Olive', absorb: [3.55, 3.1, 4.5], pale: 0.1 },
+  ochre: { label: 'Ochre', absorb: [0.72, 1.6, 3.6], pale: 0.1 },
+  russet: { label: 'Russet', absorb: [1.35, 3.5, 4.6], pale: 0.1 },
   rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.1 },
   slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
   storm: { label: 'Storm', absorb: [3.5, 3.3, 2.75], pale: 0.12 },
@@ -104,25 +107,46 @@ export const BLENDS = {
 // the second ink some ornaments bring with them when the words have only one
 export const SECOND = {
   filigree: 'claret',
+  archive: 'russet',
   roses: 'claret',
   grapes: 'claret',
   heart: 'claret',
+  seal: 'claret',
+  lace: 'claret',
   ...Object.fromEntries(
-    ['swan', 'swift', 'peacock', 'fern', 'blossom', 'butterfly', 'barley', 'olive', 'koi', 'nautilus'].map((kind) => [
-      kind,
-      'teal',
-    ]),
+    [
+      'swan',
+      'swift',
+      'peacock',
+      'fern',
+      'blossom',
+      'butterfly',
+      'barley',
+      'olive',
+      'koi',
+      'nautilus',
+      'windrose',
+      'hummingbird',
+      'chain',
+      'corners',
+    ].map((kind) => [kind, 'teal']),
   ),
 };
 
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {
   const keys = [p.ink];
-  if (p.ink2 && p.ink2 !== 'none') keys.push(p.ink2);
+  if (p.ink2 && p.ink2 !== 'none') {
+    keys.push(p.ink2);
+    if (p.ink3 && p.ink3 !== 'none') keys.push(p.ink3);
+  }
   const more = [];
   if (p.ornament === 'knots') more.push('bronze');
-  if ((p.ornament && !['none', 'knots'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
+  if ((p.ornament && !['none', 'knots', 'candle', 'archive'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0))
+    more.push('gold');
   if (p.ornament === 'roses' || p.ornament === 'grapes') more.push('green');
+  if (p.ornament === 'candle') more.push('ochre');
+  if (p.ornament === 'archive') more.push('olive');
   if (p.ornament === 'holly') more.push('green', 'crimson');
   if (SECOND[p.ornament] && keys.length < 2) more.push(SECOND[p.ornament]);
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
@@ -136,6 +160,7 @@ export const defaults = () => ({
   ink: 'black',
   blend: 'apart',
   ink2: 'none', // every other word can have an ink of its own
+  ink3: 'none', // and so can a third
   ornament: 'none',
   knots: 'panels', // the style of Celtic knots
   paper: 'smooth',

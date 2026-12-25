@@ -57,9 +57,9 @@ test('the page writes, skips to the end and remembers what was typed', { timeout
 
 test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, async () => {
   const { page, errors } = await open({ text: 'To' });
-  for (const row of ['shows', 'inks', 'inks2', 'blends', 'ornaments', 'knots', 'papers', 'views']) {
+  for (const row of ['shows', 'creatures', 'inks', 'inks2', 'inks3', 'blends', 'knots', 'papers', 'views']) {
     // the styles of knot are only offered once knots are chosen
-    if (row === 'knots') await page.locator('#ornaments button', { hasText: 'Celtic knots' }).click();
+    if (row === 'knots') await page.selectOption('#ornaments select', 'knots');
     const ids = await page.$$eval(`#${row} button`, (all) => all.map((b) => b.id));
     assert.ok(ids.length >= 3, row);
     for (const id of ids) {
@@ -91,8 +91,8 @@ test('changing the first ink leaves the ornaments in their own colours', { timeo
   for (const ink of ['Gold', 'Black']) {
     await choose('inks', ink);
     const changed = await look();
-    await choose('ornaments', 'None');
-    await choose('ornaments', 'Filigree');
+    await page.selectOption('#ornaments select', 'none');
+    await page.selectOption('#ornaments select', 'filigree');
     assert.ok((await look()) === changed, `${ink}: not the same as starting afresh`);
   }
   assert.deepEqual(errors, []);
@@ -132,6 +132,8 @@ test('one tap on a card sets up the whole piece', { timeout: 120_000 }, async ()
     ['Winter’s Tale', 'uncial', 'slate'],
     ['Edgar Allan Poe', 'black', 'sepia'],
     ['Merry Christmas', 'script', 'green'],
+    ['By Candlelight', 'book', 'slate'],
+    ['Whispers in the Archive', 'chancery', 'slate'],
   ]) {
     const card = page.locator('#cards button', { hasText: name });
     await card.click();
