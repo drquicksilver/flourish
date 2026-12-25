@@ -4,6 +4,21 @@ import { setLines } from './layout.js';
 
 export const VERTS = 12; // vertices per ink step, four floats each: x, y, speed, film
 
+const REFILL = 46; // how far a pen loaded with two colours writes before it is loaded again
+
+// How much of the second ink is under one part of the nib, `side` from -1 to 1, after writing `since` nib widths
+function tint(blend, side, since) {
+  const ease = (a, b, x) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  // a colour on each corner: they meet and mingle in the middle, and the line between them wanders a little
+  if (blend === 'split') return ease(-0.45, 0.75, side + 0.22 * wander(Math.floor(since / 6), 80));
+  // the second ink was put on last, so it leaves first
+  if (blend === 'loaded') return 0.95 * (1 - ease(5, REFILL * 0.75, since + 3 * side));
+  return 0;
+}
+
 // The outline a pointed pen leaves between samples i - 1 and i: as wide as it is pressed, square to its path.
 // It reaches back a little under the previous step, so no gap shows on the outside of a bend
 // level cuts it straight across the page instead, for slanting strokes that stand on the line
@@ -49,14 +64,14 @@ export function perform(p, text, aspect, flat = false) {
   let len = 0,
     time = 0;
   for (const s of strokes) {
-    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0, c0 = 0, m0 = 0] = s.pts[0];
-    const q = [[x0, y0, t0, f0, w0, c0, m0]];
+    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0, c0 = 0] = s.pts[0];
+    const q = [[x0, y0, t0, f0, w0, c0]];
     let acc = 0;
     for (let i = 1; i < s.pts.length; i++) {
       // points may carry a nib turn of their own, how freely the pen moves there (0 to 1),
       // for a pointed pen, how wide the line is, and how much extra ink is left there (1 for twice as much)
       let [ax, ay, at = s.turn || 0, af = 0, aw = 0] = s.pts[i - 1];
-      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0, bc = 0, bm = 0] = s.pts[i];
+      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0, bc = 0] = s.pts[i];
       let d = Math.hypot(bx - ax, by - ay);
       while (acc + d >= STEP) {
         const f = (STEP - acc) / d;
@@ -65,7 +80,7 @@ export function perform(p, text, aspect, flat = false) {
         at += (bt - at) * f;
         af += (bf - af) * f;
         aw += (bw - aw) * f;
-        q.push([ax, ay, at, af, aw, bc, bm]);
+        q.push([ax, ay, at, af, aw, bc]);
         d = Math.hypot(bx - ax, by - ay);
         acc = 0;
       }
@@ -108,17 +123,21 @@ export function perform(p, text, aspect, flat = false) {
     last = null,
     load = 1,
     was = 0,
+    used = 0,
     held = strokes[0]?.slot || 0; // the ink in the pen
   for (const s of strokes) {
     const from = path.length;
     const [sx, sy] = s.q[0],
       need = s.pointed ? s.q.reduce((sum, a) => sum + draws(a), 0) / p.dip : (s.q.length * STEP) / p.dip;
     let dipped = false;
-    const other = (s.slot || 0) !== held;
-    if (last && (other || load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
+    // a second pen, in the other hand, drops ink in: there's no trip to the inkwell for that
+    const other = !s.dab && (s.slot || 0) !== held,
+      reload = s.merged && p.blend === 'loaded' && used > REFILL;
+    if (last && !s.dab && (other || reload || load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
       dipped = true;
       held = s.slot || 0;
       load = 1;
+      used = 0;
     }
     if (dipped) {
       const [ax, ay] = last,
@@ -161,19 +180,21 @@ export function perform(p, text, aspect, flat = false) {
       if (i) t += (2 * STEP) / (s.v[i] + s.v[i - 1]);
       path.push([a[0], a[1], 0, t, s.v[i], a[2]]);
       if (i) {
-        load = Math.max(0, load - (s.pointed ? draws(a) : STEP) / p.dip);
+        if (!s.dab) used += STEP;
+        if (!s.dab) load = Math.max(0, load - (s.pointed ? draws(a) : STEP) / p.dip);
         ink.push([
           s.q[i - 1],
           a,
           t,
           s.v[i] / V,
           (1.3 - 0.5 * Math.min(1, s.v[i] / V)) *
-            (0.4 + 0.6 * Math.min(1, load * 2.2) ** 0.7) *
+            (0.4 + 0.6 * Math.min(1, (s.dab ? 1 : load) * 2.2) ** 0.7) *
             (s.pointed ? 0.86 + 0.28 * a[4] : 1) * // open tines let out more ink
             (1 + (a[5] || 0)),
           a[2],
           s.pointed ? ribbon(s.q, i, s.level) : null,
-          s.mingled && a[6] ? 1 : s.slot || 0, // the second ink can be dropped in part of the way along
+          s.slot || 0,
+          s.merged ? used : -1, // how far it has written since the pen was last filled
         ]);
       }
     });
@@ -188,20 +209,28 @@ export function perform(p, text, aspect, flat = false) {
     nibFor = (turn) => (nibs[Math.round(turn * 4)] ||= nibCorners(nibAngle(p, turn))),
     verts = new Float32Array(ink.length * 48),
     times = new Float32Array(ink.length),
-    slots = new Uint8Array(ink.length);
-  ink.forEach(([a, b, tt, sp, film, tw, outline, slot], i) => {
+    slots = new Uint8Array(ink.length),
+    tints = new Float32Array(ink.length * VERTS);
+  ink.forEach(([a, b, tt, sp, film, tw, outline, slot, since], i) => {
     slots[i] = slot;
     const nib = nibFor(tw);
     const h = convexHull(
       outline || [...nib.map((n) => [a[0] + n[0], a[1] + n[1]]), ...nib.map((n) => [b[0] + n[0], b[1] + n[1]])],
     );
-    let o = i * 48;
+    // which part of the nib each corner of the outline lies under, from -1 to 1
+    const along = outline ? [a[1] - b[1], b[0] - a[0]] : [nib[1][0] - nib[0][0], nib[1][1] - nib[0][1]],
+      l = Math.hypot(...along) || 1,
+      half = outline ? Math.max(0.05, b[4] / 2) : 0.5;
+    const across = (v) => ((v[0] - b[0]) * along[0] + (v[1] - b[1]) * along[1]) / l / half;
+    let o = i * 48,
+      c = i * VERTS;
     for (let j = 1; j <= 4; j++)
       for (const v of [h[0], h[Math.min(j, h.length - 1)], h[Math.min(j + 1, h.length - 1)]]) {
         verts[o++] = v[0];
         verts[o++] = v[1];
         verts[o++] = sp;
         verts[o++] = film;
+        tints[c++] = since < 0 ? 0 : tint(p.blend, across(v), since);
       }
     times[i] = tt;
   });
@@ -218,6 +247,7 @@ export function perform(p, text, aspect, flat = false) {
     verts,
     times,
     slots,
+    tints,
     lay,
     dur: t + 0.3,
     x0: x0 - 0.8,

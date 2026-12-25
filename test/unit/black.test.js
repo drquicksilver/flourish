@@ -43,15 +43,6 @@ test('its stems are evenly spaced: the picket fence of textura', () => {
   assert.ok(Math.max(...gaps) / Math.min(...gaps) < 1.3, gaps.map((g) => g.toFixed(2)).join(' '));
 });
 
-test('a second ink is dropped into the first, without another trip to the inkwell', () => {
-  const plain = perform(black(), 'minim', 2),
-    two = perform(black({ ink2: 'claret' }), 'minim', 2);
-  assert.deepEqual([...new Set(plain.slots)], [0]);
-  const share = two.slots.reduce((a, b) => a + b, 0) / two.slots.length;
-  assert.ok(share > 0.03 && share < 0.4, `${(share * 100).toFixed(0)}% is in the second ink`);
-  assert.ok(Math.abs(two.dur - plain.dur) < 0.01);
-});
-
 test('filigree keeps clear of the words and is on both sides of them', () => {
   for (const [text, hand] of [
     [CARDS.poe.text, 'black'],

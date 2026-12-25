@@ -1,7 +1,7 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { SCRIPT_LETTERS } from './script.js';
-import { INKS, PAPERS, SLIDERS, defaults } from './settings.js';
+import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 
 export const FOX = 'The quick brown fox jumps over the lazy dog';
 // the pairs that moved most, or needed a letter to change shape
@@ -63,6 +63,7 @@ export const CARDS = {
       hand: 'black',
       ink: 'sepia',
       ink2: 'claret',
+      blend: 'split',
       ornament: 'filigree',
       lines: 0,
       xh: 4.6,
@@ -118,6 +119,7 @@ const mergeSettings = (into, from) => {
   if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
   if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
   if (Object.hasOwn(KNOTS, from.knots)) into.knots = from.knots;
+  if (Object.hasOwn(BLENDS, from.blend)) into.blend = from.blend;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
 };
 

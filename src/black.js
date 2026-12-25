@@ -288,7 +288,7 @@ const CAPITALS = (() => {
 })();
 export const BLACK_LETTERS = 'abcdefghijklmnopqrstuvwxyz' + Object.keys(CAPITALS).join('');
 
-// the strokes of one letter: points with a nib turn, how much extra ink is left there, and whether it is the second ink
+// the strokes of one letter: points with a nib turn, and how much extra ink is left there
 function letter(p, ch, seed) {
   const X = p.xh,
     k = p.width / 0.54,
@@ -306,20 +306,11 @@ function letter(p, ch, seed) {
   return form.map((s, n) => {
     const pts = s.round ? [s[0], ...smooth(s)] : s.flatMap((q, i) => (i ? between(s[i - 1], q) : [q])),
       turn = TURN + (s.turn || 0);
-    // the ink is thinner and browner at the top of a stem, gathers part of the way down, and is black at the foot.
-    // Just above where it gathers, a touch of the second ink is dropped in while it's wet, and feathers out
-    const chance = (i) => wander(seed * 11 + n * 3 + i, 30) * 0.5 + 0.5,
-      line = X * (0.32 + 0.3 * chance(0)),
-      drop = chance(1) > 0.42 ? X * (0.1 + 0.2 * chance(2)) : 0,
-      crown = large && chance(4) > 0.5 ? high * 0.8 : 1e9,
-      soft = 0.09 * X;
-    const inside = (y, from, to) =>
-      Math.min(1, Math.max(0, (y - from) / soft + 0.5), Math.max(0, (to - y) / soft + 0.5));
-    return pts.map(([x, y], i) => {
-      const low = Math.min(1, Math.max(0, (line - y) / 0.4 + 0.5)),
-        wine = Math.max(drop && inside(y, line, line + drop), inside(y, crown, 1e9)),
-        dropped = wine > 0.05 && wander(i * 7 + seed * 13 + n, 33) * 0.5 + 0.5 < 0.1 + 0.62 * wine;
-      return [x, y, turn, 0, 0, p.wash * (-0.78 + 1.05 * low + 0.45 * wine), dropped ? 1 : 0];
+    // the ink is thinner at the top of a stem, gathers part of the way down, and is deepest at the foot
+    const line = X * (0.38 + 0.24 * wander(seed * 11 + n * 3, 30));
+    return pts.map(([x, y]) => {
+      const low = Math.min(1, Math.max(0, (line - y) / (0.5 * X) + 0.5));
+      return [x, y, turn, 0, 0, p.wash * (-0.6 + 0.95 * low)];
     });
   });
 }

@@ -2,7 +2,7 @@
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
-import { DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, UNCIAL, defaults } from './settings.js';
+import { BLENDS, DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, UNCIAL, defaults } from './settings.js';
 import { Sheet } from './sheet.js';
 import {
   CAMS,
@@ -201,6 +201,8 @@ function sync() {
   show.views(st.view);
   show.inks(p.ink);
   show.inks2(p.ink2);
+  show.blends(p.blend);
+  $('blends').hidden = p.ink2 === 'none';
   show.ornaments(p.ornament);
   show.knots(p.knots);
   $('knots').hidden = p.ornament !== 'knots';
@@ -321,6 +323,11 @@ function wire() {
   });
   show.inks2 = choices('inks2', { none: 'Same', ...labels(INKS) }, (key) => {
     set('ink2', key);
+    rebuildInPlace();
+    sync();
+  });
+  show.blends = choices('blends', BLENDS, (key) => {
+    set('blend', key);
     rebuildInPlace();
     sync();
   });

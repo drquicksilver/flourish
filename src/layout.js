@@ -114,9 +114,6 @@ HANDS.black = {
   pitch: (p) => p.xh * (1.1 + 0.8 * p.asc),
   centred: true,
   nest: (p) => ({ least: 1.62 * p.xh, clear: 0.3 * p.xh, slide: 0.5 * p.xh }),
-  // the second ink is dropped into the first as it goes along
-  slot: () => 0,
-  mingled: true,
 };
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 
@@ -154,6 +151,67 @@ export function nest(rows, { least, clear, slide }) {
   return { pitch, slides: slides.map((x) => x - middle) };
 }
 
+// Touches of the second ink, dropped into a stroke the moment it is written, while it is still wet.
+// They go into the broadest downstrokes, where there is most ink for them to bloom in
+function dropIn(p, strokes, n) {
+  const X = p.xh,
+    out = [];
+  // the stretches of each stroke where the pen comes down broadly
+  const falls = strokes.map((s) =>
+    s.pts
+      .slice(1)
+      .map((q, i) => [q, s.pts[i]])
+      .filter(
+        ([a, b]) =>
+          b[1] - a[1] > 0.8 * Math.hypot(a[0] - b[0], a[1] - b[1]) && (s.pointed ? a[4] > 0.4 : (a[4] || 1) > 0.6),
+      )
+      .map(([a]) => a),
+  );
+  const drop = falls.map((f) => (f.length ? f[0][1] - f.at(-1)[1] : 0));
+  strokes.forEach((s, i) => {
+    out.push(s);
+    if (s.L >= n || drop[i] < 0.35 * X) return;
+    const chance = (c) => wander(i * 5, 70 + c) * 0.5 + 0.5;
+    if (chance(3) < 0.3) return; // not into every one
+    const f = falls[i],
+      from = Math.floor((0.2 + 0.4 * chance(0)) * f.length),
+      top = f[from],
+      // how broad the stroke is here: a nib turned to run along its own edge leaves only a hairline
+      broad = s.pointed
+        ? top[4]
+        : (top[4] || 1) * Math.abs(Math.cos(((p.angle + (top[2] ?? s.turn ?? 0)) * Math.PI) / 180));
+    if (broad < 0.5) return;
+    const long = Math.min(0.5 * drop[i], X * (0.2 + 0.35 * chance(1)), top[1] - f.at(-1)[1]),
+      wide = broad * (0.42 + 0.2 * chance(2));
+    // the drop runs down the middle of the stroke it fell on, wherever that goes
+    const across = (y) => {
+      const k = Math.max(
+          1,
+          f.findIndex((q) => q[1] <= y),
+        ),
+        [a, b] = [f[k - 1], f[k]];
+      return b ? a[0] + (b[0] - a[0]) * Math.max(0, Math.min(1, (a[1] - y) / (a[1] - b[1] || 1))) : a[0];
+    };
+    out.push({
+      ...s,
+      sites: [],
+      pointed: true,
+      level: false,
+      flick: false,
+      merged: false,
+      dab: true,
+      slot: 1,
+      // a round bead that trails off downwards
+      pts: Array.from({ length: 13 }, (_, j) => {
+        const t = j / 12,
+          bead = Math.sqrt(1 - (1 - Math.min(1, 0.08 + t * 3)) ** 2);
+        return [across(top[1] - long * t), top[1] - long * t, 0, 0, wide * bead * (1 - 0.75 * t), 0.75 * (1 - 0.9 * t)];
+      }),
+    });
+  });
+  return out;
+}
+
 // aspect is the sheet's width over its height
 export function setLines(p, text, aspect) {
   const hand = handOf(p);
@@ -173,7 +231,8 @@ export function setLines(p, text, aspect) {
     )
     .filter((line) => line.length);
   const words = asked.flat(),
-    two = p.ink2 && p.ink2 !== 'none';
+    two = p.ink2 && p.ink2 !== 'none',
+    merged = two && p.blend !== 'apart';
   words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
   let pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
@@ -224,8 +283,8 @@ export function setLines(p, text, aspect) {
           pts: s.pts.map(put),
           put,
           row: r,
-          mingled: two && hand.mingled,
-          slot: two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
+          merged, // both inks go into it
+          slot: merged ? 0 : two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
           opens: s.L === first,
           closes: s.L === last,
           lineEnd: last, // index of the line's last letter, for strokes that run through several
@@ -280,6 +339,7 @@ export function setLines(p, text, aspect) {
     .map((s, i) => [s, i])
     .sort(([a, i], [b, j]) => turnOf(a) - turnOf(b) || i - j)
     .forEach(([s], i) => out.push({ ...s, L: n + i }));
+  if (merged && p.blend === 'drop') out.splice(0, n && out.length, ...dropIn(p, out, n));
   let bottom = 1e9,
     top = -1e9;
   for (const s of out)

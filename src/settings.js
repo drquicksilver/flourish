@@ -92,6 +92,14 @@ export const PAPERS = {
   thirsty: { label: 'Blotting', colour: [0.93, 0.925, 0.9], feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 } },
 };
 
+// Ways of using two inks. All but the first put both of them into the same strokes
+export const BLENDS = {
+  apart: 'Kept apart',
+  split: 'Both on the nib', // a colour brushed onto each corner of the nib
+  loaded: 'Loaded in turn', // the second brushed on behind the first, so one runs into the other
+  drop: 'Dropped in', // touched into the letters while they are still wet
+};
+
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {
   const keys = [p.ink];
@@ -110,6 +118,7 @@ export const defaults = () => ({
   join: false,
   hand: 'italic',
   ink: 'black',
+  blend: 'apart',
   ink2: 'none', // every other word can have an ink of its own
   ornament: 'none',
   knots: 'panels', // the style of Celtic knots
