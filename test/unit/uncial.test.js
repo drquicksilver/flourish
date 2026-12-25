@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLines } from '../../src/layout.js';
-import { canWrite, clean } from '../../src/state.js';
+import { clean } from '../../src/state.js';
 import { UNCIAL_LETTERS, setWord } from '../../src/uncial.js';
 import { steady } from './helpers.js';
 
@@ -46,7 +46,6 @@ test('the second ink is for capitals', () => {
 test('every hand can write an apostrophe, straight or curly', () => {
   assert.equal(clean('Winter’s'), "Winter's");
   for (const hand of ['italic', 'script', 'deco', 'uncial', 'black']) {
-    assert.ok(canWrite("Mary's", hand));
     const p = steady({ hand }),
       { strokes } = setLines(p, "Mary's cat's".replace('cat', hand === 'script' ? 'emma' : 'cat'), 3);
     const mark = strokes.filter((s) => s.L === 4).flatMap((s) => s.pts.map((q) => q[1]));

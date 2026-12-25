@@ -2,9 +2,9 @@
 // So letters are only skeletons here; `press` works out how wide each point is from the way the pen is moving.
 // Letters join: a word is drawn as few strokes, each running through several letters.
 // Coordinates are upright, in shades (the width of a full downstroke), with the baseline at 0.
+import { CAPITALS, reachesLeft } from './capitals.js';
 
-// the letters drawn so far
-export const SCRIPT_LETTERS = "MCaehimrsty'";
+export const SCRIPT_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'";
 export const HAIRLINE = 0.12;
 const OPENING = 0.9; // how far the pen travels while its tines open or close
 
@@ -194,6 +194,84 @@ export function setWord(p, text, first = 0) {
     );
   };
 
+  // the hairline that meets the side of a round letter. The pen lifts there and starts the letter at its top
+  const meet = (b) => {
+    if (!cur) return;
+    const high = midway();
+    // from the brim of an o, it runs straight across to the shoulder
+    if (at()[1] > 0.7 * X) cub(...ahead(0.3 * (b - at()[0])), b - 0.1 * W, 0.86 * X, b + 0.14 * W, 0.84 * X);
+    else
+      cub(
+        ...ahead(0.45 * (b - at()[0])),
+        b - 0.12 * W,
+        (high ? 0.55 : 0.2) * X,
+        b + 0.03 * W,
+        (high ? 0.62 : 0.46) * X,
+      );
+    // nothing hangs on the last leg of an m here, so it is free to run on below the line
+    if (cur.leg?.letter === L - 1) cur.sites.push(cur.leg);
+    lift();
+  };
+  const besideRound = () => a + (midway() ? 0.82 : 0.7) * W * gap;
+  // the bowl of a, d, g and q, up to the stem on its right
+  const bowl = () => {
+    const b = besideRound(),
+      s = b + 0.88 * W;
+    meet(b);
+    start(b + 0.8 * W, 0.8 * X);
+    cub(b + 0.76 * W, 0.96 * X, b + 0.62 * W, X, b + 0.5 * W, X);
+    cub(b + 0.18 * W, X, b, 0.68 * X, b, 0.4 * X);
+    cub(b, 0.14 * X, b + 0.12 * W, 0, b + 0.3 * W, 0);
+    cub(b + 0.58 * W, 0, b + 0.8 * W, 0.5 * X, s, X);
+    return s;
+  };
+  // the looped top of b, f, h, k and l, and down into its stem
+  const ascend = (b) => {
+    if (!cur) start(b - 0.75 * W, 0.12 * X);
+    cub(...ahead(0.45 * W), b + 0.36 * W, 0.8 * X, b + 0.46 * W, 1.35 * X);
+    cub(b + 0.54 * W, 0.9 * A, b + 0.4 * W, A, b + 0.26 * W, A, 0.4);
+    cub(b + 0.08 * W, A, b, 0.86 * A, b, 0.68 * A);
+  };
+  // the looped tail of g, j and y: down, back to the left, and up across the stem
+  const tail = (s) => {
+    line(s, 0.45 * D);
+    cub(s, 0.82 * D, s - 0.2 * W, D, s - 0.46 * W, D, 0.8);
+    cub(s - 0.78 * W, D, s - 0.78 * W, 0.62 * D, s - 0.5 * W, 0.42 * D);
+    cub(s - 0.2 * W, 0.2 * D, s + 0.15 * W, 0.12 * D, s + 0.36 * W, 0.1 * X);
+    a = s + 0.05 * W;
+  };
+  // the tail of f and q turns the other way, and closes against the stem
+  const tailForward = (s) => {
+    line(s, 0.5 * D);
+    cub(s, 0.86 * D, s + 0.03 * W, D, s + 0.15 * W, D, 0.8);
+    cub(s + 0.42 * W, D, s + 0.44 * W, 0.4 * D, s + 0.03 * W, 0.1 * X);
+    lift();
+    start(s + 0.02 * W, 0.12 * X);
+    cub(s + 0.14 * W, 0.02 * X, s + 0.26 * W, 0.04 * X, s + 0.42 * W, 0.18 * X, 0);
+    a = s + 0.08 * W;
+  };
+  // b, v and w finish at the top right, with a small loop and a hairline that dips on its way out
+  const brim = (x) => {
+    through(
+      [
+        [x - 0.09 * W, 1.0 * X],
+        [x - 0.16 * W, 0.9 * X],
+        [x - 0.02 * W, 0.79 * X],
+        [x + 0.36 * W, 0.88 * X],
+      ],
+      0.3,
+      [1, 0.35],
+    );
+    a = x + 0.04 * W;
+  };
+  // round the foot of a stem and up to the brim
+  const cup = (b) => {
+    line(b, 0.36 * X);
+    cub(b, 0.1 * X, b + 0.1 * W, 0, b + 0.3 * W, 0);
+    cub(b + 0.62 * W, 0, b + 0.76 * W, 0.5 * X, b + 0.68 * W, 0.88 * X);
+    brim(b + 0.68 * W);
+  };
+
   const G = {
     "'"() {
       if (cur) lift();
@@ -248,12 +326,15 @@ export function setWord(p, text, first = 0) {
       a += 1.16 * W;
     },
     e() {
-      const b = a + (midway() ? 0.84 : 0.72) * W * gap,
+      const brimful = !!cur && at()[1] > 0.7 * X, // after an o, b, v or w
+        b = a + (brimful ? 1.08 : midway() ? 0.84 : 0.72) * W * gap,
         w = 0.72 * W;
       if (!cur) start(b - 0.4 * W, 0.12 * X);
       const [u] = at(),
         high = midway();
-      cub(...ahead(0.5 * (b - u)), b + 0.1 * w, (high ? 0.5 : 0.18) * X, b + 0.45 * w, (high ? 0.56 : 0.46) * X);
+      // it only dips from a brim, unpressed, before it swings up into the loop
+      if (brimful) cub(...ahead(0.35 * (b - u)), b - 0.25 * w, 0.42 * X, b + 0.45 * w, 0.56 * X, 0.1);
+      else cub(...ahead(0.5 * (b - u)), b + 0.1 * w, (high ? 0.5 : 0.18) * X, b + 0.45 * w, (high ? 0.56 : 0.46) * X);
       cub(b + 0.75 * w, 0.62 * X, b + w, 0.72 * X, b + 0.98 * w, 0.86 * X);
       cub(b + 0.94 * w, X, b + 0.72 * w, 1.02 * X, b + 0.56 * w, X, 0.6);
       cub(b + 0.2 * w, 0.95 * X, b, 0.66 * X, b, 0.38 * X);
@@ -297,12 +378,140 @@ export function setWord(p, text, first = 0) {
       under(b);
       late.push([L, b, 'bar']);
     },
+    b() {
+      const b = a + 0.92 * W * gap;
+      ascend(b);
+      cup(b);
+    },
+    c() {
+      const b = besideRound();
+      meet(b);
+      start(b + 0.6 * W, 0.78 * X);
+      cub(b + 0.7 * W, 0.9 * X, b + 0.6 * W, X, b + 0.44 * W, X, 0.7);
+      cub(b + 0.16 * W, X, b, 0.68 * X, b, 0.4 * X);
+      cub(b, 0.14 * X, b + 0.16 * W, 0, b + 0.4 * W, 0);
+      a = b + 0.2 * W;
+    },
+    d() {
+      const s = bowl();
+      line(s, 1.72 * X);
+      under(s);
+    },
+    f() {
+      const b = a + 0.92 * W * gap;
+      ascend(b);
+      tailForward(b);
+    },
+    g() {
+      tail(bowl());
+    },
+    j() {
+      const b = a + W * gap;
+      rise(b, X);
+      late.push([L, b, 'dot']);
+      tail(b);
+    },
+    k() {
+      const b = a + 0.92 * W * gap;
+      ascend(b);
+      line(b, 0);
+      cub(b + 0.08 * W, 0.44 * X, b + 0.26 * W, 1.02 * X, b + 0.54 * W, 1.02 * X);
+      cub(b + 0.82 * W, 1.02 * X, b + 0.72 * W, 0.6 * X, b + 0.22 * W, 0.53 * X, 0.6);
+      cub(b + 0.5 * W, 0.58 * X, b + 0.66 * W, 0.46 * X, b + 0.68 * W, 0.26 * X);
+      cub(b + 0.7 * W, 0.06 * X, b + 0.8 * W, 0, b + 0.98 * W, 0);
+      a = b + 0.66 * W;
+    },
+    l() {
+      const b = a + 0.92 * W * gap;
+      ascend(b);
+      under(b);
+    },
+    n() {
+      const b = a + 1.02 * W * gap;
+      if (!cur) start(b - 0.8 * W, 0.12 * X);
+      over(b);
+      over(b + 0.95 * W, false);
+      under(b + 0.95 * W);
+    },
+    o() {
+      const b = besideRound();
+      meet(b);
+      start(b + 0.44 * W, X);
+      cub(b + 0.16 * W, X, b, 0.7 * X, b, 0.42 * X);
+      cub(b, 0.14 * X, b + 0.12 * W, 0, b + 0.32 * W, 0);
+      cub(b + 0.6 * W, 0, b + 0.76 * W, 0.32 * X, b + 0.76 * W, 0.6 * X, 0.5);
+      cub(b + 0.76 * W, 0.86 * X, b + 0.62 * W, X, b + 0.46 * W, X, 0.5);
+      through(
+        [
+          [b + 0.36 * W, 0.9 * X],
+          [b + 0.52 * W, 0.79 * X],
+          [b + 1.06 * W, 0.9 * X],
+        ],
+        0.25,
+        [1, 0.35],
+      );
+      a = b + 0.74 * W;
+    },
+    p() {
+      const b = a + W * gap;
+      rise(b, 1.28 * X, 0.24);
+      line(b, 0.92 * D);
+      lift();
+      start(b, 0.1 * X);
+      over(b + 0.92 * W, false);
+      under(b + 0.92 * W);
+    },
+    q() {
+      tailForward(bowl());
+    },
+    u() {
+      const b = a + W * gap;
+      rise(b, X);
+      under(b);
+      rise(b + 0.96 * W, X);
+      under(b + 0.96 * W);
+    },
+    v() {
+      const b = a + 0.98 * W * gap;
+      if (!cur) start(b - 0.8 * W, 0.12 * X);
+      over(b, false);
+      cup(b);
+    },
+    w() {
+      const b = a + 0.98 * W * gap;
+      if (!cur) start(b - 0.8 * W, 0.12 * X);
+      over(b, false);
+      under(b);
+      rise(b + 0.92 * W, X);
+      cup(b + 0.92 * W);
+    },
+    x() {
+      const b = a + 1.05 * W * gap;
+      if (!cur) start(b - 0.85 * W, 0.12 * X);
+      // the stroke leans back against the slant, so that the hairline can cross it
+      over(b - 0.16 * W, false);
+      cub(b - 0.16 * W, 0.42 * X, b + 0.14 * W, 0.5 * X, b + 0.14 * W, 0.26 * X);
+      cub(b + 0.14 * W, 0.07 * X, b + 0.24 * W, 0, b + 0.42 * W, 0);
+      a = b + 0.1 * W;
+      late.push([L, b, 'cross']);
+    },
+    z() {
+      const b = a + 0.98 * W * gap,
+        to = (x, y) => [b + x * W, y * X];
+      if (!cur) start(b - 0.8 * W, 0.12 * X);
+      const high = midway();
+      cub(...ahead((high ? 0.15 : 0.3) * W), ...to(-0.46, 1), ...to(-0.14, 1));
+      cub(...to(0.2, 1), ...to(0.24, 0.6), ...to(-0.24, 0.06), 0.8);
+      through(
+        [to(0.06, 0.2), to(0.2, -0.1), [b + 0.02 * W, 0.66 * D], [b - 0.36 * W, D], [b - 0.52 * W, 0.7 * D]],
+        0.8,
+      );
+      through([[b - 0.1 * W, 0.24 * D], to(0.42, 0.1)], 0.3, [1, 0.6]);
+      a = b + 0.12 * W;
+    },
     h() {
       const b = a + 0.92 * W * gap;
-      if (!cur) start(b - 0.75 * W, 0.12 * X);
-      cub(...ahead(0.45 * W), b + 0.36 * W, 0.8 * X, b + 0.46 * W, 1.35 * X);
-      cub(b + 0.54 * W, 0.9 * A, b + 0.4 * W, A, b + 0.26 * W, A, 0.4);
-      cub(b + 0.08 * W, A, b, 0.86 * A, b, 0.68 * A);
+      ascend(b);
       line(b, 0);
       over(b + 0.98 * W, false);
       under(b + 0.98 * W);
@@ -318,26 +527,7 @@ export function setWord(p, text, first = 0) {
       cur.leg = { kind: 'leg', keep: foot, letter: L };
     },
     a() {
-      const b = a + (midway() ? 0.82 : 0.7) * W * gap;
-      if (cur) {
-        const high = midway();
-        cub(
-          ...ahead(0.45 * (b - at()[0])),
-          b - 0.12 * W,
-          (high ? 0.55 : 0.2) * X,
-          b + 0.03 * W,
-          (high ? 0.62 : 0.46) * X,
-        );
-        // nothing hangs on the last leg of an m here, so it is free to run on below the line
-        if (cur.leg?.letter === L - 1) cur.sites.push(cur.leg);
-        lift();
-      }
-      start(b + 0.8 * W, 0.8 * X);
-      cub(b + 0.76 * W, 0.96 * X, b + 0.62 * W, X, b + 0.5 * W, X);
-      cub(b + 0.18 * W, X, b, 0.68 * X, b, 0.4 * X);
-      cub(b, 0.14 * X, b + 0.12 * W, 0, b + 0.3 * W, 0);
-      cub(b + 0.58 * W, 0, b + 0.8 * W, 0.5 * X, b + 0.88 * W, X);
-      under(b + 0.88 * W);
+      under(bowl());
     },
     y() {
       const b = a + W * gap,
@@ -345,13 +535,28 @@ export function setWord(p, text, first = 0) {
       rise(b, X);
       under(b);
       rise(s, X);
-      line(s, 0.45 * D);
-      cub(s, 0.82 * D, s - 0.2 * W, D, s - 0.46 * W, D, 0.8);
-      cub(s - 0.78 * W, D, s - 0.78 * W, 0.62 * D, s - 0.5 * W, 0.42 * D);
-      cub(s - 0.2 * W, 0.2 * D, s + 0.15 * W, 0.12 * D, s + 0.36 * W, 0.1 * X);
-      a = s + 0.05 * W;
+      tail(s);
     },
   };
+
+  // a capital from the table: its runs of curve, and any strokes that wait for the end of the word
+  const capital = ({ strokes: parts, a: next }) => {
+    if (cur) lift();
+    const from = a,
+      put = ([x, y]) => [from + x * W, y * C],
+      write = ({ runs, weight = 1 }) => {
+        start(...put(runs[0][0]));
+        for (const run of runs) add(smooth(run.map(put)), weight);
+      };
+    const busy = parts.filter((s) => !s.late);
+    for (const part of busy) {
+      write(part);
+      if (!part.join) lift();
+    }
+    for (const part of parts) if (part.late) late.push([L, () => write(part), 'part']);
+    a = from + next * W;
+  };
+  for (const ch in CAPITALS) G[ch] = () => capital(CAPITALS[ch]);
 
   [...text].forEach((ch, i, all) => {
     if (!Object.hasOwn(G, ch)) throw new RangeError(`No script form for "${ch}"`);
@@ -372,6 +577,13 @@ export function setWord(p, text, first = 0) {
       start(b + 0.02 * W, 1.47 * X);
       line(b + 0.02 * W, 1.32 * X);
       cur.dot = true;
+    } else if (what === 'part') {
+      b();
+      cur.flick = true;
+    } else if (what === 'cross') {
+      start(b - 0.56 * W, 0.04 * X);
+      cub(b - 0.3 * W, 0.02 * X, b + 0.2 * W, 0.9 * X, b + 0.5 * W, 0.97 * X, 0);
+      cur.flick = true;
     } else {
       start(b - 0.5 * W, 1.12 * X);
       cub(b - 0.2 * W, 1.24 * X, b + 0.2 * W, 1.08 * X, b + 0.55 * W, 1.2 * X, 0);
@@ -384,8 +596,11 @@ export function setWord(p, text, first = 0) {
 }
 
 // Capitals start well to the left of their first stem, so they need more room after another word
-export const wordGap = (p, before, after) =>
-  p.xh * p.width * p.space * (1.3 + (after?.[0] === 'M' ? 1.5 : after?.[0] === 'C' ? 0.5 : 0));
+export const wordGap = (p, before, after) => {
+  const ch = after?.[0],
+    lead = ch === 'M' ? 1.5 : ch === 'C' ? 0.5 : CAPITALS[ch] ? 0.35 + reachesLeft(ch) : 0;
+  return p.xh * p.width * p.space * (1.3 + lead);
+};
 
 // Turns weights into widths: full on the way down, a hairline on the way up.
 // The tines open only once the pen is heading down and close before it turns, so strokes taper at both ends

@@ -15,7 +15,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 ## What it does
 
 - **Letters** are pen movements, not outlines. All 52 are built from shared parts (arch, bowl, tail, serif), so a slider reshapes whole families.
-- **Two hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down. Script has 11 letters so far, enough for "Merry Christmas".
+- **Two hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down.
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
 - **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion and gold are opaque, and gold is metal.
 - **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, take the second for each initial and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
@@ -41,6 +41,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/layout.js` | Letters into words, words into lines | spacing, script, deco, uncial, black, both flourish modules, ornament |
 | `src/flourish.js` | Where a stroke can be extended, and which extension to choose | geometry |
 | `src/script.js` | The script hand: joined letters, pressure, and the spline behind its ovals | |
+| `src/capitals.js` | Script's capitals, as the paths the pen follows | |
 | `src/swash.js` | Script's flourishes, which may cross other strokes | script |
 | `src/deco.js` | The deco hand: capitals in two sizes, their spacing, and drop lines | script |
 | `src/uncial.js` | The uncial hand: round letters for a nib held nearly flat | geometry, script |

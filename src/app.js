@@ -18,22 +18,7 @@ import {
   palette,
 } from './settings.js';
 import { Sheet } from './sheet.js';
-import {
-  CAMS,
-  CARDS,
-  CHRISTMAS,
-  HANDS,
-  SHOWS,
-  SPECIMENS,
-  VIEWS,
-  WORDS,
-  canWrite,
-  cardOf,
-  clean,
-  initial,
-  merge,
-  writable,
-} from './state.js';
+import { CAMS, CARDS, HANDS, SHOWS, SPECIMENS, VIEWS, WORDS, cardOf, clean, initial, merge } from './state.js';
 import { speedTrace } from './trace.js';
 
 const KEY = 'rhythm-bench-1';
@@ -86,11 +71,6 @@ function rebuild() {
   builtFor = (clientWidth || 700) / (clientHeight || 300);
   const p = settings();
   const using = shown();
-  // A and B can use different hands, so both must be able to write the words
-  if (!using.every((q) => canWrite(st.text, q.hand))) {
-    st.text = CHRISTMAS;
-    tell('Script doesn’t have all of those letters yet, so here’s Merry Christmas.');
-  }
   const plain = SPECIMENS.includes(st.text) ? { flourish: 0, ornament: 'none' } : {};
   models = using.map((q, i) => perform({ ...q, ...plain }, st.text, builtFor, st.view === 'blind' && i !== test.truth));
   models.forEach((m, i) => {
@@ -268,21 +248,14 @@ function wire() {
   show.words = choices('words', WORDS, (text) => {
     st.text = text;
     $('own').value = '';
-    // the button means these words, so if script can't write them yet, italic does
-    const unable = shown().filter((q) => !canWrite(text, q.hand));
-    for (const q of unable) q.hand = 'italic';
-    tell(unable.length ? 'Script doesn’t have all of those letters yet, so this is in italic.' : '');
+    tell('');
     replay();
   });
   let typing;
   $('own').oninput = ({ target: { value } }) => {
-    const { hand } = settings(),
-      text = writable(clean(value), hand),
-      left = hand === 'script' && !canWrite(clean(value), hand);
-    $('hint').textContent = left
-      ? 'Script has only M C a e h i m r s t y so far.'
-      : 'Letters and spaces only for now. A / starts a new line.';
-    $('hint').hidden = !left && !/[^a-zA-Z /'\u2018\u2019]/.test(value);
+    const text = clean(value);
+    $('hint').textContent = 'Letters and spaces only for now. A / starts a new line.';
+    $('hint').hidden = !/[^a-zA-Z /'\u2018\u2019]/.test(value);
     clearTimeout(typing);
     if (text && text !== st.text)
       typing = setTimeout(() => {
