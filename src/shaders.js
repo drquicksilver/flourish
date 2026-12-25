@@ -8,15 +8,19 @@ export const QUAD = '#version 300 es\nin vec4 a;out vec2 q;void main(){q=a.xy*.5
 export const GEO =
   '#version 300 es\nin vec4 a;uniform vec4 v;out vec2 s;void main(){s=a.zw;gl_Position=vec4((a.xy-v.xy)*v.zw,0.,1.);}';
 
+// the same, carrying how much of the second ink is under each part of the nib
+export const GEO_TINT =
+  '#version 300 es\nin vec4 a;in float tint;uniform vec4 v;out vec3 s;void main(){s=vec3(a.zw,tint);gl_Position=vec4((a.xy-v.xy)*v.zw,0.,1.);}';
+
 export const FLAT =
   '#version 300 es\nprecision mediump float;in vec2 s;uniform vec4 c;uniform float m;out vec4 o;void main(){vec3 k=mix(vec3(.93,.25,.1),vec3(.1,.22,.75),smoothstep(.1,1.,s.x));o=vec4(mix(c.rgb,k,m),c.a);}';
 
 export const FILM =
-  '#version 300 es\nprecision mediump float;in vec2 s;uniform float wet;out vec4 o;void main(){o=vec4(s.y*wet*.4,1.,0.,1.);}';
+  '#version 300 es\nprecision mediump float;in vec3 s;uniform float wet;out vec4 o;void main(){o=vec4(s.y*wet*.4,1.,s.z,1.);}';
 
 export const STEP = `#version 300 es
 precision highp float;precision highp sampler2D;
-in vec2 q;layout(location=0) out vec4 o;layout(location=1) out vec4 oc;layout(location=2) out vec4 oi;uniform sampler2D S,N,P,C,I;uniform vec4 slot;uniform vec2 e,org,ext;uniform float dt,kf,kp,tooth,soak,bleed,dry;
+in vec2 q;layout(location=0) out vec4 o;layout(location=1) out vec4 oc;layout(location=2) out vec4 oi;uniform sampler2D S,N,P,C,I;uniform vec4 slot,second;uniform vec2 e,org,ext;uniform float dt,kf,kp,tooth,soak,bleed,dry;
 // Cells are read exactly. A filtered lookup is rounded, and that leaks a little ink sideways on every step
 vec4 at(sampler2D f,ivec2 d){return texelFetch(f,clamp(ivec2(gl_FragCoord.xy)+d,ivec2(0),textureSize(f,0)-1),0);}
 vec4 pap(vec2 u){return texture(P,(org+u*ext)/${TILE_NIBS}.);}
@@ -41,8 +45,11 @@ void main(){
   vec4 n=max(c+Fl+Fr+Fb+Ft,0.);
   vec4 inks=at(I,ivec2(0,0)),own=share(inks);
   inks=max(inks+carry(Fl,own,share(at(I,ivec2(-1,0))))+carry(Fr,own,share(at(I,ivec2(1,0))))+carry(Fb,own,share(at(I,ivec2(0,-1))))+carry(Ft,own,share(at(I,ivec2(0,1)))),0.);
+  // where two wet cells hold different inks, the inks change places a little: colours mingle, but no pigment is moved
+  inks+=kf*1.1*(min(c.g,l.g)*smoothstep(.02,.25,min(c.r,l.r))*(share(at(I,ivec2(-1,0)))-own)+min(c.g,r.g)*smoothstep(.02,.25,min(c.r,r.r))*(share(at(I,ivec2(1,0)))-own)
+    +min(c.g,b.g)*smoothstep(.02,.25,min(c.r,b.r))*(share(at(I,ivec2(0,-1)))-own)+min(c.g,t.g)*smoothstep(.02,.25,min(c.r,t.r))*(share(at(I,ivec2(0,1)))-own));inks=max(inks,0.);
   // the nib tops the film up to its own level; a thin film misses the hollows of the paper
-  float touch=smoothstep(.0,.16,film-tooth*(1.-p.r)*1.05),add=max(film-n.r,0.)*touch*step(.05,nb.g);n.r+=add;n.g+=add;oi=inks+slot*add;
+  float touch=smoothstep(.0,.16,film-tooth*(1.-p.r)*1.05),add=max(film-n.r,0.)*touch*step(.05,nb.g);n.r+=add;n.g+=add;oi=inks+mix(slot,second,clamp(nb.b/max(nb.g,.1),0.,1.))*add;
   // coverage keeps the edge's true position inside a cell; ink that breaks out of the stroke adds its own
   float laid=max(cv.g,nb.g*touch),cl=at(C,ivec2(-1,0)).r,cr=at(C,ivec2(1,0)).r,cb=at(C,ivec2(0,-1)).r,ct=at(C,ivec2(0,1)).r;
   float shown=max(cv.r,laid);if(laid<.004)shown=max(shown,smoothstep(.05,.5,n.r));shown=max(shown,max(min(cl,cr),min(cb,ct))*.98);oc=vec4(shown,laid,0.,1.);

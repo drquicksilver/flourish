@@ -52,7 +52,9 @@ test('the page writes, skips to the end and remembers what was typed', { timeout
 
 test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, async () => {
   const { page, errors } = await open({ text: 'To' });
-  for (const row of ['shows', 'inks', 'inks2', 'ornaments', 'knots', 'papers', 'views']) {
+  for (const row of ['shows', 'inks', 'inks2', 'blends', 'ornaments', 'knots', 'papers', 'views']) {
+    // the styles of knot are only offered once knots are chosen
+    if (row === 'knots') await page.locator('#ornaments button', { hasText: 'Celtic knots' }).click();
     const ids = await page.$$eval(`#${row} button`, (all) => all.map((b) => b.id));
     assert.ok(ids.length >= 3, row);
     for (const id of ids) {
@@ -99,6 +101,7 @@ test('one tap on a card sets up the whole piece', { timeout: 120_000 }, async ()
   for (const [name, hand, ink] of [
     ['Mysterious Affair', 'deco', 'navy'],
     ['Winter’s Tale', 'uncial', 'slate'],
+    ['Edgar Allan Poe', 'black', 'sepia'],
     ['Merry Christmas', 'script', 'green'],
   ]) {
     const card = page.locator('#cards button', { hasText: name });
@@ -293,6 +296,59 @@ test('two inks stay themselves, and every bit of pigment belongs to one of them'
   assert.deepEqual(rest, [0, 0]);
   assert.ok(Math.abs(first + second - got.pigment) < got.pigment * 0.03, `${first + second} against ${got.pigment}`);
   assert.equal(got.mixed, 0, 'words this far apart should not run together');
+  assert.equal(got.glErrors, 0);
+  assert.deepEqual(errors, []);
+});
+
+test('where both inks are on the nib they mingle, and none is lost', { timeout: 240_000 }, async (t) => {
+  const { page, errors } = await open({ text: 'i', show: 'flat' });
+  const got = await page.evaluate(async () => {
+    const [{ Sheet }, { perform }, { defaults }] = await Promise.all(
+      ['sheet', 'performance', 'settings'].map((name) => import(`/src/${name}.js`)),
+    );
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:200px;height:120px';
+    document.querySelector('.sheet').append(canvas);
+    const p = {
+      ...defaults(),
+      hand: 'black',
+      drift: 0,
+      flourish: 0,
+      dry: 1.5,
+      ink: 'sepia',
+      ink2: 'claret',
+      blend: 'split',
+    };
+    const m = perform(p, 'i', 1.6),
+      sheet = new Sheet(canvas, 100_000);
+    if (!sheet.canSim) return null;
+    sheet.set(m, p);
+    sheet.draw(0.01, 'ink', 'whole', false);
+    while (sheet.advance(m.dur + 6, 60) > 0.002);
+    const g = sheet.g,
+      size = sheet.W * sheet.H * 4,
+      state = new Float32Array(size),
+      inks = new Float32Array(size);
+    g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
+    g.readPixels(0, 0, sheet.W, sheet.H, g.RGBA, g.FLOAT, state);
+    g.readBuffer(g.COLOR_ATTACHMENT2);
+    g.readPixels(0, 0, sheet.W, sheet.H, g.RGBA, g.FLOAT, inks);
+    g.readBuffer(g.COLOR_ATTACHMENT0);
+    let [first, second, pigment, inked, mixed] = [0, 0, 0, 0, 0];
+    for (let i = 0; i < size; i += 4) {
+      pigment += state[i + 1] + state[i + 3];
+      first += inks[i];
+      second += inks[i + 1];
+      if (inks[i] + inks[i + 1] > 0.05) inked++;
+      if (Math.min(inks[i], inks[i + 1]) > 0.1 * (inks[i] + inks[i + 1]) && inks[i] + inks[i + 1] > 0.05) mixed++;
+    }
+    return { first, second, pigment, mixed: mixed / inked, glErrors: g.getError() };
+  });
+  if (!got) return t.skip('this browser cannot render to float textures');
+  const all = got.first + got.second;
+  assert.ok(Math.min(got.first, got.second) > 0.2 * all, `${got.first} and ${got.second}`);
+  assert.ok(Math.abs(all - got.pigment) < got.pigment * 0.03, `${all} against ${got.pigment}`);
+  assert.ok(got.mixed > 0.25, `${got.mixed} of the letter is a mixture`);
   assert.equal(got.glErrors, 0);
   assert.deepEqual(errors, []);
 });

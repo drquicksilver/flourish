@@ -1,7 +1,7 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { SCRIPT_LETTERS } from './script.js';
-import { INKS, PAPERS, SLIDERS, defaults } from './settings.js';
+import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 
 export const FOX = 'The quick brown fox jumps over the lazy dog';
 // the pairs that moved most, or needed a letter to change shape
@@ -56,6 +56,25 @@ export const CARDS = {
       pause: 0.08,
     },
   },
+  poe: {
+    label: 'Edgar Allan Poe',
+    text: 'Edgar / Allan / Poe',
+    set: {
+      hand: 'black',
+      ink: 'sepia',
+      ink2: 'claret',
+      blend: 'split',
+      ornament: 'filigree',
+      lines: 0,
+      xh: 4.6,
+      cap: 1.5,
+      wash: 0.6,
+      drift: 0.15,
+      tempo: 45,
+      air: 3,
+      pause: 0.08,
+    },
+  },
 };
 // which card the bench is showing, if it hasn't been changed since
 export const cardOf = (text, p) =>
@@ -64,7 +83,7 @@ export const cardOf = (text, p) =>
   );
 // ready-made texts that are there to show plain letters, so they are never flourished
 export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
-export const HANDS = { italic: 'Italic', script: 'Script', deco: 'Deco', uncial: 'Uncial' };
+export const HANDS = { italic: 'Italic', script: 'Script', deco: 'Deco', uncial: 'Uncial', black: 'Blackletter' };
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
@@ -100,6 +119,7 @@ const mergeSettings = (into, from) => {
   if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
   if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
   if (Object.hasOwn(KNOTS, from.knots)) into.knots = from.knots;
+  if (Object.hasOwn(BLENDS, from.blend)) into.blend = from.blend;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
 };
 

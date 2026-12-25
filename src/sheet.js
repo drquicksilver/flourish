@@ -4,7 +4,7 @@ import { countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { TILE, paperTile } from './paper.js';
 import { penAt } from './performance.js';
 import { INKS, PAPERS, palette } from './settings.js';
-import { FILM, FLAT, GEO, QUAD, SHOW, STEP as INK_STEP } from './shaders.js';
+import { FILM, FLAT, GEO, GEO_TINT, QUAD, SHOW, STEP as INK_STEP } from './shaders.js';
 
 export class Sheet {
   // budget is the most grid cells the ink may use; changing it takes effect when the grid is next laid out
@@ -27,6 +27,7 @@ export class Sheet {
         g.attachShader(p, o);
       }
       g.bindAttribLocation(p, 0, 'a');
+      g.bindAttribLocation(p, 1, 'tint');
       g.linkProgram(p);
       const u = {},
         n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS);
@@ -37,11 +38,12 @@ export class Sheet {
       return { p, u };
     };
     this.flat = mk(GEO, FLAT);
-    this.film = mk(GEO, FILM);
+    this.film = mk(GEO_TINT, FILM);
     this.step = mk(QUAD, INK_STEP);
     this.show = mk(QUAD, SHOW);
     this.a = g.createBuffer();
     this.b = g.createBuffer();
+    this.tint = g.createBuffer();
     this.qd = g.createBuffer();
     g.bindBuffer(g.ARRAY_BUFFER, this.qd);
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 0, 3, -1, 0, 0, -1, 3, 0, 0]), g.STATIC_DRAW);
@@ -62,6 +64,8 @@ export class Sheet {
     if (!g) return;
     g.bindBuffer(g.ARRAY_BUFFER, this.a);
     g.bufferData(g.ARRAY_BUFFER, m.verts, g.STATIC_DRAW);
+    g.bindBuffer(g.ARRAY_BUFFER, this.tint);
+    g.bufferData(g.ARRAY_BUFFER, m.tints, g.STATIC_DRAW);
     this.stale = true;
   }
   // lay out a grid over the writing, in paper coordinates, so the camera can move freely
@@ -202,7 +206,11 @@ export class Sheet {
         g.blendEquation(g.MAX);
         g.bindBuffer(g.ARRAY_BUFFER, this.a);
         g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0);
+        g.bindBuffer(g.ARRAY_BUFFER, this.tint);
+        g.enableVertexAttribArray(1);
+        g.vertexAttribPointer(1, 1, g.FLOAT, false, 0, 0);
         g.drawArrays(g.TRIANGLES, nb * 12, (n1 - nb) * 12);
+        g.disableVertexAttribArray(1);
         g.blendEquation(g.FUNC_ADD);
         g.disable(g.BLEND);
       }
@@ -224,6 +232,7 @@ export class Sheet {
       g.uniform1i(u.I, 4);
       const slot = n1 > n0 ? m.slots[n1 - 1] : 0;
       g.uniform4f(u.slot, ...[0, 1, 2, 3].map((i) => +(i === slot)));
+      g.uniform4f(u.second, 0, 1, 0, 0);
       g.uniform2f(u.e, 1 / W, 1 / H);
       g.uniform2f(u.org, ...org);
       g.uniform2f(u.ext, ...ext);
@@ -359,15 +368,18 @@ export class Sheet {
             const through = b * Math.exp(-ink.absorb[i] * 1.1 * p.dark);
             return (through * (1 - hide) + (ink.body ? ink.body[i] : 0) * hide) ** (1 / 2.2);
           }),
-        colours = show === 'ink' ? this.inks().map(flatInk) : null;
+        colours = show === 'ink' ? this.inks().map(flatInk) : null,
+        // a nib with both inks on it is shown as their average
+        shade = (i) => Math.round((m.tints[i * 12] + m.tints[i * 12 + 1] + m.tints[i * 12 + 2]) * 2) / 6,
+        colourOf = (i) => colours[m.slots[i]].map((v, k) => v + (colours[1][k] - v) * shade(i));
       g.bindBuffer(g.ARRAY_BUFFER, this.a);
       g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0);
       g.uniform1f(this.flat.u.m, show === 'speed' ? 1 : 0);
       // one run of steps for each change of ink
       for (let i = 0; i < n;) {
         let j = i + 1;
-        while (j < n && (!colours || m.slots[j] === m.slots[i])) j++;
-        g.uniform4f(this.flat.u.c, ...(colours ? colours[m.slots[i]] : [0.047, 0.047, 0.063]), 1);
+        while (j < n && (!colours || (m.slots[j] === m.slots[i] && shade(j) === shade(i)))) j++;
+        g.uniform4f(this.flat.u.c, ...(colours ? colourOf(i) : [0.047, 0.047, 0.063]), 1);
         g.drawArrays(g.TRIANGLES, i * 12, (j - i) * 12);
         i = j;
       }

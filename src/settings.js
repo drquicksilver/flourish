@@ -81,6 +81,8 @@ export const INKS = {
   slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
   storm: { label: 'Storm', absorb: [3.5, 3.3, 2.75], pale: 0.12 },
   bronze: { label: 'Bronze', absorb: [1.75, 2.35, 3.7], pale: 0.1 },
+  sepia: { label: 'Sepia black', absorb: [5.1, 5.6, 6], pale: 0.06 },
+  claret: { label: 'Claret', absorb: [2.3, 5.6, 4.6], pale: 0.08 },
   gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
 };
 // feel: the ink sliders that choosing this paper sets
@@ -88,6 +90,14 @@ export const PAPERS = {
   smooth: { label: 'Hot-pressed', colour: [0.955, 0.945, 0.915], feel: { tooth: 0.25, soak: 0.25, bleed: 0.06 } },
   rough: { label: 'Rough rag', colour: [0.93, 0.905, 0.85], feel: { tooth: 0.85, soak: 0.45, bleed: 0.12 } },
   thirsty: { label: 'Blotting', colour: [0.93, 0.925, 0.9], feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 } },
+};
+
+// Ways of using two inks. All but the first put both of them into the same strokes
+export const BLENDS = {
+  apart: 'Kept apart',
+  split: 'Both on the nib', // a colour brushed onto each corner of the nib
+  loaded: 'Coloured initials', // the second for each initial, running out into the first
+  drop: 'Dropped in', // touched into the letters while they are still wet
 };
 
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
@@ -98,6 +108,7 @@ export function palette(p) {
   if (p.ornament === 'knots') more.push('bronze');
   if ((p.ornament && !['none', 'knots'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
   if (p.ornament === 'holly') more.push('green', 'crimson');
+  if (p.ornament === 'filigree' && keys.length < 2) more.push('claret');
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
   return keys;
 }
@@ -107,6 +118,7 @@ export const defaults = () => ({
   join: false,
   hand: 'italic',
   ink: 'black',
+  blend: 'apart',
   ink2: 'none', // every other word can have an ink of its own
   ornament: 'none',
   knots: 'panels', // the style of Celtic knots
