@@ -98,6 +98,7 @@ test('one tap on a card sets up the whole piece', { timeout: 120_000 }, async ()
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
   for (const [name, hand, ink] of [
     ['Mysterious Affair', 'deco', 'navy'],
+    ['Winter’s Tale', 'uncial', 'slate'],
     ['Merry Christmas', 'script', 'green'],
   ]) {
     const card = page.locator('#cards button', { hasText: name });

@@ -218,6 +218,11 @@ export function scribe(p) {
   };
   // each letter draws itself from x and returns the position of its right-hand edge
   const G = {
+    "'"() {
+      start(x + 0.4, A - 0.1);
+      cub(x + 0.62, A - 0.5, x + 0.4, A - 1, x + 0.05, A - 1.4);
+      return 0.5;
+    },
     // ---- capitals. C is the top, H2 the height; slabs are written with the nib turned flatter, as a scribe would
     A() {
       const w = 1.5 * W;

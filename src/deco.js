@@ -33,6 +33,7 @@ function drawing(ch, t, n, k) {
   };
   const W = (w) => w * k;
   const LETTERS = {
+    "'": () => [t * 1.3, slope(t * 0.8, 1.02, t * 0.35, 0.76, t * 0.85)],
     A() {
       const w = W(0.59),
         m = w * 0.49;

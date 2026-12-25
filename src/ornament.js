@@ -1,9 +1,16 @@
 // Ornaments: small drawings set into the gaps the lettering leaves.
 // Each is made of pen strokes like any other, so they are drawn, inked and dried the same way.
 import { wander } from './geometry.js';
+import { interlace, ring, triquetra, twist } from './knot.js';
 import { HAIRLINE, smooth } from './script.js';
 
-export const ORNAMENTS = { none: 'None', gold: 'Gold sprigs', holly: 'Holly and gold', deco: 'Deco corners' };
+export const ORNAMENTS = {
+  none: 'None',
+  gold: 'Gold sprigs',
+  holly: 'Holly and gold',
+  deco: 'Deco corners',
+  knots: 'Celtic knots',
+};
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards
 
@@ -209,9 +216,167 @@ function corners(p, strokes) {
   return { strokes: out, placed: [{ name: 'corners', x: (x0 + x1) / 2, y: (y0 + y1) / 2 }] };
 }
 
+// ---- Celtic knots: a woven panel in each corner of a ruled frame. The rules stop short wherever words come through,
+// and a swash under the last line stands in the gap at the foot
+
+const STRAND = 0.1; // widths and distances in x-heights
+const TOP = { w: 2.25, h: 0.6 };
+const FOOT = 0.62; // the size of the three-pointed knot
+// loops, each with its ink, about the middle of the panel
+export const PANELS = {
+  top: [
+    ['bronze', twist(TOP.w, TOP.h, 4).map(([x, y]) => [x - TOP.w / 2, y])],
+    ['second', ring(0, 0, 0.47, 1.6)],
+  ],
+  foot: [
+    ['bronze', triquetra(FOOT, -Math.PI / 2)],
+    ['second', ring(0, 0, FOOT * 0.88)],
+  ],
+};
+// the points of a loop, where its direction changes at once
+const tips = (loop) =>
+  loop.flatMap((q, i) => {
+    const a = loop.at(i - 1),
+      b = loop[(i + 1) % loop.length],
+      u = [q[0] - a[0], q[1] - a[1]],
+      v = [b[0] - q[0], b[1] - q[1]],
+      lu = Math.hypot(...u),
+      lv = Math.hypot(...v);
+    if (u[0] * v[0] + u[1] * v[1] > 0.6 * lu * lv) return [];
+    const out = [u[0] / lu - v[0] / lv, u[1] / lu - v[1] / lv],
+      l = Math.hypot(...out);
+    return [[q, [out[0] / l, out[1] / l]]];
+  });
+
+function knotted(p, strokes) {
+  const X = p.xh,
+    rows = Math.max(...strokes.map((s) => s.row)),
+    points = strokes.flatMap((s) => s.pts),
+    space = clearances(points, X, 5),
+    { box } = space,
+    last = strokes.filter((s) => s.row === rows).flatMap((s) => s.pts),
+    lastX = last.map((q) => q[0] / X),
+    middle = (Math.min(...lastX) + Math.max(...lastX)) / 2,
+    centre = (box.x0 + box.x1) / 2;
+  const out = [];
+  // the swash, written with the same broad nib as the words
+  const under = Math.min(...last.map((q) => q[1])) / X - 0.62;
+  // prettier-ignore
+  const swash = [[-1.15, -0.02], [-0.8, 0.2], [-0.2, 0.08], [0.3, -0.1], [0.75, -0.19], [1.12, -0.04], [1.1, 0.18], [0.75, 0.2], [0.25, 0], [-0.3, -0.3]]
+    .map(([x, y]) => [middle + x, under + y]);
+  const line = [swash[0], ...smooth(swash)];
+  // script has flourishes enough of its own
+  if (p.hand !== 'script') {
+    const pts = line.map(([x, y]) => [x * X, y * X, -20, 0.6, 0, -0.15]);
+    out.push({ ink: 'first', pointed: false, flick: true, pts });
+    space.add(pts);
+  }
+
+  // find the smallest frame whose corners are free. A panel sits a little inside its corner
+  // One line has room only for a knot at either end
+  const panels = { ...(rows ? { top: [TOP.w / 2 + 0.26, -0.62] } : {}), foot: [1.04, 0.86] },
+    tall = rows ? 3.1 : 2.3; // so that one panel never sits on another
+  const free = (loops, x, y, mirror) =>
+    loops.every(([, loop]) => loop.every(([a, b]) => space.at(x + mirror * a, y + b) > 0.36));
+  let frame = null;
+  const least = Math.max(-0.1, ((rows ? 2 * TOP.w + 1.2 : 4.4) - (box.x1 - box.x0)) / 2); // two panels side by side
+  for (let mx = least; mx <= least + 3.5; mx += 0.1) {
+    const [x0, x1] = [box.x0 - mx, box.x1 + mx];
+    const fit = (loops, [dx, dy], from, step) => {
+      for (let m = 0; m <= 3; m += 0.1)
+        if (free(loops, x0 + dx, from + step * m + dy, 1) && free(loops, x1 - dx, from + step * m + dy, -1)) return m;
+      return 9;
+    };
+    const down = fit(PANELS.foot, panels.foot, under - 0.1, -1);
+    const up = Math.max(
+      rows ? fit(PANELS.top, panels.top, box.y1 - 0.35, 1) : 0,
+      tall - (box.y1 - 0.35 - under + 0.1 + down),
+    );
+    const size = 2 * mx * (box.y1 - under) + (up + down) * (box.x1 - box.x0 + 2 * mx);
+    if (!frame || size < frame.size) frame = { size, x0, x1, y0: under - 0.1 - down, y1: box.y1 - 0.35 + up };
+  }
+  const { x0, x1, y0, y1 } = frame;
+
+  // a ruled box, starting from the middle of the top so that each corner is turned in one stroke
+  const rule = (ink, inset, width, clear) => {
+    const [a, b, c, d] = [x0 + inset, x1 - inset, y0 + inset, y1 - inset],
+      turns = [[centre, d], [b, d], [b, c], [a, c], [a, d], [centre, d]]; // prettier-ignore
+    let run = [],
+      whole = true; // until something interrupts it
+    const flush = () => {
+      if (run.length > 12)
+        out.push({
+          ink,
+          pts: run.map(([x, y], i) => {
+            const end = whole ? 1 : Math.min(1, 0.45 + Math.min(i, run.length - 1 - i) * 0.14); // drawn in a little at the ends
+            return [x * X, y * X, 0, 1.6, width * X * end];
+          }),
+        });
+      run = [];
+    };
+    for (let i = 1; i < turns.length; i++) {
+      const [u, v] = [turns[i - 1], turns[i]],
+        n = Math.ceil(Math.hypot(v[0] - u[0], v[1] - u[1]) / 0.05);
+      for (let j = i > 1 ? 1 : 0; j <= n; j++) {
+        const q = [u[0] + ((v[0] - u[0]) * j) / n, u[1] + ((v[1] - u[1]) * j) / n];
+        if (clear(...q)) run.push(q);
+        else {
+          whole = false;
+          flush();
+        }
+      }
+    }
+    flush();
+  };
+  rule('first', 0, 0.036, (x, y) => space.at(x, y) > 0.3);
+  const placed = [];
+  for (const [name, [dx, dy]] of Object.entries(panels))
+    for (const mirror of [1, -1]) {
+      const x = mirror > 0 ? x0 + dx : x1 - dx,
+        y = (name === 'top' ? y1 : y0) + dy,
+        put = ([a, b]) => [(x + mirror * a) * X, (y + b) * X],
+        loops = PANELS[name];
+      const sharp = loops.flatMap(([, loop], path) => tips(loop).map(([q, [u, v]]) => ({ path, q, u, v })));
+      const woven = interlace(
+        loops.map(([, loop]) => loop),
+        STRAND,
+        0.032,
+      );
+      for (const { path, pts } of woven) {
+        const strand = pts.map((q) => [...q, STRAND]);
+        // a square-ended nib leaves a notch at a point, so there the pen runs out to nothing and back while still wet
+        for (const { q, u, v } of sharp.filter((o) => o.path === path)) {
+          const far = strand.map(([a, b]) => Math.hypot(a - q[0], b - q[1])),
+            k = far.indexOf(Math.min(...far));
+          if (far[k] > STRAND * 0.3) continue;
+          const spur = [0, 0.3, 0.6, 0.95].map((d) => [
+            q[0] + u * d * STRAND,
+            q[1] + v * d * STRAND,
+            STRAND * Math.max(0.06, 1.05 - 1.1 * d),
+          ]);
+          strand.splice(k, 1, ...spur, ...spur.slice(0, -1).reverse());
+        }
+        out.push({ ink: loops[path][0], pts: strand.map(([a, b, width]) => [...put([a, b]), 0, 0.6, width * X]) });
+      }
+      placed.push({ name: `${name} knot`, x: x * X, y: y * X });
+    }
+  // the inner rule also keeps clear of the knots, though it may come closer to them than to words
+  const knots = clearances(
+    out.filter((s) => s.ink !== 'first').flatMap((s) => s.pts),
+    X,
+    1,
+  );
+  rule('bronze', 0.13, 0.03, (x, y) => {
+    const near = knots.at(x, y);
+    return space.at(x, y) > 0.45 && (near < 0 || near > 0.17);
+  });
+  return { strokes: out, placed };
+}
+
 // strokes are those already on the sheet. Returns more of them, with what was put where
 export function ornament(p, strokes) {
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
+  if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
   const set = SETS[p.ornament];
   if (!set || !strokes.length) return { strokes: [], placed: [] };
   const X = p.xh,

@@ -2,7 +2,7 @@
 import { ORNAMENTS } from './ornament.js';
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
-import { DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, defaults } from './settings.js';
+import { DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, UNCIAL, defaults } from './settings.js';
 import { Sheet } from './sheet.js';
 import {
   CAMS,
@@ -206,6 +206,7 @@ function sync() {
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
   $('decoonly').hidden = p.hand !== 'deco';
+  $('uncialonly').hidden = p.hand !== 'uncial';
   $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
   if (document.activeElement !== $('own')) $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
@@ -263,7 +264,7 @@ function wire() {
     $('hint').textContent = left
       ? 'Script has only M C a e h i m r s t y so far.'
       : 'Letters and spaces only for now. A / starts a new line.';
-    $('hint').hidden = !left && !/[^a-zA-Z /]/.test(value);
+    $('hint').hidden = !left && !/[^a-zA-Z /'\u2018\u2019]/.test(value);
     clearTimeout(typing);
     if (text && text !== st.text)
       typing = setTimeout(() => {
@@ -351,6 +352,7 @@ function wire() {
     sliders('kF', FORM, reshape),
     sliders('kP', SCRIPT, reshape),
     sliders('kD', DECO, reshape),
+    sliders('kU', UNCIAL, reshape),
     sliders('kL', LOOK, (key, value) => {
       set(key, value);
       save();

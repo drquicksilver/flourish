@@ -24,6 +24,10 @@ export const DECO = {
   drop: slider('Drop lines', 0, 0.09, 0.005, 0.05, (v) => (v ? (v * 100).toFixed(1) + '% away' : 'none')),
 };
 
+export const UNCIAL = {
+  wash: slider('Unevenness of the wash', 0, 1, 0.05, 0.6, (v) => Math.round(v * 100) + '%'),
+};
+
 export const FORM = {
   angle: slider('Nib angle', 15, 70, 1, 45, (v) => v + '°'),
   slant: slider('Slant', 0, 20, 0.5, 7, (v) => v + '°'),
@@ -61,7 +65,7 @@ export const LOOK = {
   ),
 };
 
-export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...DECO, ...INK, ...LOOK };
+export const SLIDERS = { ...SPEED, ...FLOURISH, ...FORM, ...SCRIPT, ...DECO, ...UNCIAL, ...INK, ...LOOK };
 
 // absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet.
 // Paints also have a body colour, how opaque they are, and how metallic
@@ -74,6 +78,9 @@ export const INKS = {
   green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.12 },
   navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.1 },
   rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.1 },
+  slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
+  storm: { label: 'Storm', absorb: [3.5, 3.3, 2.75], pale: 0.12 },
+  bronze: { label: 'Bronze', absorb: [1.75, 2.35, 3.7], pale: 0.1 },
   gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
 };
 // feel: the ink sliders that choosing this paper sets
@@ -88,7 +95,8 @@ export function palette(p) {
   const keys = [p.ink];
   if (p.ink2 && p.ink2 !== 'none') keys.push(p.ink2);
   const more = [];
-  if ((p.ornament && p.ornament !== 'none') || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
+  if (p.ornament === 'knots') more.push('bronze');
+  if ((p.ornament && !['none', 'knots'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
   if (p.ornament === 'holly') more.push('green', 'crimson');
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
   return keys;

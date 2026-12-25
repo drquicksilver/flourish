@@ -69,6 +69,7 @@ function shape(p, ch, context) {
 }
 // distance from one letter's right-hand edge to the next letter's origin
 export function pairGap(p, a, b, ca = {}, cb = {}) {
+  if (a === "'" || b === "'") return 0.12 * p.xh; // it hangs above the line, so there is no white to compare
   const key = [p.angle, p.slant, p.xh, p.width, p.arch, p.asc, p.cap, p.space].join();
   if (key !== cacheKey) {
     cacheKey = key;

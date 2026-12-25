@@ -4,7 +4,7 @@
 // Coordinates are upright, in shades (the width of a full downstroke), with the baseline at 0.
 
 // the letters drawn so far
-export const SCRIPT_LETTERS = 'MCaehimrsty';
+export const SCRIPT_LETTERS = "MCaehimrsty'";
 export const HAIRLINE = 0.12;
 const OPENING = 0.9; // how far the pen travels while its tines open or close
 
@@ -25,6 +25,15 @@ export function bezier([x0, y0], [x1, y1, x2, y2, x3, y3], count = 40) {
 // The roundest curve through a list of points, by John Hobby's method (as used by METAFONT).
 // It can be made to leave and arrive in given directions
 export function smooth(points, leave, arrive) {
+  // two points and no directions: nothing to round
+  if (points.length === 2 && !leave && !arrive) {
+    const [[x0, y0], [x1, y1]] = points;
+    return bezier(
+      [x0, y0],
+      [x0 + (x1 - x0) / 3, y0 + (y1 - y0) / 3, x1 - (x1 - x0) / 3, y1 - (y1 - y0) / 3, x1, y1],
+      28,
+    );
+  }
   const n = points.length - 1,
     angle = ([x, y]) => Math.atan2(y, x),
     wrap = (t) => Math.atan2(Math.sin(t), Math.cos(t));
@@ -186,6 +195,13 @@ export function setWord(p, text, first = 0) {
   };
 
   const G = {
+    "'"() {
+      if (cur) lift();
+      start(a + 0.62 * W, 1.75 * X);
+      cub(a + 0.72 * W, 1.62 * X, a + 0.62 * W, 1.42 * X, a + 0.44 * W, 1.32 * X);
+      lift();
+      a += 0.2 * W;
+    },
     M() {
       start(a - 1.05 * W, 0.5 * X);
       through(

@@ -8,6 +8,7 @@ import * as script from './script.js';
 import { palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
+import * as uncial from './uncial.js';
 
 const TALL = 'bdfhijklt'; // letters an f must duck under
 const HANGS = 'fgjpqy'; // letters with something below the line
@@ -92,6 +93,17 @@ HANDS.deco = {
       ...s,
       ink: s.row && s.row % 2 === 0 && p.ink2 && p.ink2 !== 'none' ? 'second' : 'gold',
     })),
+};
+HANDS.uncial = {
+  setWord: uncial.setWord,
+  wordGap: uncial.wordGap,
+  flourish: () => [],
+  lean: () => 0,
+  pitch: (p) => p.xh * (1.32 + 0.6 * p.asc),
+  centred: true,
+  nest: (p) => ({ least: 1.8 * p.xh, clear: 0.3 * p.xh, slide: 0 }),
+  // the second ink is for capitals
+  slot: (ch) => (ch >= 'A' && ch <= 'Z' ? 1 : 0),
 };
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 
@@ -199,7 +211,7 @@ export function setLines(p, text, aspect) {
           pts: s.pts.map(put),
           put,
           row: r,
-          slot: o.slot, // which ink it is written in
+          slot: two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
           opens: s.L === first,
           closes: s.L === last,
           lineEnd: last, // index of the line's last letter, for strokes that run through several
