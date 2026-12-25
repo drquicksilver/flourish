@@ -109,5 +109,6 @@ export const defaults = () => ({
   ink: 'black',
   ink2: 'none', // every other word can have an ink of its own
   ornament: 'none',
+  knots: 'panels', // the style of Celtic knots
   paper: 'smooth',
 });

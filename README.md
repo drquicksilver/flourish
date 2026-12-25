@@ -43,6 +43,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/swash.js` | Script's flourishes, which may cross other strokes | script |
 | `src/deco.js` | The deco hand: capitals in two sizes, their spacing, and drop lines | script |
 | `src/uncial.js` | The uncial hand: round letters for a nib held nearly flat | geometry, script |
+| `src/plait.js` | Knotwork panels of any shape: a plait on a grid, with some crossings broken and rejoined | knot, geometry |
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
 | `src/ornament.js` | Sprigs, holly, deco corners and a knotted frame, and finding room for them | script, geometry |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |

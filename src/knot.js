@@ -17,18 +17,28 @@ function meet([ax, ay], [bx, by], [cx, cy], [dx, dy]) {
 }
 
 export function crossings(paths) {
+  // sort the segments into squares, so that only neighbours are compared
+  const all = paths.flatMap((P, path) => P.map((a, i) => ({ path, i, a, b: P[(i + 1) % P.length], n: P.length })));
+  const size = Math.max(...all.map(({ a, b }) => Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])))) + 1e-9,
+    squares = new Map(),
+    square = (s) => [Math.floor(s.a[0] / size), Math.floor(s.a[1] / size)];
+  all.forEach((s, id) => {
+    s.id = id;
+    const k = square(s).join();
+    squares.has(k) ? squares.get(k).push(s) : squares.set(k, [s]);
+  });
   const found = [];
-  paths.forEach((P, a) =>
-    paths.forEach((Q, b) => {
-      if (b < a) return;
-      for (let i = 0; i < P.length; i++)
-        for (let j = a === b ? i + 2 : 0; j < Q.length; j++) {
-          if (a === b && i === 0 && j === Q.length - 1) continue;
-          const m = meet(P[i], P[(i + 1) % P.length], Q[j], Q[(j + 1) % Q.length]);
-          if (m) found.push({ sine: m.sine, at: [{ path: a, i: i + m.s }, { path: b, i: j + m.t }] }); // prettier-ignore
+  for (const s of all) {
+    const [c, r] = square(s);
+    for (let x = c - 2; x <= c + 2; x++)
+      for (let y = r - 2; y <= r + 2; y++)
+        for (const o of squares.get(`${x},${y}`) || []) {
+          if (o.id <= s.id) continue;
+          if (s.path === o.path && (o.i - s.i < 2 || (s.i === 0 && o.i === o.n - 1))) continue; // next to each other
+          const m = meet(s.a, s.b, o.a, o.b);
+          if (m) found.push({ sine: m.sine, at: [{ path: s.path, i: s.i + m.s }, { path: o.path, i: o.i + m.t }] }); // prettier-ignore
         }
-    }),
-  );
+  }
   return found;
 }
 

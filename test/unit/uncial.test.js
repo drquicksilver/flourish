@@ -55,18 +55,19 @@ test('every hand can write an apostrophe, straight or curly', () => {
 });
 
 test('the knotted frame makes way for the words, whatever their shape', () => {
-  for (const text of ['Winter', "The / Winter's / Tale", 'The quick / brown dog', 'A / B / C / D']) {
-    const p = uncial({ ornament: 'knots', ink2: 'storm' }),
-      { strokes, ornaments } = setLines(p, text, 2),
-      letters = text.replace(/[ /]/g, '').length;
-    const words = strokes.filter((s) => s.L < letters).flatMap((s) => s.pts),
-      frame = strokes.filter((s) => s.L >= letters);
-    for (const s of frame)
-      for (const [x, y] of s.pts)
-        for (const [a, b] of words)
-          assert.ok(Math.hypot(a - x, b - y) > 0.18 * p.xh, `${text}: something touches a word`);
-    for (const [i, a] of ornaments.entries())
-      for (const b of ornaments.slice(i + 1))
-        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 1.5 * p.xh, `${text}: ${a.name} on ${b.name}`);
-  }
+  for (const knots of ['panels', 'corners', 'roundels', 'border', 'simple'])
+    for (const text of ['Winter', "The / Winter's / Tale", 'The quick / brown dog', 'A / B / C / D']) {
+      const p = uncial({ ornament: 'knots', ink2: 'storm', knots }),
+        { strokes, ornaments } = setLines(p, text, 2),
+        letters = text.replace(/[ /]/g, '').length;
+      const words = strokes.filter((s) => s.L < letters).flatMap((s) => s.pts),
+        frame = strokes.filter((s) => s.L >= letters);
+      for (const s of frame)
+        for (const [x, y] of s.pts)
+          for (const [a, b] of words)
+            assert.ok(Math.hypot(a - x, b - y) > 0.18 * p.xh, `${knots}, ${text}: something touches a word`);
+      for (const [i, a] of ornaments.entries())
+        for (const b of ornaments.slice(i + 1))
+          assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 1.5 * p.xh, `${text}: ${a.name} on ${b.name}`);
+    }
 });

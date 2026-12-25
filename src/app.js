@@ -1,5 +1,5 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
-import { ORNAMENTS } from './ornament.js';
+import { KNOTS, ORNAMENTS } from './ornament.js';
 import { $, choices, setPressed, sliders } from './controls.js';
 import { perform } from './performance.js';
 import { DECO, FLOURISH, FORM, INK, INKS, LOOK, PAPERS, SCRIPT, SPEED, UNCIAL, defaults } from './settings.js';
@@ -202,6 +202,8 @@ function sync() {
   show.inks(p.ink);
   show.inks2(p.ink2);
   show.ornaments(p.ornament);
+  show.knots(p.knots);
+  $('knots').hidden = p.ornament !== 'knots';
   show.papers(p.paper);
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
@@ -324,6 +326,11 @@ function wire() {
   });
   show.ornaments = choices('ornaments', ORNAMENTS, (key) => {
     set('ornament', key);
+    rebuildInPlace();
+    sync();
+  });
+  show.knots = choices('knots', KNOTS, (key) => {
+    set('knots', key);
     rebuildInPlace();
     sync();
   });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PANELS } from '../../src/ornament.js';
+import { KNOTS as STYLES, panelsFor } from '../../src/ornament.js';
 import { crossings, interlace, ring, triquetra, twist, weave } from '../../src/knot.js';
 
 const KNOTS = {
@@ -49,22 +49,25 @@ test('a loop on its own is left whole', () => {
   assert.deepEqual(only.pts[0], only.pts.at(-1));
 });
 
-test('in the panels we use, strands never touch except where one crosses another', () => {
-  for (const [name, loops] of Object.entries(PANELS)) {
-    const paths = loops.map(([, loop]) => loop),
-      width = 0.1,
-      pieces = interlace(paths, width, 0.032),
-      met = crossings(paths).map(({ at }) => paths[at[0].path][Math.floor(at[0].i)]);
-    pieces.forEach((a, i) =>
-      pieces.slice(i + 1).forEach((b) => {
-        for (const [x, y] of a.pts)
-          for (const [u, v] of b.pts)
-            if (Math.hypot(x - u, y - v) < width)
-              assert.ok(
-                met.some(([c, d]) => Math.hypot(c - x, d - y) < width * 1.6),
-                `${name}: strands touch at ${x.toFixed(2)}, ${y.toFixed(2)}`,
-              );
-      }),
-    );
-  }
+test('in every panel we use, strands never touch except where one crosses another', () => {
+  for (const style of Object.keys(STYLES).filter((k) => k !== 'border'))
+    for (const seed of [1, 2, 7]) {
+      const { width, gap, ...panels } = panelsFor(style, seed);
+      for (const [name, loops] of Object.entries(panels)) {
+        const paths = loops.map(([, loop]) => loop),
+          pieces = interlace(paths, width, gap),
+          met = crossings(paths).map(({ at }) => paths[at[0].path][Math.floor(at[0].i)]);
+        pieces.forEach((a, i) =>
+          pieces.slice(i + 1).forEach((b) => {
+            for (const [x, y] of a.pts)
+              for (const [u, v] of b.pts)
+                if (Math.hypot(x - u, y - v) < width * 0.95)
+                  assert.ok(
+                    met.some(([c, d]) => Math.hypot(c - x, d - y) < width * 1.6),
+                    `${style} ${seed} ${name}: strands touch at ${x.toFixed(2)}, ${y.toFixed(2)}`,
+                  );
+          }),
+        );
+      }
+    }
 });

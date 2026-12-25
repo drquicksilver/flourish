@@ -52,7 +52,7 @@ test('the page writes, skips to the end and remembers what was typed', { timeout
 
 test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, async () => {
   const { page, errors } = await open({ text: 'To' });
-  for (const row of ['shows', 'inks', 'inks2', 'ornaments', 'papers', 'views']) {
+  for (const row of ['shows', 'inks', 'inks2', 'ornaments', 'knots', 'papers', 'views']) {
     const ids = await page.$$eval(`#${row} button`, (all) => all.map((b) => b.id));
     assert.ok(ids.length >= 3, row);
     for (const id of ids) {
