@@ -102,7 +102,12 @@ export const BLENDS = {
 };
 
 // the second ink some ornaments bring with them when the words have only one
-export const SECOND = { filigree: 'claret', swan: 'teal', swift: 'teal', peacock: 'teal', fern: 'teal' };
+export const SECOND = {
+  filigree: 'claret',
+  ...Object.fromEntries(
+    ['swan', 'swift', 'peacock', 'fern', 'blossom', 'butterfly', 'barley', 'olive'].map((kind) => [kind, 'teal']),
+  ),
+};
 
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {

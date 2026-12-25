@@ -365,13 +365,236 @@ function fern({ pen, dot, go, vary }) {
   for (const { side, P, l, j } of fronds) if (side > 0 && j % 3 === 1) dot('gold', ...P(l + 9, -l * 0.2), 2.9, 9);
 }
 
+// one press for a leaf, from the stem out to its tip
+const leaf = (pen, at, t, angle, l, wide, side, stage) => {
+  const [x, y, heading] = at(t),
+    a = heading + side * angle,
+    P = (u, v) => [x + u * Math.cos(a) - side * v * Math.sin(a), y + u * Math.sin(a) + side * v * Math.cos(a)];
+  pen(
+    'second',
+    swell(wide, 0.42),
+    curve(P(3, 0), P(l * 0.3, l * 0.14), P(l * 0.7, l * 0.1), P(l, -l * 0.08)),
+    'turned',
+    stage,
+  );
+  return P;
+};
+
+function blossom({ pen, dot, go, vary }) {
+  // a stem climbs from the last letter, runs back over the words and curls up at its end
+  const stem = [
+    ...go([880, 54], [596, 78]),
+    ...curve(
+      [596, 78],
+      [420, 90],
+      [154, 206],
+      [98, 118],
+      [59, 57],
+      [182, 39],
+      [176, 98],
+      [173, 128],
+      [129, 106],
+      [151, 85],
+    ),
+  ];
+  pen('first', always(5), stem);
+  const at = along(stem),
+    flowers = [
+      [0.27, 27],
+      [0.345, 17],
+      [0.49, 34],
+      [0.565, 19],
+      [0.71, 24],
+    ];
+  for (let j = 0; j < 22; j++) {
+    const t = 0.1 + 0.031 * j;
+    if (flowers.some(([f, r]) => Math.abs(f - t) < 0.0016 * r)) continue;
+    leaf(pen, at, t, 0.85, 34 + 5 * vary(j), 7.5, j % 2 ? 1 : -1, 4);
+  }
+  for (const [t, r] of flowers) {
+    const [x, y] = at(t),
+      turn = vary(Math.round(t * 100)) * 2;
+    // each petal is pulled out from the middle in two presses, side by side
+    for (let k = 0; k < 5; k++)
+      for (const side of [-1, 1]) {
+        const a = turn + (k * 2 * Math.PI) / 5,
+          P = (u, v) => [
+            x + r * (u * Math.cos(a) - side * v * Math.sin(a)),
+            y + r * (u * Math.sin(a) + side * v * Math.cos(a)),
+          ];
+        pen('gold', swell(r * 0.36, 0.62), curve(P(0.26, 0.02), P(0.5, 0.14), P(0.95, 0.3), P(1.2, 0.13)), 'turned', 9);
+      }
+    dot('first', x, y, r * 0.15, 10);
+  }
+}
+
+function olive({ pen, dot, vary }) {
+  // two branches rise from the middle, one on each side of the words
+  const mirror = (points, m) => (m > 0 ? points : points.map(([x, y]) => [900 - x, y]));
+  const branch = curve([452, 356], [640, 356], [850, 250], [742, 96]);
+  for (const m of [1, -1]) pen('first', swell(5, 0.4), mirror(branch, m), 'turned');
+  for (const m of [1, -1]) {
+    const at = along(mirror(branch, m)),
+      n = 13;
+    for (let j = 0; j < n; j++) {
+      const t = 0.09 + (0.86 * j) / (n - 1),
+        shrink = 1 - 0.3 * t;
+      // here and there an olive hangs where a leaf would be
+      if (j % 4 === 2) {
+        const [x, y, h] = at(t),
+          P = (u, v) => [x + u * Math.cos(h) - m * v * Math.sin(h), y + u * Math.sin(h) + m * v * Math.cos(h)];
+        pen('second', always(0.5), curve(P(0, 1), P(8, 2), P(16, 8), P(20, 15)), 'turned', 4);
+        dot('gold', ...P(22, 21), 6.4, 9);
+      } else leaf(pen, at, t, 0.62, (58 + 4 * vary(j)) * shrink, 8.5 * shrink, m, 4);
+      leaf(pen, at, t + 0.03, 0.66, (46 + 4 * vary(j + 40)) * shrink, 7.5 * shrink, -m, 4);
+    }
+    leaf(pen, at, 0.995, 0.05, 34, 6, m, 4);
+  }
+  // tied with a bow
+  for (const m of [1, -1]) {
+    pen(
+      'gold',
+      swell(4),
+      mirror(curve([452, 357], [480, 322], [526, 330], [512, 354], [500, 374], [470, 366], [452, 358]), m),
+      null,
+      9,
+    );
+    pen('gold', swell(4), mirror(curve([452, 358], [474, 378], [470, 398], [500, 406]), m), 'turned', 9);
+  }
+}
+
+function butterfly({ pen, dot, go, vary }) {
+  const [x, y, a, z] = [790, 160, 0.3, 0.86],
+    P = (u, v) => [x + z * (u * Math.cos(a) - v * Math.sin(a)), y + z * (u * Math.sin(a) + v * Math.cos(a))],
+    C = (...q) => curve(...q.map((v) => P(...v)));
+  // she has flown up from the last letter, and the line of her flight ends in her tail
+  const tail = P(0, 66);
+  pen('first', always(4), [
+    ...go([600, 384], [650, 374]),
+    ...curve(
+      [650, 374],
+      [692, 366],
+      [686, 318],
+      [652, 322],
+      [616, 326],
+      [626, 388],
+      [700, 376],
+      [766, 364],
+      P(0, 130),
+      tail,
+    ),
+  ]);
+  pen('first', swell(15, 0.4), C([0, -36], [2, -10], [1, 30], [0, 66]));
+  dot('first', ...P(0, -44), 6.5);
+  for (const m of [1, -1]) {
+    const S = (...q) => C(...q.map(([u, v]) => [m * u, v]));
+    pen('first', swell(3), S([3, -50], [5, -104], [16, -146], [42, -152]), 'turned');
+    // the front edge of each wing, then round its outside
+    pen('first', swell(9, 0.6), S([6, -24], [52, -112], [140, -186], [204, -156]), 'turned');
+    pen('first', swell(8, 0.4), S([204, -156], [226, -140], [188, -34], [128, -4]), 'turned');
+    pen('first', swell(2.5), S([128, -4], [88, 6], [44, 2], [10, -8]), 'turned');
+    pen('first', swell(8, 0.55), S([8, 8], [80, 0], [158, 44], [128, 92]), 'turned');
+    pen(
+      'first',
+      swell(8, 0.5),
+      S([128, 92], [108, 120], [84, 104], [80, 118], [76, 140], [92, 160], [98, 176]),
+      'turned',
+    );
+    pen('first', swell(3), S([98, 176], [66, 168], [24, 100], [6, 34]), 'turned');
+  }
+  for (const m of [1, -1]) {
+    // the veins are pulled out from the body, and start apart so that they don't run together
+    const fan = (root, edge, n, from) => {
+      const at = along(edge);
+      for (let j = 0; j < n; j++) {
+        const [u, v] = at((j + 0.5) / n),
+          lift = from + (j % 2) * 0.12,
+          [p, q] = mix(root, [u, v], lift),
+          bend = 0.1 + 0.02 * vary(j);
+        pen(
+          'second',
+          swell(5.2, 0.68),
+          curve(
+            P(m * p, q),
+            P(m * (p + (u - p) * 0.35 + (v - q) * bend), q + (v - q) * 0.35 - (u - p) * bend),
+            P(m * (p + (u - p) * 0.7 + (v - q) * bend), q + (v - q) * 0.7 - (u - p) * bend),
+            P(m * u, v),
+          ),
+          'turned',
+          4,
+        );
+      }
+    };
+    fan([10, -16], curve([176, -148], [196, -132], [164, -40], [104, -10]), 8, 0.4);
+    fan([12, 14], curve([112, 34], [128, 60], [112, 96], [78, 92], [70, 100], [66, 116], [70, 130]), 6, 0.42);
+    for (let j = 0; j < 5; j++) dot('gold', ...P(m * (199 - 14 * j), -118 + 24 * j - j * j), 3.6 - 0.3 * j, 9);
+    dot('gold', ...P(m * 84, 146), 3.4, 9);
+    dot('gold', ...P(m * 46, -153), 3.4, 9);
+  }
+}
+
+function barley({ pen, go, vary }) {
+  // the longest stalk bends down from the last letter and back under the words; the others spring from it
+  const main = [
+    ...go([850, 316], [676, 324]),
+    ...curve([676, 324], [540, 332], [430, 268], [330, 284], [250, 298], [176, 316], [110, 346]),
+  ];
+  pen('first', always(5.5), main);
+  const second = curve([700, 322], [600, 330], [470, 330], [400, 372], [360, 394], [320, 412], [270, 420]),
+    third = curve([724, 319], [680, 330], [640, 352], [610, 392], [590, 420], [560, 444], [520, 456]);
+  for (const s of [second, third]) pen('first', swell(3), s, 'turned');
+  const ears = [
+    [along(main), 0.74, 0.985],
+    [along(second), 0.46, 0.98],
+    [along(third), 0.34, 0.97],
+  ];
+  const place = (at, t, side, lean) => {
+    const [x, y, h] = at(t),
+      a = h + side * lean;
+    return (u, v) => [x + u * Math.cos(a) - side * v * Math.sin(a), y + u * Math.sin(a) + side * v * Math.cos(a)];
+  };
+  ears.forEach(([at, from, to], e) => {
+    const n = 8;
+    for (let j = 0; j <= n; j++)
+      for (const side of [-1, 1]) {
+        const t = from + ((to - from) * (j + (side > 0 ? 0.5 : 0))) / n;
+        if (t > to) continue;
+        const size = 1 - 0.35 * Math.abs(j / n - 0.4),
+          grain = place(at, t, side, 0.5),
+          l = 31 * size;
+        // a grain is one fat press, and the long hair on it is a line flicked out past its tip
+        pen(
+          side > 0 ? 'gold' : 'second',
+          swell(9 * size, 0.45),
+          curve(grain(2, 1), grain(l * 0.3, 5), grain(l * 0.7, 5), grain(l, 0)),
+          'turned',
+          side > 0 ? 9 : 4,
+        );
+        if (j % 2 && j < n - 1) continue; // every other grain, or the hairs turn into a thicket
+        const hair = 54 + 8 * vary(e * 20 + j * 2 + side);
+        pen(
+          'first',
+          swell(0.8),
+          curve(grain(l + 3, 0), grain(l + hair * 0.3, -2), grain(l + hair * 0.7, -7), grain(l + hair, -14)),
+          'turned',
+          6,
+        );
+      }
+  });
+}
+
 // the box each drawing leaves for the words, and which edge of it they sit against
 const DRAWINGS = {
   swan: { draw: swan, box: [87, 80, 553, 213], below: true },
   swift: { draw: swift, box: [124, 206, 656, 344], below: false },
   peacock: { draw: peacock, box: [94, 66, 580, 202], below: true },
   fern: { draw: fern, box: [112, 61, 688, 213], below: true },
+  blossom: { draw: blossom, box: [190, 192, 700, 340], below: false },
+  butterfly: { draw: butterfly, box: [90, 160, 540, 312], below: true },
+  barley: { draw: barley, box: [112, 61, 688, 213], below: true },
+  olive: { draw: olive, box: [250, 130, 650, 262], centred: true }, // round the words, not out of them
 };
+export const joins = (kind) => growsFrom(kind) && !DRAWINGS[kind].centred;
 export const growsFrom = (kind) => Object.hasOwn(DRAWINGS, kind);
 
 // Where the pen leaves the last letter and which way it is going: the end of its exit stroke if it has one,
@@ -391,16 +614,21 @@ export function exit(strokes) {
 
 // The drawing for a sheet of lettering, in the order it would be drawn
 export function offhand(p, letters) {
-  const { draw, box, below } = DRAWINGS[p.ornament],
+  const { draw, box, below, centred } = DRAWINGS[p.ornament],
     all = letters.flatMap((s) => s.pts),
     xs = all.map((q) => q[0]),
     ys = all.map((q) => q[1]),
     [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)],
-    // big enough that the words fit its box, with their last letter where the drawing starts
-    k = Math.max((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (box[3] - box[1])),
-    put = ([x, y]) => [x1 + (x - box[2]) * k, below ? y0 - (y - box[3]) * k : y1 - (y - box[1]) * k],
+    // big enough for the words. A second line needn't double the drawing, unless it goes all the way round them
+    rows = 1 + Math.max(...letters.map((q) => q.row || 0)),
+    k = Math.max((x1 - x0) / (box[2] - box[0]), (y1 - y0) / (centred ? 1 : rows ** 0.7) / (box[3] - box[1])),
+    // where the words' box and the words themselves are held together
+    [bx, by, wx, wy] = centred
+      ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (x0 + x1) / 2, (y0 + y1) / 2]
+      : [box[2], below ? box[3] : box[1], x1, below ? y0 : y1],
+    put = ([x, y]) => [wx + (x - bx) * k, wy - (y - by) * k],
     off = exit(letters),
-    from = [box[2] + (off.x - x1) / k, below ? box[3] - (off.y - y0) / k : box[1] - (off.y - y1) / k],
+    from = [bx + (off.x - wx) / k, by - (off.y - wy) / k],
     bold = Math.max(1, k / 0.06) ** 0.8, // a bigger drawing has a bolder line
     strokes = [];
   const add = (ink, stage, pts, extra) =>

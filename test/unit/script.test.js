@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { nest, setLines } from '../../src/layout.js';
 import { perform } from '../../src/performance.js';
 import { HAIRLINE, SCRIPT_LETTERS, press, setWord, smooth } from '../../src/script.js';
-import { CHRISTMAS, canWrite, initial, merge, writable } from '../../src/state.js';
+import { CHRISTMAS, clean, initial, merge } from '../../src/state.js';
 import { steady } from './helpers.js';
 
 const script = (changes) => steady({ hand: 'script', ...changes });
@@ -98,7 +98,27 @@ test('an s is a single stroke that crosses its own spine halfway up', () => {
 });
 
 test('joins are smooth: a hairline never turns a corner between letters', () => {
-  for (const text of ['tm', 'sm', 'sa', 'se', 'st', 'em', 'im', 'ss']) {
+  for (const text of [
+    'tm',
+    'sm',
+    'sa',
+    'se',
+    'st',
+    'em',
+    'im',
+    'ss',
+    'oe',
+    've',
+    'wn',
+    'br',
+    'of',
+    'ox',
+    'bl',
+    'ku',
+    'lp',
+    'on',
+    'vi',
+  ]) {
     for (const { pts } of setWord(script(), text).strokes)
       for (let i = 1; i < pts.length - 1; i++) {
         const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
@@ -131,13 +151,28 @@ test('script plays like any other hand', () => {
   for (let i = 1; i < m.times.length; i++) assert.ok(m.times[i] > m.times[i - 1]);
 });
 
-test('the bench only offers script what it can write', () => {
-  assert.ok(canWrite(CHRISTMAS, 'script'));
-  assert.ok(!canWrite('Jules', 'script'));
-  assert.ok(canWrite('Jules', 'italic'));
-  assert.equal(writable('Mary Bush', 'script'), 'Mary sh');
+test('script has every letter the bench allows', () => {
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz') assert.ok(SCRIPT_LETTERS.includes(ch));
+  for (const text of ['The quick brown fox jumps over the lazy dog', 'Sphinx of black quartz, judge my vow']) {
+    const { strokes } = setLines(script(), clean(text), 2);
+    assert.ok(strokes.length > 20);
+  }
   assert.equal(merge(initial(false), { A: { hand: 'script' } }).A.hand, 'script');
   assert.equal(merge(initial(false), { A: { hand: 'constructor' } }).A.hand, 'italic');
+});
+
+test('every capital stands as tall as the others, and most letters after one join or sit close', () => {
+  const X = script().xh,
+    C = X * script().cap * 1.32;
+  for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const { strokes } = setWord(script(), ch + 'n'),
+      own = strokes.filter((s) => s.L === 0).flatMap((s) => s.pts),
+      top = Math.max(...own.map((q) => q[1]));
+    assert.ok(top > 0.97 * C && top < 1.15 * C, `${ch} is ${(top / C).toFixed(2)} of a capital high`);
+    const right = Math.max(...own.filter((q) => q[1] < X).map((q) => q[0])),
+      next = Math.min(...strokes.filter((s) => s.L === 1).flatMap((s) => s.pts.map((q) => q[0])));
+    if (strokes.some((s) => s.L === 1)) assert.ok(next - right < X, `${ch}: a gap of ${(next - right).toFixed(1)}`);
+  }
 });
 
 test('hairlines barely use the ink, so the pen never runs dry inside a word', () => {

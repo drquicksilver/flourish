@@ -1,6 +1,5 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
 import { KNOTS, ORNAMENTS } from './ornament.js';
-import { SCRIPT_LETTERS } from './script.js';
 import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 
 export const FOX = 'The quick brown fox jumps over the lazy dog';
@@ -135,6 +134,66 @@ export const CARDS = {
       pause: 0.08,
     },
   },
+  blossom: {
+    label: 'Blossom',
+    text: 'With love',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'blossom',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  butterfly: {
+    label: 'Butterfly',
+    text: 'Daydream',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'butterfly',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  barley: {
+    label: 'Barley',
+    text: 'Harvest',
+    set: {
+      hand: 'italic',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'barley',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  olive: {
+    label: 'Olive branches',
+    text: 'Peace',
+    set: {
+      hand: 'italic',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'olive',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
 };
 // which card the bench is showing, if it hasn't been changed since
 export const cardOf = (text, p) =>
@@ -201,9 +260,3 @@ export function merge(state, saved) {
   if (RATES.includes(saved.rate)) state.rate = saved.rate;
   return state;
 }
-
-// script has only some of its letters so far
-export const canWrite = (text, hand) =>
-  hand !== 'script' || [...text].every((ch) => ch === ' ' || ch === '/' || SCRIPT_LETTERS.includes(ch));
-export const writable = (text, hand) =>
-  hand === 'script' ? clean([...text].filter((ch) => canWrite(ch, hand)).join('')) : text;

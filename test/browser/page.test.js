@@ -108,23 +108,21 @@ test('another arrangement changes the flourishes, and is remembered', { timeout:
   assert.deepEqual(errors, []);
 });
 
-test(
-  'script writes what it can, says what it cannot, and gives italic back unchanged',
-  { timeout: 120_000 },
-  async () => {
-    const { page, errors } = await open({ text: 'Jules', show: 'flat' });
-    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
-    await button(page, 'Script').click();
-    assert.equal((await saved()).text, 'Merry Christmas');
-    await page.fill('#own', 'Mary B');
-    assert.ok(await page.isVisible('#hint'));
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Mary');
-    await button(page, 'Italic').click();
-    assert.equal((await saved()).A.hand, 'italic');
-    assert.ok(await page.isVisible('#join'));
-    assert.deepEqual(errors, []);
-  },
-);
+test('script writes whatever is typed, and gives italic back unchanged', { timeout: 120_000 }, async () => {
+  const { page, errors } = await open({ text: 'Jules', show: 'flat' });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+  await button(page, 'Script').click();
+  assert.equal((await saved()).text, 'Jules');
+  await page.fill('#own', 'Mary B');
+  assert.ok(!(await page.isVisible('#hint')));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Mary B');
+  await page.fill('#own', 'Mary 8');
+  assert.ok(await page.isVisible('#hint'));
+  await button(page, 'Italic').click();
+  assert.equal((await saved()).A.hand, 'italic');
+  assert.ok(await page.isVisible('#join'));
+  assert.deepEqual(errors, []);
+});
 
 test('one tap on a card sets up the whole piece', { timeout: 120_000 }, async () => {
   const { page, errors } = await open({ text: 'To', show: 'flat', A: { ink: 'gall', slant: 12 } });
@@ -154,9 +152,7 @@ test('every word button writes its own words, whatever the hand', { timeout: 120
     const b = page.locator('#words button', { hasText: new RegExp(`^${words}$`) });
     await b.click();
     assert.equal(await b.getAttribute('aria-pressed'), 'true', words);
-    const script = words === 'Merry Christmas';
-    assert.equal((await saved()).A.hand, script ? 'script' : 'italic', words);
-    assert.equal(await page.isVisible('#hint'), !script, words);
+    assert.equal((await saved()).A.hand, 'script', words);
   }
   assert.deepEqual(errors, []);
 });

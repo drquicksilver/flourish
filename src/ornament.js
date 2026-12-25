@@ -17,6 +17,10 @@ export const ORNAMENTS = {
   swift: 'Swift',
   peacock: 'Peacock',
   fern: 'Fern',
+  blossom: 'Blossom',
+  butterfly: 'Butterfly',
+  barley: 'Barley',
+  olive: 'Olive branches',
 };
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards
