@@ -10,7 +10,7 @@ import { HEADS, VISITORS, blade, grow, vine } from './sprigs.js';
 import { always, curve, swell } from './strokes.js';
 
 export const PLANS = {
-  surprise: 'Surprise me',
+  surprise: 'Any',
   border: 'Vine border',
   crest: 'Crest and scrolls',
   pair: 'A pair',
