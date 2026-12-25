@@ -1,0 +1,30 @@
+{
+  text: 'Hi',
+  strokes: 7,
+  noSegment: 0,
+  maxTail: 0.04999999999999982,
+  finite: true,
+  ordered: true,
+  changes: 0,
+  minGap: null
+}
+{
+  text: 'Happy / Birthday',
+  strokes: 188,
+  noSegment: 0,
+  maxTail: 0.04979669865570187,
+  finite: true,
+  ordered: true,
+  changes: 3,
+  minGap: 2.0657958984375
+}
+{
+  text: 'With love',
+  strokes: 6,
+  noSegment: 0,
+  maxTail: 0.04455588088095678,
+  finite: true,
+  ordered: true,
+  changes: 0,
+  minGap: null
+}

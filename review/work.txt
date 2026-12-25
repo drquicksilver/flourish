@@ -1,0 +1,72 @@
+{
+  text: 'Hi',
+  budget: 3000000,
+  W: 1058,
+  H: 570,
+  passes: 433,
+  area: 194875446,
+  ink: 120,
+  empty: 313,
+  steps: 664,
+  bytes: 162680
+}
+{
+  text: 'Hi',
+  budget: 2000000,
+  W: 1058,
+  H: 570,
+  passes: 433,
+  area: 194875446,
+  ink: 120,
+  empty: 313,
+  steps: 664,
+  bytes: 162680
+}
+{
+  text: 'Hi',
+  budget: 720000,
+  W: 1058,
+  H: 570,
+  passes: 433,
+  area: 194875446,
+  ink: 120,
+  empty: 313,
+  steps: 664,
+  bytes: 162680
+}
+{
+  text: 'Happy / Birthday',
+  budget: 3000000,
+  W: 2184,
+  H: 1374,
+  passes: 5827,
+  area: 3414534506,
+  ink: 3269,
+  empty: 2558,
+  steps: 22662,
+  bytes: 5552190
+}
+{
+  text: 'Happy / Birthday',
+  budget: 2000000,
+  W: 1783,
+  H: 1122,
+  passes: 5827,
+  area: 2277576807,
+  ink: 3269,
+  empty: 2558,
+  steps: 22662,
+  bytes: 5552190
+}
+{
+  text: 'Happy / Birthday',
+  budget: 720000,
+  W: 1070,
+  H: 673,
+  passes: 5827,
+  area: 821351243,
+  ink: 3269,
+  empty: 2558,
+  steps: 22662,
+  bytes: 5552190
+}

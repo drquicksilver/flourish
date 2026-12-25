@@ -1,0 +1,13 @@
+diff --git a/src/compose.js b/src/compose.js
+index 846dd7c..9c2a244 100644
+--- a/src/compose.js
++++ b/src/compose.js
+@@ -509,7 +509,7 @@ export function compose(p, letters) {
+           .every(
+             ([a, b]) =>
+               !taken.has(key(a, b)) ||
+-              (who === 'snail' && letterCells.has(key(a, b)) && ink.every(([u, v]) => Math.hypot(u - a, v - b) > 11)),
++              (who === 'snail' && letterCells.has(key(a, b)) && ink.every(([u, v]) => Math.abs(u - a) > 11 || Math.abs(v - b) > 11 || Math.hypot(u - a, v - b) > 11)),
+           );
+       if (clear && (!best || rough < best.rough)) best = { list, x, y, rough };
+       if (best && who !== 'snail') break;
