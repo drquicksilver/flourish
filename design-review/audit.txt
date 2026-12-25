@@ -1,0 +1,10 @@
+case | xh at 380 | 7x5 mm clearance | horizontal and vertical gaps desktop px | row centres relative to card px | seconds
+border | 14.4 | 1.52 | 190,11 | 0,-22 | 532.2
+crest | 17.4 | 2.10 | 249,13 | 0,3 | 176.6
+pair | 17.2 | 1.38 | 48,13 | 7,-126 | 192.3
+meadow | 17.5 | 1.60 | 138,13 | 4,4 | 244.3
+sprout | 19.2 | 1.24 | 8,21 | -4,-4 | 185.6
+graceful | 17.8 | 2.47 | 303,13 | 0 | 70.2
+orchard | 21.0 | 9.74 | 61,60 | 0 | 27.1
+marquee | 39.7 | 11.43 | 129,50 | 0 | 31.5
+fizz | 28.6 | 9.89 | 64,67 | 5 | 60.9

@@ -1,6 +1,6 @@
 // Three studies for the wide card. Coordinates in seventieths of an x-height, y up.
 import { sketch } from './pointed.js';
-import { curve, always } from './strokes.js';
+import { curve, always, along } from './strokes.js';
 export const editions = { orchard: 'Orchard', marquee: 'Marquee', fizz: 'Fizz' };
 export function edition(p, letters) {
   const pts = letters.flatMap((s) => s.pts),
@@ -25,23 +25,21 @@ export function edition(p, letters) {
     if (p.ornament === 'orchard') {
       // A pair of fruiting boughs growing outwards from below the baseline
       const at = (x, y) => [m * (X + x), y];
-      stroke('first', 4, at(-112, -h - 26), at(18, -h - 38), at(67, -28), at(74, h + 19));
-      for (const [x, y, a, c] of [
-        [-45, -h - 20, 64, -25],
-        [-12, -h - 11, 42, 34],
-        [28, -h + 13, 73, -4],
-        [49, 0, -21, 56],
-        [64, 26, 47, 34],
-        [71, 50, -22, 52],
+      const stem = curve(at(-112, -h - 26), at(18, -h - 38), at(67, -28), at(74, h + 19));
+      pen('first', (u) => 4 * Math.sin(Math.PI * u), stem, true);
+      // Anchor leaves to arc length, even when the message is taller.
+      const node = along(stem);
+      for (const [u, a, c] of [
+        [0.18, 60, -27],
+        [0.31, 19, 45],
+        [0.43, 66, 2],
+        [0.57, -26, 53],
+        [0.7, 49, 34],
+        [0.83, -22, 49],
       ]) {
-        stroke(
-          'first',
-          18,
-          at(x, y),
-          at(x + a * 0.4 - c * 0.26, y + c * 0.4 + a * 0.26),
-          at(x + a * 0.6, y + c * 0.6),
-          at(x + a, y + c),
-        );
+        const [x, y] = node(u);
+        const leaf = (dx, dy) => [x + m * dx, y + dy];
+        stroke('first', 18, [x, y], leaf(a * 0.4 - c * 0.26, c * 0.4 + a * 0.26), leaf(a * 0.6, c * 0.6), leaf(a, c));
       }
       for (const [x, y, d] of [
         [89, 5, 10],

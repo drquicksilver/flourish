@@ -116,6 +116,7 @@ export const BLENDS = {
 
 // the second ink some ornaments bring with them when the words have only one
 export const SECOND = {
+  orchard: 'claret',
   filigree: 'claret',
   archive: 'russet',
   roses: 'claret',

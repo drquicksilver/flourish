@@ -24,8 +24,7 @@ export const CARDS = {
     text: 'Thank you',
     set: {
       hand: 'script',
-      ink: 'green',
-      ink2: 'claret',
+      ink: 'teal',
       ornament: 'orchard',
       lines: 0,
       flourish: 0,
