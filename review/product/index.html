@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flourish · A card for someone</title>
+<style>
+*{box-sizing:border-box}body{background:#f3efe6;color:#153331;margin:auto;max-width:1160px;padding:0 5vw 32px;font:16px/1.4 system-ui}
+header,nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #b4b9ae;margin-bottom:32px}
+strong,h1{font:italic 32px Georgia;margin:0}a{color:inherit}
+main{display:grid;grid-template-columns:1.65fr 1fr;gap:4vw;align-items:center}
+canvas#proof{display:block;width:100%;box-shadow:0 10px 26px #35261222;background:white;margin-bottom:16px}
+button,textarea{border:1px solid #9ea89c;border-radius:8px;background:transparent;color:inherit;font:inherit;padding:9px 12px;min-height:44px}
+button{cursor:pointer;flex:auto}button:hover,button[aria-pressed=true]{background:#d4e1d4;border-color:#235a48}
+button:disabled{opacity:.55;cursor:default}textarea{background:#fffdf8;width:100%;margin-top:10px;resize:vertical}
+p{margin:6px 0 16px;font-size:14px}label{font:bold 23px Georgia}nav{margin:10px 0}
+#save{background:#15483d;color:white}#warning{color:#922c16;font-weight:bold}
+#engine{position:fixed;left:-2200px;top:0;width:1120px;height:800px;visibility:hidden}
+@media(max-width:800px){main{display:block}header{margin-bottom:16px;padding:10px 0}strong{font-size:26px}button{padding:8px;font-size:15px}}
+@media print{header,nav,section,p,#engine{display:none}body{background:white;padding:0}main{display:block}canvas#proof{box-shadow:none;width:7in;max-width:100%;margin:auto}}
+</style>
+<header><strong>Flourish</strong><a href="../../" target="_blank" rel="noopener">Open separate bench ↗</a></header>
+<main>
+<div><canvas id="proof" width="1260" height="900" role="img"></canvas>
+<nav><button id="watch">Watch it written</button><button id="back" disabled>Undo design</button></nav>
+<p id="status" role="status">Preparing your card…</p></div>
+<section>
+<label for="words">Your message</label>
+<textarea rows="2" id="words" aria-describedby="help warning">For
+Alice</textarea>
+<p id="help">Use English letters, spaces and apostrophes. Enter starts a line. Up to 60 characters.</p>
+<p id="warning" role="alert"></p>
+<label id="design">Design</label>
+<nav id="styles" aria-labelledby="design"></nav>
+<nav><button id="vary">Vary placement</button><button id="mix">Surprise me</button></nav>
+<nav><button id="save" disabled>Save PNG</button><button id="printCard" disabled>Print…</button></nav>
+<p>7 × 5 in · 1260 × 900 px · Choose actual size to print.</p>
+</section></main>
+<canvas id="engine" aria-hidden="true"></canvas>
+<script type="module">
+import { Sheet } from '../../src/sheet.js';
+import { perform } from '../../src/performance.js';
+import { CARDS, clean } from '../../src/state.js';
+import { defaults } from '../../src/settings.js';
+const $ = id => document.getElementById(id);
+const sheet = new Sheet($('engine'), 180000), ctx = $('proof').getContext('2d');
+const keys = ['graceful','stillness','harvesting'];
+$('engine').style.width=1120/Math.min(3,devicePixelRatio)+'px';
+$('engine').style.height=800/Math.min(3,devicePixelRatio)+'px';
+let design = {key:keys[0],delta:0}, history = [], frame, timer, model, motion=false;
+function lock(value){
+ for(const id of ['save','printCard']) $(id).disabled=value;
+}
+function draw(t,flat){
+ const pending=sheet.draw(t,'ink','whole',flat);
+ ctx.fillStyle='#f9f7f1';ctx.fillRect(0,0,1260,900);
+ ctx.drawImage($('engine'),70,50,1120,800);
+ return pending;
+}
+function stop(){
+ cancelAnimationFrame(frame);motion=false;$('watch').textContent='Watch it written';
+}
+function update(){
+ clearTimeout(timer);stop();lock(true);
+ const raw=$('words').value, text=clean(raw.replaceAll('\n','/'));
+ const invalid=[...new Set(raw.match(/[^A-Za-z '\u2018\u2019\n]/gu))];
+ const error=!sheet.g?'WebGL 2 is required.':invalid.length?'Cannot draw '+invalid.map(c=>'‘'+c+'’').join(', ')+' yet. Edit your wording to continue.':
+ raw.length>60?'Shorten by '+(raw.length-60)+' characters.':
+ raw.split('\n').some(line=>!/[a-z]/i.test(line))?'Include letters on every line.':'';
+ $('warning').textContent=error;
+ $('words').setAttribute('aria-invalid',String(!!error));
+ const valid=!error;
+ $('watch').disabled=!valid;
+ $('back').disabled=!history.length;
+ for(const b of $('styles').children)b.setAttribute('aria-pressed',String(b.id===design.key));
+ if(error){
+  ctx.clearRect(0,0,1260,900);$('proof').setAttribute('aria-label','No preview');
+  $('status').textContent='Waiting for a valid message.';return;
+ }
+ const card=CARDS[design.key], p={...defaults(),...card.set,join:false};
+ p.arrange=(p.arrange-1+design.delta)%99+1;
+ model=perform(p,text,1.4,false);sheet.set(model,p);
+ draw(model.dur+10,true);
+ $('status').textContent=card.label+' · '+p.arrange+' · Flat ink proof'+(sheet.canSim?' · Watch for simulated ink':'');
+ $('proof').setAttribute('aria-label',card.label+' — '+text.replaceAll('/',' · '));
+ lock(false);
+}
+function change(key,delta){history.push(design);design={key,delta};update()}
+for(const k of keys){
+ const b=document.createElement('button');b.id=k;b.textContent=CARDS[k].label;
+ b.onclick=()=>change(k,0);$('styles').append(b);
+}
+$('vary').onclick=()=>change(design.key,design.delta+1);
+$('mix').onclick=()=>change(keys.filter(k=>k!==design.key)[Math.floor(Math.random()*2)],Math.floor(Math.random()*99));
+$('back').onclick=()=>{design=history.pop();update()};
+$('words').oninput=()=>{
+ stop();clearTimeout(timer);lock(true);$('watch').disabled=true;
+ $('status').textContent='Updating…';timer=setTimeout(update,300);
+};
+$('watch').onclick=()=>{
+ if(motion){update();return}
+ lock(true);motion=true;$('watch').textContent='Show flat proof';
+ $('status').textContent=sheet.canSim?'Writing with simulated ink…':'Writing with flat ink…';
+ let t=0,last=performance.now();
+ function tick(now){
+  t=Math.min(model.dur+10,t+Math.min(.1,(now-last)/1000));last=now;
+  const pending=draw(t,false);
+  if(t<model.dur+10||pending)frame=requestAnimationFrame(tick);
+  else{stop();lock(false);$('status').textContent=sheet.canSim?'Simulated ink · Ready to save':'Flat ink · Ready to save'}
+ }
+ frame=requestAnimationFrame(tick);
+};
+$('save').onclick=()=>{const a=document.createElement('a');a.download='Flourish.png';a.href=$('proof').toDataURL();a.click()};
+$('printCard').onclick=()=>window.print();
+update();
+</script></html>

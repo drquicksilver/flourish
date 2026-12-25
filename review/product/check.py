@@ -1,0 +1,31 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--enable-unsafe-swiftshader'])
+ for w,h in [(1366,768),(390,844)]:
+  p=b.new_page(viewport=dict(width=w,height=h),reduced_motion='reduce')
+  p.on('pageerror',lambda e:print(e))
+  p.add_init_script("""const ext=WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension=function(k){return k.includes('color_buffer')?null:ext.call(this,k)}""")
+  p.route('https://fonts.googleapis.com/**',lambda r:r.abort())
+  p.goto('http://127.0.0.1:8000/')
+  p.wait_for_selector('#arrangements button',timeout=120000)
+  def state():
+   print(p.evaluate('''()=>{let {text,A:{plan,theme,arrange}}=JSON.parse(localStorage['rhythm-bench-1']);return [text,plan,theme,arrange,own.value]}'''))
+  print(w,p.evaluate('''()=>[nogl.innerText,stage.offsetHeight,own.offsetTop,document.body.scrollHeight,document.querySelectorAll('main button').length,document.querySelectorAll('main input[type=range]').length]'''))
+  p.screenshot(path=f'start{w}.png')
+  p.locator('#arrangements button').first.evaluate('e=>e.click()')
+  p.fill('#own','For / Alice')
+  p.wait_for_timeout(750)
+  state()
+  p.evaluate('scrollTo(0,own.offsetTop-stage.offsetHeight-60)')
+  p.screenshot(path=f'vine{w}.png')
+  for id in ['surprise','another']:
+   p.eval_on_selector('#'+id,'e=>e.click()')
+   state()
+  p.fill('#own','Happy 30th, Zoë!')
+  p.wait_for_timeout(750)
+  state()
+  p.focus('#write')
+  p.screenshot(path=f'name{w}.png')
+  p.eval_on_selector('#arrangements button:last-child','e=>e.click()')
+  state()
+  p.close()
