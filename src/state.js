@@ -56,6 +56,24 @@ export const CARDS = {
       pause: 0.08,
     },
   },
+  poe: {
+    label: 'Edgar Allan Poe',
+    text: 'Edgar / Allan / Poe',
+    set: {
+      hand: 'black',
+      ink: 'sepia',
+      ink2: 'claret',
+      ornament: 'filigree',
+      lines: 0,
+      xh: 4.6,
+      cap: 1.5,
+      wash: 0.6,
+      drift: 0.15,
+      tempo: 45,
+      air: 3,
+      pause: 0.08,
+    },
+  },
 };
 // which card the bench is showing, if it hasn't been changed since
 export const cardOf = (text, p) =>
@@ -64,7 +82,7 @@ export const cardOf = (text, p) =>
   );
 // ready-made texts that are there to show plain letters, so they are never flourished
 export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
-export const HANDS = { italic: 'Italic', script: 'Script', deco: 'Deco', uncial: 'Uncial' };
+export const HANDS = { italic: 'Italic', script: 'Script', deco: 'Deco', uncial: 'Uncial', black: 'Blackletter' };
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };

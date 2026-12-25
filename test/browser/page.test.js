@@ -99,6 +99,7 @@ test('one tap on a card sets up the whole piece', { timeout: 120_000 }, async ()
   for (const [name, hand, ink] of [
     ['Mysterious Affair', 'deco', 'navy'],
     ['Winter’s Tale', 'uncial', 'slate'],
+    ['Edgar Allan Poe', 'black', 'sepia'],
     ['Merry Christmas', 'script', 'green'],
   ]) {
     const card = page.locator('#cards button', { hasText: name });

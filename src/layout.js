@@ -1,4 +1,5 @@
 // Layout: letters into words, words into lines.
+import * as black from './black.js';
 import * as deco from './deco.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
@@ -104,6 +105,18 @@ HANDS.uncial = {
   nest: (p) => ({ least: 1.8 * p.xh, clear: 0.3 * p.xh, slide: 0 }),
   // the second ink is for capitals
   slot: (ch) => (ch >= 'A' && ch <= 'Z' ? 1 : 0),
+};
+HANDS.black = {
+  setWord: black.setWord,
+  wordGap: black.wordGap,
+  flourish: () => [],
+  lean: () => 0,
+  pitch: (p) => p.xh * (1.1 + 0.8 * p.asc),
+  centred: true,
+  nest: (p) => ({ least: 1.62 * p.xh, clear: 0.3 * p.xh, slide: 0.5 * p.xh }),
+  // the second ink is dropped into the first as it goes along
+  slot: () => 0,
+  mingled: true,
 };
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 
@@ -211,6 +224,7 @@ export function setLines(p, text, aspect) {
           pts: s.pts.map(put),
           put,
           row: r,
+          mingled: two && hand.mingled,
           slot: two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
           opens: s.L === first,
           closes: s.L === last,
@@ -244,7 +258,15 @@ export function setLines(p, text, aspect) {
     inks = palette(p);
   // 'first' and 'second' are whatever inks the words are in
   const slotOf = (ink) =>
-    ink === 'first' ? 0 : ink === 'second' ? (two ? 1 : 0) : inks.indexOf(inks.includes(ink) ? ink : 'gold');
+    ink === 'first'
+      ? 0
+      : ink === 'second'
+        ? two
+          ? 1
+          : p.ornament === 'filigree'
+            ? inks.indexOf('claret')
+            : 0
+        : inks.indexOf(inks.includes(ink) ? ink : 'gold');
   const late = [...(hand.trim ? hand.trim(p, [...out], pitch) : []), ...extra.strokes].map((s) => ({
     pointed: true,
     flick: false,

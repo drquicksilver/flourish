@@ -49,14 +49,14 @@ export function perform(p, text, aspect, flat = false) {
   let len = 0,
     time = 0;
   for (const s of strokes) {
-    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0, c0 = 0] = s.pts[0];
-    const q = [[x0, y0, t0, f0, w0, c0]];
+    const [x0, y0, t0 = s.turn || 0, f0 = 0, w0 = 0, c0 = 0, m0 = 0] = s.pts[0];
+    const q = [[x0, y0, t0, f0, w0, c0, m0]];
     let acc = 0;
     for (let i = 1; i < s.pts.length; i++) {
       // points may carry a nib turn of their own, how freely the pen moves there (0 to 1),
       // for a pointed pen, how wide the line is, and how much extra ink is left there (1 for twice as much)
       let [ax, ay, at = s.turn || 0, af = 0, aw = 0] = s.pts[i - 1];
-      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0, bc = 0] = s.pts[i];
+      const [bx, by, bt = s.turn || 0, bf = 0, bw = 0, bc = 0, bm = 0] = s.pts[i];
       let d = Math.hypot(bx - ax, by - ay);
       while (acc + d >= STEP) {
         const f = (STEP - acc) / d;
@@ -65,7 +65,7 @@ export function perform(p, text, aspect, flat = false) {
         at += (bt - at) * f;
         af += (bf - af) * f;
         aw += (bw - aw) * f;
-        q.push([ax, ay, at, af, aw, bc]);
+        q.push([ax, ay, at, af, aw, bc, bm]);
         d = Math.hypot(bx - ax, by - ay);
         acc = 0;
       }
@@ -173,7 +173,7 @@ export function perform(p, text, aspect, flat = false) {
             (1 + (a[5] || 0)),
           a[2],
           s.pointed ? ribbon(s.q, i, s.level) : null,
-          s.slot || 0,
+          s.mingled && a[6] ? 1 : s.slot || 0, // the second ink can be dropped in part of the way along
         ]);
       }
     });

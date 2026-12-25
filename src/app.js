@@ -208,7 +208,7 @@ function sync() {
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
   $('decoonly').hidden = p.hand !== 'deco';
-  $('uncialonly').hidden = p.hand !== 'uncial';
+  $('uncialonly').hidden = !['uncial', 'black'].includes(p.hand);
   $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
   if (document.activeElement !== $('own')) $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;

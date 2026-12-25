@@ -96,60 +96,68 @@ function letter(p, ch, seed) {
 // ---- Spacing: the same white between any two letters, however round they are
 const BINS = 24, // from the line to the top of a small letter
   TALL = 42; // and on up past the ascenders
-function profile(p, ch) {
-  const strokes = letter(p, ch, 1),
-    left = Array(TALL).fill(1e3),
-    right = Array(TALL).fill(-1e3);
-  for (const s of strokes) {
-    const nib = nibCorners(nibAngle(p, s[0][2]));
-    for (const [x, y] of s)
-      for (const [a, b] of nib) {
-        const bin = Math.floor(((y + b) / p.xh) * BINS);
-        if (bin < 0 || bin >= TALL) continue;
-        const k = bin;
-        left[k] = Math.min(left[k], x + a);
-        right[k] = Math.max(right[k], x + a);
-      }
+// Works for any broad-nib hand: letter(p, character, seed) gives its strokes. white is how much to leave between
+// letters on average, and near the least anywhere, in letter heights
+export function spacer(letter, { white: want, near: least }) {
+  function profile(p, ch) {
+    const strokes = letter(p, ch, 1),
+      left = Array(TALL).fill(1e3),
+      right = Array(TALL).fill(-1e3);
+    for (const s of strokes) {
+      const nib = nibCorners(nibAngle(p, s[0][2]));
+      for (const [x, y] of s)
+        for (const [a, b] of nib) {
+          const bin = Math.floor(((y + b) / p.xh) * BINS);
+          if (bin < 0 || bin >= TALL) continue;
+          const k = bin;
+          left[k] = Math.min(left[k], x + a);
+          right[k] = Math.max(right[k], x + a);
+        }
+    }
+    return { left, right };
   }
-  return { left, right };
-}
 
-let cache = {},
-  cacheKey = '';
-// from one letter's origin to the next
-export function advance(p, a, b) {
-  const key = [p.angle, p.xh, p.width, p.asc, p.cap, p.space].join();
-  if (key !== cacheKey) [cache, cacheKey] = [{}, key];
-  if (cache[a + b]) return cache[a + b];
-  const X = p.xh,
-    A = profile(p, a),
-    B = profile(p, b),
-    // an apostrophe has only its own height to go by
-    bins = [...Array(BINS).keys()],
-    reach = Math.max(...A.right.slice(0, BINS + 6)),
-    from = Math.min(...B.left.slice(0, BINS + 6));
-  const white = (adv) =>
-    bins.reduce(
-      (sum, k) =>
-        sum + Math.min(0.4 * X, Math.min(B.left[k], from + 0.4 * X) + adv - Math.max(A.right[k], reach - 0.4 * X)),
-      0,
-    ) / BINS;
-  let near = -1e3;
-  for (let k = 0; k < TALL; k++)
-    for (const d of [-1, 0, 1]) if (k + d >= 0 && k + d < TALL) near = Math.max(near, A.right[k] - B.left[k + d]);
-  let adv = Math.max(near + 0.06 * X, reach - from - 0.42 * X);
-  while (white(adv) < 0.215 * X * p.space) adv += 0.005 * X;
-  return (cache[a + b] = adv);
-}
+  let cache = {},
+    cacheKey = '';
+  // from one letter's origin to the next
+  function advance(p, a, b) {
+    const key = [p.angle, p.xh, p.width, p.asc, p.cap, p.space].join();
+    if (key !== cacheKey) [cache, cacheKey] = [{}, key];
+    if (cache[a + b]) return cache[a + b];
+    const X = p.xh,
+      A = profile(p, a),
+      B = profile(p, b),
+      // an apostrophe has only its own height to go by
+      bins = [...Array(BINS).keys()],
+      reach = Math.max(...A.right.slice(0, BINS + 6)),
+      from = Math.min(...B.left.slice(0, BINS + 6));
+    const white = (adv) =>
+      bins.reduce(
+        (sum, k) =>
+          sum + Math.min(0.4 * X, Math.min(B.left[k], from + 0.4 * X) + adv - Math.max(A.right[k], reach - 0.4 * X)),
+        0,
+      ) / BINS;
+    let near = -1e3;
+    for (let k = 0; k < TALL; k++)
+      for (const d of [-1, 0, 1]) if (k + d >= 0 && k + d < TALL) near = Math.max(near, A.right[k] - B.left[k + d]);
+    let adv = Math.max(near + least * X, reach - from - 0.42 * X);
+    while (white(adv) < want * X * p.space) adv += 0.005 * X;
+    return (cache[a + b] = adv);
+  }
 
-export function setWord(p, text, first = 0) {
-  const strokes = [];
-  let x = -Math.min(...profile(p, text[0]).left);
-  [...text].forEach((ch, i, all) => {
-    for (const s of letter(p, ch, first + i))
-      strokes.push({ pts: s.map(([a, ...rest]) => [x + a, ...rest]), L: first + i, sites: [] });
-    if (i + 1 < all.length) x += advance(p, ch, all[i + 1]);
-  });
-  return { strokes, w: x + Math.max(...profile(p, text.at(-1)).right), text, first };
+  function setWord(p, text, first = 0) {
+    const strokes = [];
+    let x = -Math.min(...profile(p, text[0]).left);
+    [...text].forEach((ch, i, all) => {
+      for (const s of letter(p, ch, first + i))
+        strokes.push({ pts: s.map(([a, ...rest]) => [x + a, ...rest]), L: first + i, sites: [] });
+      if (i + 1 < all.length) x += advance(p, ch, all[i + 1]);
+    });
+    return { strokes, w: x + Math.max(...profile(p, text.at(-1)).right), text, first };
+  }
+  return { advance, setWord };
 }
+const spacing = spacer(letter, { white: 0.215, near: 0.06 });
+export const { advance, setWord } = spacing;
+
 export const wordGap = (p) => 0.42 * p.xh * p.space;

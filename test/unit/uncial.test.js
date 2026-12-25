@@ -45,7 +45,7 @@ test('the second ink is for capitals', () => {
 
 test('every hand can write an apostrophe, straight or curly', () => {
   assert.equal(clean('Winter’s'), "Winter's");
-  for (const hand of ['italic', 'script', 'deco', 'uncial']) {
+  for (const hand of ['italic', 'script', 'deco', 'uncial', 'black']) {
     assert.ok(canWrite("Mary's", hand));
     const p = steady({ hand }),
       { strokes } = setLines(p, "Mary's cat's".replace('cat', hand === 'script' ? 'emma' : 'cat'), 3);

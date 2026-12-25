@@ -37,15 +37,16 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/settings.js` | Every slider, its limits and default; inks and papers | |
 | `src/letters.js` | The letter forms, as pen strokes | geometry |
 | `src/spacing.js` | The gap between any two letters, measured from their shapes | letters |
-| `src/layout.js` | Letters into words, words into lines | spacing, script, deco, uncial, both flourish modules, ornament |
+| `src/layout.js` | Letters into words, words into lines | spacing, script, deco, uncial, black, both flourish modules, ornament |
 | `src/flourish.js` | Where a stroke can be extended, and which extension to choose | geometry |
 | `src/script.js` | The script hand: joined letters, pressure, and the spline behind its ovals | |
 | `src/swash.js` | Script's flourishes, which may cross other strokes | script |
 | `src/deco.js` | The deco hand: capitals in two sizes, their spacing, and drop lines | script |
 | `src/uncial.js` | The uncial hand: round letters for a nib held nearly flat | geometry, script |
+| `src/black.js` | Blackletter: textura small letters and ornate capitals | geometry, script, uncial |
 | `src/plait.js` | Knotwork panels of any shape: a plait on a grid, with some crossings broken and rejoined | knot, geometry |
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
-| `src/ornament.js` | Sprigs, holly, deco corners and a knotted frame, and finding room for them | script, geometry |
+| `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |

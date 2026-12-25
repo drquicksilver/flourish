@@ -81,6 +81,8 @@ export const INKS = {
   slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
   storm: { label: 'Storm', absorb: [3.5, 3.3, 2.75], pale: 0.12 },
   bronze: { label: 'Bronze', absorb: [1.75, 2.35, 3.7], pale: 0.1 },
+  sepia: { label: 'Sepia black', absorb: [5.1, 5.6, 6], pale: 0.06 },
+  claret: { label: 'Claret', absorb: [2.3, 5.6, 4.6], pale: 0.08 },
   gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
 };
 // feel: the ink sliders that choosing this paper sets
@@ -98,6 +100,7 @@ export function palette(p) {
   if (p.ornament === 'knots') more.push('bronze');
   if ((p.ornament && !['none', 'knots'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0)) more.push('gold');
   if (p.ornament === 'holly') more.push('green', 'crimson');
+  if (p.ornament === 'filigree' && keys.length < 2) more.push('claret');
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
   return keys;
 }

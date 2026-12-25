@@ -11,6 +11,7 @@ export const ORNAMENTS = {
   holly: 'Holly and gold',
   deco: 'Deco corners',
   knots: 'Celtic knots',
+  filigree: 'Filigree',
 };
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards
@@ -101,6 +102,155 @@ const DESIGNS = {
     dot('crimson', -0.1, -0.06, 0.085),
   ],
 };
+// a thorn growing out of a leaf: broad where it joins, and drawn out to a point
+const thorn = (ink, wide, [x0, y0], [x1, y1]) => ({
+  ink,
+  pts: Array.from({ length: 13 }, (_, i) => [x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12]),
+  width: (t) => 0.012 + wide * (1 - t) ** 1.3,
+});
+
+// Filigree: gold hairlines that swell into leaves, dark half-moons, and long stars. These keep the way up they are drawn;
+// those for the right-hand side are drawn for the left and turned over
+// prettier-ignore
+const swell = (ink, thin, thick, at, spread, points) => {
+  const pts = line(points);
+  return { ink, pts, width: (t) => thin + thick * Math.exp(-(((t - at) / spread) ** 2)) * Math.min(1, 12 * Math.min(t, 1 - t)) };
+};
+// prettier-ignore
+const HALFMOON = [
+  swell('claret', 0.02, 0.15, 0.55, 0.2, [[0.16, 0.27], [0.06, 0.31], [-0.06, 0.2], [-0.05, 0], [0.07, -0.17]]),
+  thorn('claret', 0.13, [-0.05, 0.09], [0.09, 0.05]), // the barb inside its curve
+];
+// prettier-ignore
+Object.assign(DESIGNS, {
+  // the tall scroll at each side: a leaf on its back, and two curls crossing it
+  scroll: [
+    swell('gold', 0.026, 0.14, 0.42, 0.11, [[0.34, 0.86], [0.12, 0.9], [-0.2, 0.62], [-0.34, 0.12], [-0.1, -0.44], [0.28, -0.62], [0.5, -0.48], [0.36, -0.32], [0.08, -0.42], [-0.12, -0.72]]),
+    thorn('gold', 0.16, [-0.3, 0.1], [-0.5, -0.02]),
+    swell('gold', 0.028, 0.05, 0.12, 0.12, [[0.46, 1.16], [0.36, 1.3], [0.1, 1.16], [0.02, 0.8], [0.24, 0.5], [0.52, 0.46], [0.62, 0.68]]),
+  ],
+  // the lower one, ending in a dark leaf
+  crook: [
+    swell('claret', 0.024, 0.17, 0.62, 0.15, [[0.42, 0.46], [0.3, 0.6], [0.04, 0.5], [-0.18, 0.14], [-0.08, -0.26], [0.2, -0.46], [0.5, -0.54]]),
+    thorn('claret', 0.15, [-0.06, -0.2], [0.14, -0.12]),
+    drop('gold', 0.06, [0.1, 0.16], [0.3, -0.06]),
+  ],
+  halfmoon: HALFMOON,
+  halfmoonUp: HALFMOON.map((o) => ({ ...o, pts: o.pts.map(([x, y]) => [x, -y]) })),
+  star: [
+    swell('gold', 0.016, 0.17, 0.5, 0.1, [[-0.34, 0], [-0.1, 0.004], [0.1, -0.004], [0.34, 0]]),
+  ],
+  // long ribbons for the spaces between lines
+  ribbon: [
+    swell('gold', 0.022, 0.1, 0.38, 0.17, [[-1, -0.16], [-0.94, 0.06], [-0.62, 0.14], [-0.1, 0], [0.4, -0.12], [0.86, -0.04], [1, 0.2], [0.84, 0.3], [0.72, 0.18]]),
+    swell('gold', 0.018, 0.045, 0.5, 0.2, [[-0.62, 0], [-0.3, -0.12], [0.06, -0.24]]),
+  ],
+  // and one that crosses itself, for underneath
+  eight: [
+    swell('gold', 0.022, 0.09, 0.62, 0.13, [[0.5, 0.17], [0.42, 0.25], [0.1, 0.06], [-0.4, -0.18], [-0.82, -0.1], [-0.8, 0.12], [-0.45, 0.18], [0.1, 0], [0.55, -0.12], [0.88, 0], [0.86, 0.16]]),
+  ],
+});
+// where each goes: which side, where between the bottom (-1) and the top (1), and how much it matters to be there
+const FILIGREE = [
+  { name: 'ribbon', side: 0, at: null, inner: true },
+  { name: 'ribbon', side: 0, at: null, inner: true },
+  { name: 'eight', side: 0, at: -1.15 },
+  { name: 'scroll', side: -1, at: 0.62 },
+  { name: 'scroll', side: 1, at: 0.3 },
+  { name: 'crook', side: 1, at: -0.3 },
+  { name: 'crook', side: -1, at: 0.0 },
+  { name: 'star', side: -1, at: -0.28 },
+  { name: 'star', side: 1, at: 0.0 },
+  { name: 'halfmoon', side: -1, at: -0.5 },
+  { name: 'halfmoon', side: 1, at: -0.55 },
+  { name: 'halfmoonUp', side: -1, at: -0.85 },
+  { name: 'halfmoonUp', side: 1, at: -0.9 },
+  { name: 'star', side: 1, at: -0.7 },
+];
+
+function filigree(p, strokes) {
+  const X = p.xh,
+    space = clearances(
+      strokes.flatMap((s) => s.pts),
+      X,
+      3,
+    ),
+    { x0, x1, y0, y1 } = space.box,
+    [cx, cy, ry] = [(x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) / 2],
+    placed = [];
+  // how far from the words themselves, for keeping the small ones close
+  const words = clearances(
+    strokes.flatMap((s) => s.pts),
+    X,
+    3,
+  );
+  // one line of writing has room for only some of these
+  const rows = Math.max(...strokes.map((s) => s.row)) + 1,
+    wanted = FILIGREE.filter(({ name, at, inner }) =>
+      inner ? rows > 1 : rows > 1 || (at !== null && !/moon/.test(name)),
+    );
+  wanted.forEach(({ name, side, at, inner }, n) => {
+    const design = DESIGNS[name],
+      outline = design.flatMap((s) => s.pts.filter((_, i) => i % 4 === 0 || i === s.pts.length - 1)),
+      big = name === 'scroll' || name === 'crook' || name === 'ribbon';
+    let best = null;
+    for (const flip of side ? [-side] : [1, -1])
+      for (const scale of big ? [1.15, 1, 0.85, 0.7] : [1.1, 0.95, 0.8])
+        for (const angle of name === 'star' ? [0] : name === 'ribbon' ? [0, 0.12, -0.12] : [0, 0.2, -0.2, 0.4, -0.4])
+          for (let y = y0 - 1.1; y <= y1 + 1; y += 0.12)
+            for (let x = side > 0 ? cx : x0 - 1.4; x <= (side < 0 ? cx : x1 + 1.4); x += 0.12) {
+              const here = space.at(x, y);
+              if (here < 0.1 || here > (name === 'star' ? 0.62 : 1.8)) continue;
+              if (inner && (y < y0 + 0.4 || y > y1 - 0.8)) continue;
+              const c = Math.cos(angle) * scale,
+                s = Math.sin(angle) * scale;
+              const off = at === null ? 0 : Math.abs((y - cy) / ry - at);
+              const start =
+                1.5 * scale -
+                1.1 * off -
+                0.25 * Math.abs(angle) -
+                (big ? 0 : 1.2 * Math.max(0, words.at(x, y) - 0.75)) -
+                (side || inner ? 0 : 0.4 * Math.abs(x - cx)) +
+                0.3 * wander(n * 17 + Math.round(x * 3) * 5 + Math.round(y * 3) * 41, p.arrange + 90);
+              if (best && start < best.score) continue;
+              let sum = 0,
+                near = 9;
+              for (const [a, b] of outline) {
+                const d = space.at(x + flip * (a * c - b * s), y + a * s + b * c);
+                near = Math.min(near, d);
+                sum += d;
+                if (near < 0.27) break;
+              }
+              if (near < 0.27) continue;
+              const score = start - 1.15 * (sum / outline.length); // tucked in close
+              if (!best || score > best.score) best = { score, x, y, c, s, flip, scale, name };
+            }
+    if (!best) return;
+    const { x, y, c, s, flip, scale } = best;
+    best.strokes = design.map((part) => {
+      const last = part.pts.length - 1;
+      return {
+        ink: part.ink === 'claret' ? 'second' : part.ink,
+        pts: part.pts.map(([a, b], i) => [
+          (x + flip * (a * c - b * s)) * X,
+          (y + a * s + b * c) * X,
+          0,
+          1,
+          Math.max(HAIRLINE * 0.7, part.width(i / last) * X * scale),
+        ]),
+      };
+    });
+    space.add(best.strokes.flatMap((o) => o.pts));
+    placed.push(best);
+  });
+  // gold first, down one side and up the other
+  const drawn = [...placed].sort((a, b) => Math.atan2(a.x - cx, a.y - cy) - Math.atan2(b.x - cx, b.y - cy));
+  return {
+    strokes: drawn.flatMap((o) => o.strokes),
+    placed: placed.map(({ name, x, y }) => ({ name, x: x * X, y: y * X })),
+  };
+}
+
 const GOLD = ['spray', 'dots', 'tendril', 'spray', 'dots', 'tendril', 'dots', 'dots'];
 const SETS = {
   gold: GOLD,
@@ -485,6 +635,7 @@ function knotted(p, strokes) {
 export function ornament(p, strokes) {
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
+  if (p.ornament === 'filigree' && strokes.length) return filigree(p, strokes);
   const set = SETS[p.ornament];
   if (!set || !strokes.length) return { strokes: [], placed: [] };
   const X = p.xh,
