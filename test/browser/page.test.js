@@ -2,7 +2,7 @@
 //   npx playwright install chromium    once
 //   CHROME_PATH=/usr/bin/google-chrome to use a browser you already have
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import { serve } from '../../tools/serve.js';
 
@@ -13,6 +13,10 @@ before(async () => {
     executablePath: process.env.CHROME_PATH || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
+});
+// a page left open goes on simulating its ink, and slows down every test after it
+afterEach(async () => {
+  for (const context of browser.contexts()) await context.close();
 });
 after(async () => {
   await browser?.close();
