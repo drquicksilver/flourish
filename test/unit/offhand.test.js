@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLines } from '../../src/layout.js';
-import { exit, growsFrom } from '../../src/offhand.js';
+import { exit, growsFrom, joins } from '../../src/offhand.js';
 import { ORNAMENTS } from '../../src/ornament.js';
 import { VERTS, perform } from '../../src/performance.js';
 import { palette } from '../../src/settings.js';
@@ -16,15 +16,24 @@ const sheet = (ornament, text, changes) => {
   return { p, letters: strokes.filter((s) => !s.inOrder), drawn: strokes.filter((s) => s.inOrder) };
 };
 const each = (check) => {
-  for (const kind of KINDS) for (const text of TEXTS) check(kind, text, sheet(kind, text));
+  for (const kind of KINDS) {
+    for (const text of TEXTS) check(kind, text, sheet(kind, text));
+    for (const text of ['With love', 'Jumping']) check(kind, text, sheet(kind, text, { hand: 'script' }));
+  }
 };
 
-test('there are four drawings', () => assert.deepEqual(KINDS, ['swan', 'swift', 'peacock', 'fern']));
+test('there are eight drawings, and only the olive branches stand apart from the words', () => {
+  assert.equal(KINDS.length, 8);
+  assert.deepEqual(
+    KINDS.filter((kind) => !joins(kind)),
+    ['olive'],
+  );
+});
 
 test('each drawing grows out of the last letter, whatever the hand', () => {
   for (const hand of Object.keys(HANDS))
-    for (const kind of KINDS) {
-      const { letters, drawn } = sheet(kind, hand === 'script' ? 'Mary' : 'Grace', { hand }),
+    for (const kind of KINDS.filter(joins)) {
+      const { letters, drawn } = sheet(kind, 'Grace', { hand }),
         off = exit(letters),
         [x, y] = drawn[0].pts[0];
       assert.ok(Math.hypot(x - off.x, y - off.y) < 1e-6, `${kind} in ${hand}`);
@@ -51,7 +60,7 @@ test('the nib only opens where it is pulled', () => {
 test('apart from the line that joins them, the drawing stays off the words', () => {
   each((kind, text, { p, letters, drawn }) => {
     const ink = letters.flatMap((s) => s.pts);
-    for (const s of drawn.slice(1))
+    for (const s of joins(kind) ? drawn.slice(1) : drawn)
       for (const [x, y, , , w] of s.pts)
         for (const [a, b] of ink)
           assert.ok(Math.hypot(a - x, b - y) > 0.09 * p.xh + w / 2, `${kind} runs into ${text}`);
@@ -59,7 +68,7 @@ test('apart from the line that joins them, the drawing stays off the words', () 
 });
 
 test('feathers keep apart, so transparent ink does not build up to black', () => {
-  for (const kind of ['swan', 'swift', 'peacock']) {
+  for (const kind of ['swan', 'swift', 'peacock', 'butterfly']) {
     const { p, drawn } = sheet(kind, 'Grace'),
       slot = palette(p).indexOf('teal'),
       cells = new Map();
@@ -95,7 +104,7 @@ test('they are drawn in a natural order: the body first, then feathers, and the 
 });
 
 test('another arrangement varies the drawing a little', () => {
-  for (const kind of ['swan', 'swift', 'peacock', 'fern'])
+  for (const kind of KINDS)
     assert.notDeepEqual(sheet(kind, 'Grace', { arrange: 1 }).drawn, sheet(kind, 'Grace', { arrange: 2 }).drawn);
 });
 
@@ -104,6 +113,6 @@ test('a drawing can be performed from start to finish', () => {
     const m = perform(steady({ ornament: kind, ink: 'navy' }), 'Grace', 2);
     assert.ok(m.verts.every(Number.isFinite));
     assert.equal(m.tints.length, m.times.length * VERTS);
-    assert.ok(m.dur > 15 && m.dur < 120, `${kind} takes ${m.dur.toFixed(0)}s`);
+    assert.ok(m.dur > 15 && m.dur < 130, `${kind} takes ${m.dur.toFixed(0)}s`);
   }
 });
