@@ -18,7 +18,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Two hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down. Script has 11 letters so far, enough for "Merry Christmas".
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
 - **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion and gold are opaque, and gold is metal.
-- **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, load the second and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
+- **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, take the second for each initial and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
 - **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.

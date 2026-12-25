@@ -212,6 +212,9 @@ function dropIn(p, strokes, n) {
   return out;
 }
 
+// The first letter of a word, and any other capital that stands among small letters
+const isInitial = (text, i) => i === 0 || (/\p{Lu}/u.test(text[i]) && /\p{Ll}/u.test(text));
+
 // aspect is the sheet's width over its height
 export function setLines(p, text, aspect) {
   const hand = handOf(p);
@@ -285,6 +288,7 @@ export function setLines(p, text, aspect) {
           row: r,
           merged, // both inks go into it
           slot: merged ? 0 : two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
+          initial: isInitial(o.text, s.L - o.first),
           opens: s.L === first,
           closes: s.L === last,
           lineEnd: last, // index of the line's last letter, for strokes that run through several

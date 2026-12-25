@@ -4,7 +4,7 @@ import { setLines } from './layout.js';
 
 export const VERTS = 12; // vertices per ink step, four floats each: x, y, speed, film
 
-const REFILL = 46; // how far a pen loaded with two colours writes before it is loaded again
+const FADE = 20; // how far the second ink colours the first, in nib widths, once an initial is finished
 
 // How much of the second ink is under one part of the nib, `side` from -1 to 1, after writing `since` nib widths
 function tint(blend, side, since) {
@@ -14,8 +14,9 @@ function tint(blend, side, since) {
   };
   // a colour on each corner: they meet and mingle in the middle, and the line between them wanders a little
   if (blend === 'split') return ease(-0.45, 0.75, side + 0.22 * wander(Math.floor(since / 6), 80));
-  // the second ink was put on last, so it leaves first
-  if (blend === 'loaded') return 0.95 * (1 - ease(5, REFILL * 0.75, since + 3 * side));
+  // initials are in the second ink, as rubricators wrote them. It goes on over a nib already full of the first,
+  // so it leaves first, and what is left of it runs out through the next letter
+  if (blend === 'loaded') return 0.96 * (1 - ease(1, FADE, since + side));
   return 0;
 }
 
@@ -124,6 +125,8 @@ export function perform(p, text, aspect, flat = false) {
     load = 1,
     was = 0,
     used = 0,
+    since = 0, // how far it has written since the last initial
+    initial = strokes[0]?.L,
     held = strokes[0]?.slot || 0; // the ink in the pen
   for (const s of strokes) {
     const from = path.length;
@@ -132,12 +135,16 @@ export function perform(p, text, aspect, flat = false) {
     let dipped = false;
     // a second pen, in the other hand, drops ink in: there's no trip to the inkwell for that
     const other = !s.dab && (s.slot || 0) !== held,
-      reload = s.merged && p.blend === 'loaded' && used > REFILL;
+      reload = s.initial && p.blend === 'loaded' && s.L !== initial;
     if (last && !s.dab && (other || reload || load < (s.pointed ? 0.5 : 0.27) || load < need * 0.6)) {
       dipped = true;
       held = s.slot || 0;
       load = 1;
       used = 0;
+    }
+    if (s.initial) {
+      initial = s.L;
+      since = 0;
     }
     if (dipped) {
       const [ax, ay] = last,
@@ -181,6 +188,7 @@ export function perform(p, text, aspect, flat = false) {
       path.push([a[0], a[1], 0, t, s.v[i], a[2]]);
       if (i) {
         if (!s.dab) used += STEP;
+        if (!s.initial) since += STEP;
         if (!s.dab) load = Math.max(0, load - (s.pointed ? draws(a) : STEP) / p.dip);
         ink.push([
           s.q[i - 1],
@@ -194,7 +202,7 @@ export function perform(p, text, aspect, flat = false) {
           a[2],
           s.pointed ? ribbon(s.q, i, s.level) : null,
           s.slot || 0,
-          s.merged ? used : -1, // how far it has written since the pen was last filled
+          s.merged ? (p.blend === 'loaded' ? since : used) : -1, // how far it has written since that ink was taken
         ]);
       }
     });

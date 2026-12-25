@@ -33,13 +33,27 @@ test('with an ink on each corner of the nib, a stem is dark on one side and colo
   }
 });
 
-test('a loaded pen runs from the second ink into the first, then is loaded again', () => {
-  const s = shares(write('minimum minimum', { blend: 'loaded' }));
-  assert.ok(s[0] > 0.85);
-  // it only ever changes gradually, except at the inkwell
-  const jumps = s.slice(1).filter((v, i) => Math.abs(v - s[i]) > 0.25);
-  assert.ok(jumps.length >= 1 && jumps.length <= 6, `${jumps.length} fillings`);
-  assert.ok(Math.min(...s) < 0.05);
+test('initials take the second ink, which runs out into the first through the next letter', () => {
+  for (const hand of ['black', 'italic', 'uncial']) {
+    const s = shares(write('minimum minimum', { hand, blend: 'loaded' })),
+      red = s.map((v) => v > 0.85),
+      runs = red.filter((v, i) => v && !red[i - 1]).length;
+    assert.equal(runs, 2, `${hand}: one for each word`);
+    assert.ok(red[0]);
+    // it only changes suddenly at the inkwell, when the second word begins
+    assert.equal(s.slice(1).filter((v, i) => Math.abs(v - s[i]) > 0.25).length, 1, hand);
+    // most of each word is in the first ink alone
+    assert.ok(s.filter((v) => v < 0.05).length > 0.5 * s.length, hand);
+  }
+});
+
+test('a capital inside a word is an initial too, but not in a word that is all capitals', () => {
+  const starts = (text, changes) => {
+    const s = shares(write(text, { blend: 'loaded', ...changes }));
+    return s.filter((v, i) => v > 0.85 && !(s[i - 1] > 0.85)).length;
+  };
+  assert.equal(starts('AllanPoe'), 2);
+  assert.equal(starts('POE', { hand: 'italic' }), 1);
 });
 
 test('ink is dropped into strokes the moment they are written, from a second pen', () => {

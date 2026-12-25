@@ -96,7 +96,7 @@ export const PAPERS = {
 export const BLENDS = {
   apart: 'Kept apart',
   split: 'Both on the nib', // a colour brushed onto each corner of the nib
-  loaded: 'Loaded in turn', // the second brushed on behind the first, so one runs into the other
+  loaded: 'Coloured initials', // the second for each initial, running out into the first
   drop: 'Dropped in', // touched into the letters while they are still wet
 };
 
