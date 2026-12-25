@@ -17,6 +17,24 @@ export function choices(rowId, labels, onPick) {
   return (current) => buttons.forEach(([key, button]) => press(button, key === current));
 }
 
+// a menu for when there are too many choices for buttons; returns a function that shows which is chosen
+export function menu(rowId, name, labels, groups, onPick) {
+  const select = document.createElement('select');
+  select.id = `${rowId}-menu`;
+  select.setAttribute('aria-label', name);
+  for (const [title, keys] of Object.entries(groups)) {
+    const group = document.createElement('optgroup');
+    group.label = title;
+    for (const key of keys) group.append(new Option(labels[key], key));
+    select.append(group);
+  }
+  select.onchange = () => onPick(select.value);
+  $(rowId).append(select);
+  return (current) => {
+    select.value = current;
+  };
+}
+
 // a column of sliders; returns a function that shows a set of values
 export function sliders(columnId, set, onInput, onRelease) {
   const rows = Object.entries(set).map(([key, s]) => {

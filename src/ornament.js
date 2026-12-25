@@ -4,6 +4,7 @@ import { wander } from './geometry.js';
 import { interlace, ring, triquetra, twist } from './knot.js';
 import { growsFrom, offhand } from './offhand.js';
 import { design, draw, flipDiagonal, flipX, flipY, halfTurn, rectangle } from './plait.js';
+import { archive, candle } from './rules.js';
 import { HAIRLINE, smooth } from './script.js';
 
 export const ORNAMENTS = {
@@ -13,6 +14,8 @@ export const ORNAMENTS = {
   deco: 'Deco corners',
   knots: 'Celtic knots',
   filigree: 'Filigree',
+  candle: 'Square corners',
+  archive: 'Crossed rules',
   swan: 'Swan',
   swift: 'Swift',
   peacock: 'Peacock',
@@ -32,6 +35,14 @@ export const ORNAMENTS = {
   seal: 'Oval seal',
   corners: 'Tied corners',
   lace: 'Lace',
+};
+
+// how they are grouped in the menu
+export const ORNAMENT_GROUPS = {
+  Ornaments: ['none', 'gold', 'holly', 'deco', 'knots', 'filigree', 'candle', 'archive'],
+  Creatures: ['swan', 'swift', 'peacock', 'butterfly', 'koi', 'hummingbird'],
+  Plants: ['fern', 'blossom', 'barley', 'olive', 'roses', 'grapes'],
+  'Shapes and borders': ['heart', 'nautilus', 'windrose', 'chain', 'seal', 'corners', 'lace'],
 };
 
 // ---- Parts. Everything is in x-heights around the ornament's own middle, growing upwards
@@ -655,6 +666,8 @@ function knotted(p, strokes) {
 export function ornament(p, strokes) {
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
+  if (p.ornament === 'candle' && strokes.length) return candle(p, strokes);
+  if (p.ornament === 'archive' && strokes.length) return archive(p, strokes);
   if (growsFrom(p.ornament) && strokes.length) return offhand(p, strokes);
   if (p.ornament === 'filigree' && strokes.length) return filigree(p, strokes);
   const set = SETS[p.ornament];

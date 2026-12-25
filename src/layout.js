@@ -1,5 +1,6 @@
 // Layout: letters into words, words into lines.
 import * as black from './black.js';
+import { book, chancery } from './book.js';
 import * as deco from './deco.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
@@ -115,6 +116,46 @@ HANDS.black = {
   pitch: (p) => p.xh * (1.1 + 0.8 * p.asc),
   centred: true,
   nest: (p) => ({ least: 1.62 * p.xh, clear: 0.3 * p.xh, slide: 0.5 * p.xh }),
+};
+// in chancery, the crossbar of an e that ends the piece runs on and turns up
+function runOut(p, strokes) {
+  if (!(p.flourish > 0)) return [];
+  const end = strokes.filter((s) => s.lineEnd === s.L && s.L === Math.max(...strokes.map((q) => q.L)));
+  if (!end.length || !end[0].bare) return [];
+  const [x, y] = [Math.max(...end.flatMap((s) => s.upright.map((q) => q[0]))), 0.42 * p.xh],
+    X = p.xh,
+    turn = end[0].upright[0][2] + 4,
+    upright = script
+      .smooth([
+        [x - 0.42 * X, y],
+        [x, y - 0.02 * X],
+        [x + 0.5 * X, y - 0.05 * X],
+        [x + 0.86 * X, y + 0.1 * X],
+        [x + 0.92 * X, y + 0.38 * X],
+      ])
+      .map(([a, b]) => [a, b, turn, 0, 0, end[0].upright[0][5]]);
+  strokes.splice(strokes.lastIndexOf(end.at(-1)) + 1, 0, {
+    ...end[0],
+    upright,
+    pts: upright.map(end[0].put),
+    flick: true,
+  });
+  return [];
+}
+HANDS.book = {
+  ...book,
+  flourish: () => [],
+  lean: () => 0,
+  pitch: (p) => p.xh * (1.3 + 0.8 * p.asc),
+  centred: true,
+};
+HANDS.chancery = {
+  ...chancery,
+  flourish: runOut,
+  lean: (p) => p.slant + 2,
+  pitch: (p) => p.xh * (1.24 + 0.8 * p.asc),
+  centred: true,
+  inkByLine: true, // each line has an ink of its own
 };
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 
@@ -236,6 +277,7 @@ export function setLines(p, text, aspect) {
     .filter((line) => line.length);
   const words = asked.flat(),
     two = p.ink2 && p.ink2 !== 'none',
+    three = two && p.ink3 && p.ink3 !== 'none',
     merged = two && p.blend !== 'apart';
   words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
   let pitch = hand.pitch(p);
@@ -263,7 +305,9 @@ export function setLines(p, text, aspect) {
   const length = (row) => row.reduce((a, o, i) => a + o.w + (i + 1 < row.length ? o.space : 0), 0),
     longest = Math.max(...best.rows.map(length));
   let turn = 0;
-  best.rows.forEach((row, r) => row.forEach((o) => (o.slot = two ? (hand.inkByLine ? r : turn++) % 2 : 0)));
+  best.rows.forEach((row, r) =>
+    row.forEach((o) => (o.slot = two ? (hand.inkByLine ? r : turn++) % (three ? 3 : 2) : 0)),
+  );
   const slides = best.rows.map(() => 0);
   best.rows.forEach((row, r) => {
     let ox = hand.centred ? (longest - length(row)) / 2 : 0;
@@ -290,6 +334,8 @@ export function setLines(p, text, aspect) {
           merged, // both inks go into it
           slot: merged ? 0 : two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
           initial: isInitial(o.text, s.L - o.first),
+          bare: o.text[s.L - o.first] === 'e',
+          round: /[CGOQ]/.test(o.text[s.L - o.first]),
           opens: s.L === first,
           closes: s.L === last,
           lineEnd: last, // index of the line's last letter, for strokes that run through several
@@ -327,13 +373,17 @@ export function setLines(p, text, aspect) {
     inks = palette(p);
   // 'first' and 'second' are whatever inks the words are in
   const slotOf = (ink) =>
-    ink === 'first'
-      ? 0
-      : ink === 'second'
-        ? two
-          ? 1
-          : Math.max(0, inks.indexOf(SECOND[p.ornament]))
-        : inks.indexOf(inks.includes(ink) ? ink : 'gold');
+    ink === 'third'
+      ? three
+        ? 2
+        : Math.max(0, inks.indexOf('olive'))
+      : ink === 'first'
+        ? 0
+        : ink === 'second'
+          ? two
+            ? 1
+            : Math.max(0, inks.indexOf(SECOND[p.ornament]))
+          : inks.indexOf(inks.includes(ink) ? ink : 'gold');
   const late = [...(hand.trim && !growsFrom(p.ornament) ? hand.trim(p, [...out], pitch) : []), ...extra.strokes].map(
     (s) => ({
       pointed: true,

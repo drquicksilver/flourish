@@ -1,6 +1,6 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
-import { KNOTS, ORNAMENTS } from './ornament.js';
-import { $, choices, setPressed, sliders } from './controls.js';
+import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
+import { $, choices, setPressed, sliders, menu } from './controls.js';
 import { perform } from './performance.js';
 import {
   BLENDS,
@@ -18,7 +18,20 @@ import {
   palette,
 } from './settings.js';
 import { Sheet } from './sheet.js';
-import { CAMS, CARDS, HANDS, SHOWS, SPECIMENS, VIEWS, WORDS, cardOf, clean, initial, merge } from './state.js';
+import {
+  CAMS,
+  CARDS,
+  CARD_ROWS,
+  HANDS,
+  SHOWS,
+  SPECIMENS,
+  VIEWS,
+  WORDS,
+  cardOf,
+  clean,
+  initial,
+  merge,
+} from './state.js';
 import { speedTrace } from './trace.js';
 
 const KEY = 'rhythm-bench-1';
@@ -195,6 +208,8 @@ function sync() {
   show.views(st.view);
   show.inks(p.ink);
   show.inks2(p.ink2);
+  show.inks3(p.ink3);
+  $('inks3').hidden = p.ink2 === 'none';
   show.blends(p.blend);
   $('blends').hidden = p.ink2 === 'none';
   show.ornaments(p.ornament);
@@ -204,7 +219,7 @@ function sync() {
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
   $('decoonly').hidden = p.hand !== 'deco';
-  $('uncialonly').hidden = !['uncial', 'black'].includes(p.hand);
+  $('uncialonly').hidden = !['uncial', 'black', 'book', 'chancery'].includes(p.hand);
   $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
   if (document.activeElement !== $('own')) $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
@@ -236,14 +251,16 @@ const tell = (message) => {
 
 function wire() {
   // a finished piece sets everything at once
-  show.cards = choices('cards', labels(CARDS), (key) => {
+  const deal = (key) => {
     const { text, set } = CARDS[key];
     Object.assign(settings(), defaults(), set);
     st.text = text;
     $('own').value = '';
     tell('');
     replay();
-  });
+  };
+  const rows = Object.entries(CARD_ROWS).map(([row, cards]) => choices(row, labels(cards), deal));
+  show.cards = (current) => rows.forEach((row) => row(current));
   // what to write
   show.words = choices('words', WORDS, (text) => {
     st.text = text;
@@ -319,12 +336,17 @@ function wire() {
     rebuildInPlace();
     sync();
   });
+  show.inks3 = choices('inks3', { none: 'Same', ...labels(INKS) }, (key) => {
+    set('ink3', key);
+    rebuildInPlace();
+    sync();
+  });
   show.blends = choices('blends', BLENDS, (key) => {
     set('blend', key);
     rebuildInPlace();
     sync();
   });
-  show.ornaments = choices('ornaments', ORNAMENTS, (key) => {
+  show.ornaments = menu('ornaments', 'Ornaments', ORNAMENTS, ORNAMENT_GROUPS, (key) => {
     set('ornament', key);
     rebuildInPlace();
     sync();

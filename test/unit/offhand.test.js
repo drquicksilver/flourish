@@ -22,11 +22,11 @@ const each = (check) => {
   }
 };
 
-test('there are thirteen drawings, and only the olive branches stand apart from the words', () => {
-  assert.equal(KINDS.length, 13);
+test('there are nineteen drawings, and only the olive branches and the borders stand apart from the words', () => {
+  assert.equal(KINDS.length, 19);
   assert.deepEqual(
     KINDS.filter((kind) => !joins(kind)),
-    ['olive'],
+    ['olive', 'chain', 'seal', 'corners', 'lace'],
   );
 });
 
@@ -125,7 +125,7 @@ test('they are drawn in a natural order: the body first, then feathers, and the 
 });
 
 test('another arrangement varies the drawing a little', () => {
-  for (const kind of KINDS)
+  for (const kind of KINDS.filter((k) => joins(k) || k === 'olive'))
     assert.ok(
       JSON.stringify(sheet(kind, 'Grace', { arrange: 1 }).drawn) !==
         JSON.stringify(sheet(kind, 'Grace', { arrange: 2 }).drawn),

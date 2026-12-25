@@ -15,7 +15,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 ## What it does
 
 - **Letters** are pen movements, not outlines. All 52 are built from shared parts (arch, bowl, tail, serif), so a slider reshapes whole families.
-- **Two hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down.
+- **Seven hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down.
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
 - **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion and gold are opaque, and gold is metal.
 - **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, take the second for each initial and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
@@ -48,11 +48,14 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/black.js` | Blackletter: textura small letters and ornate capitals | geometry, script, uncial |
 | `src/plait.js` | Knotwork panels of any shape: a plait on a grid, with some crossings broken and rejoined | knot, geometry |
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
+| `src/book.js` | The book hand, and chancery, its slanted cousin | geometry, script, uncial |
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
-| `src/offhand.js` | Offhand flourishing: pressure, and fitting a drawing round the words so it grows from the last letter | geometry, the three below |
-| `src/creatures.js` | Swan, swift, peacock, butterfly and koi | strokes |
+| `src/offhand.js` | Offhand flourishing: pressure, and fitting a drawing round the words so it grows from the last letter | geometry, the four below |
+| `src/creatures.js` | Swan, swift, peacock, butterfly, koi and hummingbird | strokes |
 | `src/plants.js` | Fern, blossom, olive branches, barley, roses and grapevine | strokes |
-| `src/curios.js` | Heart and nautilus | strokes |
+| `src/curios.js` | Heart, nautilus and wind rose | strokes |
+| `src/borders.js` | Running loops, twists and lace, measured from the words | strokes |
+| `src/rules.js` | Ruled ornaments that use the space beside short lines | script |
 | `src/strokes.js` | Curves, places along them, and ways to swell | |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
 | `src/camera.js` | Which part of the sheet to show | performance |

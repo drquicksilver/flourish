@@ -129,7 +129,7 @@ export function nautilus({ pen, dot, go, vary }) {
   dot('gold', cx, cy, 2.6, 9);
 }
 
-export function windrose({ pen, dot, go }) {
+export function windrose({ pen, dot, go, vary }) {
   // the last letter runs round in a ring, and the points of the compass are drawn across it
   const [cx, cy, R] = [752, 208, 74],
     ring = Array.from({ length: 200 }, (_, i) => {
@@ -169,7 +169,7 @@ export function windrose({ pen, dot, go }) {
   for (let i = 1; i < 16; i += 2) {
     const a = (i * Math.PI) / 8 - Math.PI / 2,
       P = (r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-    pen('gold', swell(7, 0.35), curve(P(30), P(44), P(66), P(88)), 'turned', 9);
+    pen('gold', swell(7, 0.35), curve(P(30), P(44), P(66), P(87 + 3 * vary(i))), 'turned', 9);
     dot('gold', ...P(98), 3, 9);
   }
   for (let i = 0; i < 16; i += 2) {

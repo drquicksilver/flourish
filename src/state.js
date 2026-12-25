@@ -55,6 +55,41 @@ export const CARDS = {
       pause: 0.08,
     },
   },
+  candle: {
+    label: 'By Candlelight',
+    text: 'By / Candlelight',
+    set: {
+      hand: 'book',
+      ink: 'slate',
+      ink2: 'none',
+      ornament: 'candle',
+      xh: 4.6,
+      wash: 0.8,
+      tempo: 45,
+      lines: 0,
+      drift: 0.15,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  archive: {
+    label: 'Whispers in the Archive',
+    text: 'Whispers / in the / Archive',
+    set: {
+      hand: 'chancery',
+      ink: 'slate',
+      ink2: 'russet',
+      ink3: 'olive',
+      ornament: 'archive',
+      xh: 4.6,
+      wash: 0.7,
+      tempo: 45,
+      lines: 0,
+      drift: 0.15,
+      air: 3,
+      pause: 0.08,
+    },
+  },
   poe: {
     label: 'Edgar Allan Poe',
     text: 'Edgar / Allan / Poe',
@@ -269,7 +304,108 @@ export const CARDS = {
       pause: 0.08,
     },
   },
+  windrose: {
+    label: 'Wind rose',
+    text: 'Northward',
+    set: {
+      hand: 'chancery',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'windrose',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  hummingbird: {
+    label: 'Hummingbird',
+    text: 'Nectar',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'hummingbird',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  chain: {
+    label: 'Chain',
+    text: 'Thank you',
+    set: {
+      hand: 'italic',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'chain',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  seal: {
+    label: 'Oval seal',
+    text: 'Eleanor',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'seal',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  corners: {
+    label: 'Tied corners',
+    text: 'Ex libris',
+    set: {
+      hand: 'book',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'corners',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
+  lace: {
+    label: 'Lace',
+    text: 'Always',
+    set: {
+      hand: 'script',
+      ink: 'navy',
+      ink2: 'none',
+      ornament: 'lace',
+      lines: 0,
+      drift: 0.15,
+      tempo: 50,
+      air: 3,
+      pause: 0.08,
+    },
+  },
 };
+// the cards come in rows: finished pieces first, then drawings by what they are of
+const IN = {
+  creatures: ['swan', 'swift', 'peacock', 'butterfly', 'koi', 'hummingbird'],
+  plants: ['fern', 'blossom', 'barley', 'olive', 'roses', 'grapes'],
+  shapes: ['heart', 'nautilus', 'windrose', 'chain', 'seal', 'corners', 'lace'],
+};
+export const CARD_ROWS = Object.fromEntries(
+  Object.entries({ cards: Object.keys(CARDS).filter((k) => !Object.values(IN).flat().includes(k)), ...IN }).map(
+    ([row, keys]) => [row, Object.fromEntries(keys.map((k) => [k, CARDS[k]]))],
+  ),
+);
 // which card the bench is showing, if it hasn't been changed since
 export const cardOf = (text, p) =>
   Object.keys(CARDS).find(
@@ -277,7 +413,15 @@ export const cardOf = (text, p) =>
   );
 // ready-made texts that are there to show plain letters, so they are never flourished
 export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
-export const HANDS = { italic: 'Italic', script: 'Script', deco: 'Deco', uncial: 'Uncial', black: 'Blackletter' };
+export const HANDS = {
+  italic: 'Italic',
+  script: 'Script',
+  deco: 'Deco',
+  uncial: 'Uncial',
+  black: 'Blackletter',
+  book: 'Book hand',
+  chancery: 'Chancery',
+};
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
@@ -311,6 +455,7 @@ const mergeSettings = (into, from) => {
   if (Object.hasOwn(HANDS, from.hand)) into.hand = from.hand;
   if (Object.hasOwn(INKS, from.ink)) into.ink = from.ink;
   if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
+  if (from.ink3 === 'none' || Object.hasOwn(INKS, from.ink3)) into.ink3 = from.ink3;
   if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
   if (Object.hasOwn(KNOTS, from.knots)) into.knots = from.knots;
   if (Object.hasOwn(BLENDS, from.blend)) into.blend = from.blend;
