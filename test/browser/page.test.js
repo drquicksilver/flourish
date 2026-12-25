@@ -57,7 +57,18 @@ test('the page writes, skips to the end and remembers what was typed', { timeout
 
 test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, async () => {
   const { page, errors } = await open({ text: 'To' });
-  for (const row of ['shows', 'creatures', 'inks', 'inks2', 'inks3', 'blends', 'knots', 'papers', 'views']) {
+  for (const row of [
+    'shows',
+    'arrangements',
+    'creatures',
+    'inks',
+    'inks2',
+    'inks3',
+    'blends',
+    'knots',
+    'papers',
+    'views',
+  ]) {
     // the styles of knot are only offered once knots are chosen
     if (row === 'knots') await page.selectOption('#ornaments select', 'knots');
     const ids = await page.$$eval(`#${row} button`, (all) => all.map((b) => b.id));
@@ -97,6 +108,30 @@ test('changing the first ink leaves the ornaments in their own colours', { timeo
   }
   assert.deepEqual(errors, []);
 });
+
+test(
+  'Surprise me puts something new round the same words, and the plan can then be steered',
+  { timeout: 120_000 },
+  async () => {
+    const { page, errors } = await open({ text: 'Jules', show: 'flat', A: { hand: 'script' } });
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+    assert.ok(!(await page.isVisible('#plans')));
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      await button(page, 'Surprise me').click();
+      const { text, A } = await saved();
+      assert.deepEqual([text, A.hand, A.ornament], ['Jules', 'script', 'composed']);
+      seen.push(`${A.plan} ${A.theme}`);
+      if (i) assert.notEqual(seen[i], seen[i - 1]);
+    }
+    await page.locator('#plans button', { hasText: 'Meadow' }).click();
+    await page.locator('#themes button', { hasText: 'Water' }).click();
+    const { A } = await saved();
+    assert.deepEqual([A.plan, A.theme], ['meadow', 'water']);
+    assert.ok(await page.isVisible('#k-lavish'));
+    assert.deepEqual(errors, []);
+  },
+);
 
 test('another arrangement changes the flourishes, and is remembered', { timeout: 60_000 }, async () => {
   const { page, errors } = await open({ text: 'Jules Bean', show: 'flat' });

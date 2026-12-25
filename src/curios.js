@@ -66,7 +66,7 @@ export function heart({ pen, dot, go, vary }) {
   }
 }
 
-export function nautilus({ pen, dot, go, vary }) {
+export function nautilus({ pen, dot, go, vary, few, bare }) {
   // the last letter runs under the shell and winds up into it, each turn a third of the size of the one before
   const [cx, cy, R] = [756, 206, 138],
     at = (turns) => {
@@ -91,7 +91,7 @@ export function nautilus({ pen, dot, go, vary }) {
   };
   pen('first', swell(8), wall(0.03, 0.42), 'turned');
   // the walls between its chambers, closer and closer together
-  const n = 17;
+  const n = few(17);
   for (let j = 0; j < n; j++) {
     const t = 0.19 + 1.12 * (j / n) ** 0.95,
       q = wall(t, 0.3 + 0.02 * vary(j));
@@ -107,6 +107,7 @@ export function nautilus({ pen, dot, go, vary }) {
         pen('second', swell(2.4, 0.35), curve(from, mix(from, to, 0.3), mix(from, to, 0.7), to), 'turned', 5);
       }
   }
+  if (bare) return dot('gold', cx, cy, 2.6, 9);
   // bubbles
   for (const [x, y, r] of [
     [596, 118, 11],

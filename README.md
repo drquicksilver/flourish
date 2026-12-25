@@ -50,6 +50,9 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
 | `src/book.js` | The book hand, and chancery, its slanted cousin | geometry, script, uncial |
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
+| `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |
+| `src/sprigs.js` | What arrangements are made of: flowers, a vine for any path, meadow plants, visitors | plants, strokes |
+| `src/pointed.js` | The pointed pen: how a line swells, and a sketch to collect strokes in | |
 | `src/offhand.js` | Offhand flourishing: pressure, and fitting a drawing round the words so it grows from the last letter | geometry, the four below |
 | `src/creatures.js` | Swan, swift, peacock, butterfly, koi and hummingbird | strokes |
 | `src/plants.js` | Fern, blossom, olive branches, barley, roses and grapevine | strokes |

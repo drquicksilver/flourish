@@ -8,7 +8,7 @@ import { scribe } from './letters.js';
 import { growsFrom } from './offhand.js';
 import { ornament } from './ornament.js';
 import * as script from './script.js';
-import { SECOND, palette } from './settings.js';
+import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 import * as uncial from './uncial.js';
@@ -360,7 +360,7 @@ export function setLines(p, text, aspect) {
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
   const flourishes = hand.flourish(
-    growsFrom(p.ornament) ? { ...p, flourish: 0 } : p, // the drawing is the flourish
+    growsFrom(p.ornament) || p.ornament === 'composed' ? { ...p, flourish: 0 } : p, // the drawing is the flourish
     out,
     best.rows.length,
     words.length,
@@ -372,8 +372,10 @@ export function setLines(p, text, aspect) {
   const extra = ornament(p, out),
     inks = palette(p);
   // 'first' and 'second' are whatever inks the words are in
-  const slotOf = (ink) =>
-    ink === 'third'
+  const slotOf = (name) => {
+    // leaves are green if there is room for it, and otherwise in the second ink
+    const ink = name === 'leaf' ? (inks.includes('green') ? 'green' : 'second') : name;
+    return ink === 'third'
       ? three
         ? 2
         : Math.max(0, inks.indexOf('olive'))
@@ -382,17 +384,19 @@ export function setLines(p, text, aspect) {
         : ink === 'second'
           ? two
             ? 1
-            : Math.max(0, inks.indexOf(SECOND[p.ornament]))
-          : inks.indexOf(inks.includes(ink) ? ink : 'gold');
-  const late = [...(hand.trim && !growsFrom(p.ornament) ? hand.trim(p, [...out], pitch) : []), ...extra.strokes].map(
-    (s) => ({
-      pointed: true,
-      flick: false,
-      sites: [],
-      ...s,
-      slot: slotOf(s.ink),
-    }),
-  );
+            : Math.max(0, inks.indexOf(p.ornament === 'composed' ? THEME_INK[p.theme] : SECOND[p.ornament]))
+          : Math.max(0, inks.indexOf(inks.includes(ink) ? ink : 'gold'));
+  };
+  const late = [
+    ...(hand.trim && !growsFrom(p.ornament) && p.ornament !== 'composed' ? hand.trim(p, [...out], pitch) : []),
+    ...extra.strokes,
+  ].map((s) => ({
+    pointed: true,
+    flick: false,
+    sites: [],
+    ...s,
+    slot: slotOf(s.ink),
+  }));
   // finish with one ink before starting the next, gold first
   const turnOf = (s) =>
     s.inOrder ? 9 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;
