@@ -447,3 +447,46 @@ test('a capped simulation reaches the last letter', { timeout: 120000 }, async (
   assert.ok(report.ink > 0, JSON.stringify(report));
   assert.deepEqual(errors, []);
 });
+
+test('a saved Meadow page survives a viewport change without rebreaking', { timeout: 120000 }, async (t) => {
+  const { page, errors } = await open({ text: 'To', show: 'flat', slot: 'B' });
+  await page.locator('#arrangements button', { hasText: 'Meadow' }).click();
+  const message = 'With love from Jules';
+  await page.fill('#own', message);
+  await page.waitForFunction((message) => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === message, message);
+  const json = await page.evaluate(async () => {
+    const { makePiece } = await import('/src/piece.js');
+    const state = JSON.parse(localStorage.getItem('rhythm-bench-1'));
+    return JSON.stringify(makePiece(state.text, state[state.slot], 3, 'bounded-ink-v1'));
+  });
+  const piece = JSON.parse(json);
+  assert.equal(piece.settings.plan, 'meadow');
+  assert.equal(piece.text, message);
+  for (const [width, height] of [
+    [390, 780],
+    [1440, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const result = await page.evaluate(async (json) => {
+      const { readPiece, fitPiece, preparePiece } = await import('/src/piece.js');
+      const { perform } = await import('/src/performance.js');
+      const piece = readPiece(json),
+        box = fitPiece(piece, innerWidth, innerHeight);
+      const m = preparePiece(piece).model;
+      if (!window.referenceModel) window.referenceModel = m;
+      const identical = ['verts', 'times', 'slots', 'tints'].every((key) => {
+        const a = new Uint8Array(window.referenceModel[key].buffer),
+          b = new Uint8Array(m[key].buffer);
+        return a.length === b.length && a.every((x, i) => x === b[i]);
+      });
+      const reflow = perform(piece.settings, piece.text, innerWidth / innerHeight);
+      return { box, identical, rows: m.lay.rows, steps: m.times.length, reflow: reflow.lay.rows };
+    }, json);
+    t.diagnostic(JSON.stringify(result));
+    assert.ok(result.identical);
+    assert.ok(result.box.width <= width && result.box.height <= height);
+    assert.equal(result.box.width / result.box.height, 3);
+    if (width < height) assert.notEqual(result.reflow, result.rows);
+  }
+  assert.deepEqual(errors, []);
+});
