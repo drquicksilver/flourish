@@ -1,0 +1,2 @@
+{"budget":80000,"W":355,"H":225,"steps":14884,"light":1815,"lightRun":97}
+{"budget":320000,"W":711,"H":450,"steps":14884,"light":7,"lightRun":5}

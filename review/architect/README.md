@@ -105,7 +105,7 @@ See [piece.js](../../src/piece.js), [a complete JSON fixture](koi.json), [unit t
 1. **Capture.** Use `fromBench(bench, slot, raw, aspect, finish)` or `makePiece(raw, settings, aspect, finish)`. The slot is required at the boundary because a legacy clipboard record omits it. Never substitute the already-cleaned bench text. For an old partial record, have the existing bench restore it first, show its defaults and require confirmation. Lost characters cannot be reconstructed.
 2. **Edit.** The PM flow can keep card key and undo history outside the recipe. Use a card's settings with the current draft. `variation(base, delta)` wraps an absolute offset in 1–99 and leaves the chosen plan fixed, including an initially resolved Any. A changed template cannot alter a reopened design. Explicit example loading is the only action that should substitute sample words. Raw draft validation must happen before any cleaning or debounce. Invalidate the previous run on every edit.
 3. **Replay.** Serialize with JSON.stringify, validate with readPiece, then call preparePiece. This returns the existing perform model, settings, palette, aspect and finish. Pass the model and settings to Sheet.set. Keep the whole result job-local. Typed arrays remain mutable and owned by the job. Recreate the model from the frozen recipe on edits, use fitPiece only for presentation. Slot A or B has no rendering meaning after capture.
-4. **Render.** The study uses a fixed 80,000-cell target and calls Sheet.advance toward one absolute time, model duration plus three seconds, in batches of 24 steps. It draws the whole composition at 90% scale and copies the canvas immediately. Editing cancels the run by revision. The flat proof remains clearly labelled. Three seconds is deliberately a bounded still, with no dryness guarantee. Treat this profile as experimental until the engineering policy is agreed. Give new endpoints, margins or budgets a new policy identifier before exchanging files.
+4. **Render.** The study uses a fixed 320,000-cell target and calls Sheet.advance toward one absolute time, model duration plus three seconds, in batches of 24 steps. It draws the whole composition at 90% scale and copies the canvas immediately. Editing cancels the run by revision. The flat proof remains clearly labelled. Three seconds is deliberately a bounded still, with no dryness guarantee. Treat this profile as experimental until the engineering policy is agreed. Give new endpoints, margins or budgets a new policy identifier before exchanging files.
 
 ### Evidence and alternatives
 
@@ -159,3 +159,16 @@ node review/architect/grid-study.js --long
 node review/architect/sweep.js
 node review/architect/check.js
 ```
+
+### Same message, two ink budgets
+
+[The bench-to-study test](check.js) selected A pair of koi in bench B, exercised personal wording and variation, invalidated an unfinished rendering with “Happy 30th, Zoë!”, reopened a saved “For Ada” in a 390 px viewport and downloaded an actual simulated PNG. The bench record was byte-for-byte unchanged. Both tests used the same 700 × 500 output and 90% camera scale.
+
+| 80,000-cell budget | 320,000-cell budget |
+| --- | --- |
+| ![Faint discontinuous hairlines](ink-80k.png) | ![Continuous fine lettering and feather strokes](ink.png) |
+| 355 × 225 simulation | 711 × 450 simulation |
+
+The higher grid restores the thin entry strokes, individual feathers and fish details. [The PNG probe](detail.js) projects all 14,884 deposition centres into the actual file. A light probe has no colour channel below 210 anywhere within its 3 × 3 pixel neighbourhood. [Counts](detail.txt) fell from 1,815 to 7, longest consecutive run from 97 to 5. This metric includes intentionally pale marks and can be fooled by adjacent strokes. It is not a count of missing letters. The 320k simulated PNG is 514,279 bytes, slightly smaller than the 515,020-byte 80k file. File size is a poor proxy for detail. Prefer the higher grid for this study. Choose the shipping grid from actual stroke visibility at the intended dimensions and a memory budget. Do not turn this example into a universal 320k threshold.
+
+See the [reopened mobile proof](reopened.png). To recreate the lower-budget image run check.js at c74621c and retain the resulting ink.png as ink-80k.png. The current study produces the higher-budget file. Re-run `node review/architect/detail.js` with ImageMagick convert available. Prior to adding the separate dry-render adapter, 159 unit tests and three Chromium cases passed (stock-card behaviour, capped simulation, Meadow viewport replay). The browser suite was sampled, not run in full.

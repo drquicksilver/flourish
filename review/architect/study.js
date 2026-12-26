@@ -11,7 +11,7 @@ const proof = $('proof'),
 const d = Math.min(3, devicePixelRatio);
 engine.style.width = 700 / d + 'px';
 engine.style.height = 500 / d + 'px';
-const sheet = new Sheet(engine, 80000);
+const sheet = new Sheet(engine, 320000);
 let revision = 0,
   current,
   prepared,
