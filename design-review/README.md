@@ -122,3 +122,45 @@ See [original pass](v1/metrics.txt), [revised pass](metrics.txt), [row alignment
 ![First and revised desktop proofs](revisions.png)
 
 [Card recipes](../src/state.js#L22-L89) · [Letter transformations](../src/dedications.js#L33-L58) · [Native pointed-pen ornament paths](../src/dedications.js#L59-L142) · [Scaling the broad nib before convex hull construction](../src/performance.js#L220-L236). Each study is a Cards button and a selectable ornament. No font or raster artwork enters the ink path.
+
+### Finish and verification
+
+![Matching colour fallback and dry proofs with centre contrast ratios](ink-check.png)
+
+The diagonal shifts across the A in Folio emphasize its crossed strokes. Jewel shows regular transverse bands on the R. On Fiesta the gold brightens almost to paper in the top left pennant. I would keep navy under the headline and use metal only on nonessential decoration. Briar's teal hairlines over the i and between the lower-case forms are fragile. Its high centre contrast is partly due to small dark patches. The [Quiet Leo dry portrait](leo-ink.png) also shows bands across the straight Deco stems that were absent in the [flat proof](tall1-compare.png).
+
+The ratio under each sample compares the darkest first percentile of the centre 150 px with the median of the top four rows, using linear sRGB luminance. These describe the captured colour range. They cannot establish legibility thresholds.
+
+**Reproduction.** Run from the repository root after npm ci. The 380 px ink canvases use the real app with saved controls, Whole sheet camera, Skip and a wait for aria-busy=false. The harness changes simulation budget in memory only. Folio gets 4.8% of the narrow 2M-cell cap, the other three 5.5%. Leo uses 6.5% with a 532 px CSS height, faster settings and a long pen load. Only the [colour fallback test](buttons.js) and [comparison harness](compare.js) mask the floating-point buffer extensions. They select the new buttons or adjust the actual Quiet slider. Baseline tests in the first section used desktop controls and a different frame.
+
+```sh
+node design-review/buttons.js jewel folio briar fiesta
+WIDTH=380 node design-review/buttons.js folio jewel fiesta briar
+node design-review/compare.js
+node design-review/check.js
+WIDTH=380 GRID=.048 node design-review/render.js ink folio
+WIDTH=380 GRID=.055 node design-review/render.js ink jewel fiesta briar
+WIDTH=380 HEIGHT=532 FAST=1 GRID=.065 node design-review/render.js ink leo
+python design-review/second.py
+node --test test/unit/{state,camera,deco,book,performance}.test.js
+```
+
+35 targeted unit tests passed in round two. The earlier full run during round one passed 153. All 18 new geometry cases passed finite vertex, monotone time, palette and pre-diffusion clipping checks, including three frame shapes per card. The composition checks cover a landscape 380 × 165 and a 380 × 532 portrait. On a 5 × 7 inch print, 380 × 532 corresponds to 76 points of measurement per inch. The tightest geometric margin on the four portrait studies was 22.5 px, about 7.5 mm. The portrait Fiesta leaves about 201 px above and below. It belongs in a wide frame. Full-resolution production ink, physical printing and all free-text combinations remain unverified.
+
+**Limits.** The hero is the last laid-out row, so use explicit slashes. Auto-wrap can change the intended grouping. The geometry scales each stroke and the deposited nib area, while the animated pen illustration, pencil rules and follow-camera logic retain the original nominal metrics. The cards use Whole sheet for the proofs and no pencil rules. There is no general collision solver for these new studies. Joining was off throughout. These settings are review prototypes for the named card and frame combinations.
+
+### A finish defect worth isolating before adding more gold
+
+![Jewel at two speeds and with the stroke overlap suppressed](timing.png)
+
+The bands on Jewel's R prompted a controlled test. These proofs hold the card, paper, view and 110,000-cell budget constant. In the straight stem at x = 106, y = 81…114, the red channel has dark local minima below 140 at y = 92 and 104 at 90 mm/s. At 45 mm/s these fall at 86, 92, 99, 105 and 111. Halving speed roughly halves the pitch. That is a strong reason to investigate the deposition cadence. The software proof does not establish how pronounced it is on hardware at normal resolution.
+
+The simulation steps by at most 1/30 second and normally repaints up to three previous steps to avoid a seam ([sheet.js](../src/sheet.js#L165-L206)). Suppressing just this overlap in the test browser reduced the stem sample's red-channel standard deviation from 6.13 to 4.78, but bands remain. I would keep the current overlap until a normal-grid comparison has checked both dark bands and light seams. Next, compare 30 and 60 deposition steps per second at fixed pen speed, with the same paper and camera. The 45 mm/s version still stripes, so changing the card's tempo alone is a poor fix.
+
+```sh
+WIDTH=380 GRID=.055 TEMPO=45 node design-review/render.js ink jewel
+WIDTH=380 GRID=.055 NO_OVERLAP=1 node design-review/render.js ink jewel
+python design-review/second.py
+```
+
+Only the diagnostic harness alters the overlap, via a local browser route. The application uses its original simulation code.

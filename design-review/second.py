@@ -40,3 +40,7 @@ sheet('dedications','06    /    Four dedications','Finished ink    •    Softwa
 [('briar-ink','Briar    /    Script'),('fiesta-ink','Fiesta    /    Book')]],380,[250,220])
 sheet('ink-check','07    /    Same geometry, two finishes','Phone viewport    •    Native colour fallback at left    /    Simulated ink at right',[
 [(n+'-'+mode,n.title()+'    /    '+caption+'    /    '+str(contrast(n+'-'+mode))+':1') for mode,caption in [('phone','flat'),('ink','dry')]] for n in names],380,[250,220,220,220])
+sheet('timing','08    /    What stripes the R?','Jewel    •    Same grid and paths    /    Three settled ink proofs',[[('jewel-ink','90 mm/s    /    standard overlap'),('jewel-slow-ink','45 mm/s    /    standard overlap'),('jewel-single-ink','90 mm/s    /    no overlap')]],380,[220])
+for n in ('jewel','jewel-slow','jewel-single'):
+    a=np.asarray(Image.open(root/(n+'-ink.png')))[81:115,106,0].astype(int)
+    print(n,'minima',81+np.where((a[1:-1]<140)&(a[1:-1]<a[:-2])&(a[1:-1]<a[2:]))[0]+1,'range',a.min(),a.max(),'sd',a.std().round(2))
