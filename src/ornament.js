@@ -1,7 +1,8 @@
 // Ornaments: small drawings set into the gaps the lettering leaves.
 // Each is made of pen strokes like any other, so they are drawn, inked and dried the same way.
 import { wander } from './geometry.js';
-import { interlace, ring, triquetra, twist } from './knot.js';
+import { ring, triquetra, twist } from './knot.js';
+import { BAND, BREATH, SQUARE, inked, scaled, strands } from './knotwork.js';
 import { compose } from './compose.js';
 import { growsFrom, offhand } from './offhand.js';
 import { design, draw, flipDiagonal, flipX, flipY, halfTurn, rectangle } from './plait.js';
@@ -410,18 +411,6 @@ export const KNOTS = {
   border: 'Border',
   simple: 'Simple',
 };
-const SQUARE = 0.32; // widths and distances in x-heights. This is the side of one square of a plait's grid,
-const BAND = 0.27 * SQUARE; // the width of its strands,
-const BREATH = 0.1 * SQUARE; // and the gap where one goes under another
-
-// the longest loop in bronze, and any others in the words' second ink
-function inked(paths) {
-  const size = paths.map((p) => p.length),
-    main = size.indexOf(Math.max(...size));
-  return paths.map((p, i) => [i === main ? 'bronze' : 'second', p]);
-}
-const scaled = (paths, k, dx = 0, dy = 0) => paths.map((p) => p.map(([x, y]) => [x * k + dx, y * k + dy]));
-
 // Each style gives a panel for the corners at the top and one for the foot: loops, each with its ink, measured inwards
 // from the corner of the frame. y goes down from the top, but up from the foot
 const IN = 0.33; // how far inside the corner a panel starts
@@ -483,21 +472,6 @@ const PANELS = {
   },
 };
 export const panelsFor = (style, seed = 1) => (PANELS[style] || PANELS.panels)(seed);
-// the points of a loop, where its direction changes at once
-const tips = (loop) =>
-  loop.flatMap((q, i) => {
-    const a = loop.at(i - 1),
-      b = loop[(i + 1) % loop.length],
-      u = [q[0] - a[0], q[1] - a[1]],
-      v = [b[0] - q[0], b[1] - q[1]],
-      lu = Math.hypot(...u),
-      lv = Math.hypot(...v);
-    if (u[0] * v[0] + u[1] * v[1] > 0.6 * lu * lv) return [];
-    const out = [u[0] / lu - v[0] / lv, u[1] / lu - v[1] / lv],
-      l = Math.hypot(...out);
-    return [[q, [out[0] / l, out[1] / l]]];
-  });
-
 // a ruled box, starting from the middle of the top so that each corner is turned in one stroke
 function ruler(X, out, { x0, x1, y0, y1 }, centre) {
   return (ink, inset, width, clear) => {
@@ -530,38 +504,6 @@ function ruler(X, out, { x0, x1, y0, y1 }, centre) {
     }
     flush();
   };
-}
-
-// Weaves some loops and adds them to `out`, with `put` saying where each point goes
-function strands(X, out, loops, width, gap, put) {
-  const sharp = loops.flatMap(([, loop], path) => tips(loop).map(([q, [u, v]]) => ({ path, q, u, v })));
-  const woven = interlace(
-    loops.map(([, loop]) => loop),
-    width,
-    gap,
-  );
-  for (const { path, pts } of woven) {
-    const strand = pts.map((q) => [...q, width]);
-    // a square-ended nib leaves a notch at a point, so there the pen runs out to nothing and back while still wet
-    for (const { q, u, v } of sharp.filter((o) => o.path === path)) {
-      const far = strand.map(([a, b]) => Math.hypot(a - q[0], b - q[1])),
-        k = far.indexOf(Math.min(...far));
-      if (far[k] > width * 0.3) continue;
-      const spur = [0, 0.3, 0.6, 0.95].map((d) => [
-        q[0] + u * d * width,
-        q[1] + v * d * width,
-        width * Math.max(0.06, 1.05 - 1.1 * d),
-      ]);
-      strand.splice(k, 1, ...spur, ...spur.slice(0, -1).reverse());
-    }
-    out.push({
-      ink: loops[path][0],
-      pts: strand.map(([a, b, w]) => {
-        const [x, y] = put([a, b]);
-        return [x * X, y * X, 0, 2, w * X];
-      }),
-    });
-  }
 }
 
 // one continuous band of knotwork all the way round, between two rules

@@ -2,7 +2,9 @@
 // and the arrangement number decides everything that is left to chance. The same choices always give the same piece.
 import { butterfly, hummingbird, koi, peacock, swan, swift } from './creatures.js';
 import { heart, nautilus, windrose } from './curios.js';
+import { filigree, looped, panel, ruled } from './frames.js';
 import { wander } from './geometry.js';
+import { strands } from './knotwork.js';
 import { DRAWINGS, exit } from './offhand.js';
 import { barley, blossom, fern, grapes } from './plants.js';
 import { sketch } from './pointed.js';
@@ -16,6 +18,10 @@ export const PLANS = {
   pair: 'A pair',
   meadow: 'Meadow',
   sprout: 'From the words',
+  panel: 'Knotwork and vine',
+  ruled: 'Ruled frame',
+  looped: 'Looped wreath',
+  filigree: 'Filigree',
 };
 export const THEMES = {
   garden: 'Garden',
@@ -105,10 +111,33 @@ function roomOf(name) {
   return rooms.get(name);
 }
 
+// What each hand was used to having around it. Left to chance, about half of its pieces are like that
+const USUAL = {
+  uncial: ['panel'],
+  black: ['filigree', 'panel'],
+  book: ['panel', 'border'],
+  chancery: ['filigree', 'crest'],
+  italic: ['border', 'crest'],
+  script: ['looped', 'sprout'],
+  deco: ['ruled'],
+};
+// `chance` gives a number from 0 to 1 each time it is called
+export function suggest(hand, chance) {
+  const all = Object.keys(PLANS).filter((k) => k !== 'surprise'),
+    usual = Object.hasOwn(USUAL, hand) && chance() < 0.42 ? USUAL[hand] : all;
+  return usual[Math.min(usual.length - 1, Math.floor(chance() * usual.length))];
+}
+// a run of chance that is always the same for the same arrangement
+const dice = (arrange) => (i) => {
+  let q = Math.imul((i + 1) ^ (arrange * 0x9e3779b1), 0x85ebca6b);
+  q = Math.imul(q ^ (q >>> 13), 0xc2b2ae35);
+  return ((q ^ (q >>> 16)) >>> 0) / 2 ** 32;
+};
 export function composePlan(p) {
   if (p.plan !== 'surprise' && Object.hasOwn(PLANS, p.plan)) return p.plan;
-  const all = Object.keys(PLANS).filter((k) => k !== 'surprise');
-  return all[(p.arrange * 7 + 2) % all.length];
+  const roll = dice(p.arrange);
+  let n = 900;
+  return suggest(p.hand, () => roll(n++));
 }
 
 export function compose(p, letters) {
@@ -117,12 +146,7 @@ export function compose(p, letters) {
     lavish = p.lavish,
     K = p.xh / 70, // nib widths to a unit
     seed = p.arrange * 31;
-  // chance: always the same for the same arrangement
-  const roll = (i) => {
-      let q = Math.imul((i + 1) ^ (p.arrange * 0x9e3779b1), 0x85ebca6b);
-      q = Math.imul(q ^ (q >>> 13), 0xc2b2ae35);
-      return ((q ^ (q >>> 16)) >>> 0) / 2 ** 32;
-    },
+  const roll = dice(p.arrange),
     pick = (list, i) => list[Math.min(list.length - 1, Math.floor(roll(i) * list.length))],
     vary = (i) => wander(i, seed + 90);
   // the words, in units measured from their middle, with y downwards
@@ -160,6 +184,14 @@ export function compose(p, letters) {
     return {
       pen: (name, ...rest) => s.pen(ink(name), ...rest),
       dot: (name, ...rest) => s.dot(ink(name), ...rest),
+      // a stroke whose width at each point is already decided, like a ruled line
+      mark: (name, pts, stage = 1) =>
+        s.pen.raw(
+          ink(name),
+          pts.map(([x, y]) => [x, y]),
+          pts.map((q) => q[2]),
+          stage,
+        ),
       done: s.done,
       vary,
       few: (n) => (k > 0.8 ? n : Math.max(3, Math.round(n * Math.max(0.5, k ** 0.6)))), // small ones have less in them
@@ -224,13 +256,33 @@ export function compose(p, letters) {
   const mirror =
     (m) =>
     ([x, y]) => [m * x, y];
+  const vineOn = (path, options, m, i, wild) => {
+    const t = tools();
+    vine(t, path, { ...options, fill: filler(m, i, wild) });
+    keep(t.done(), 'vine', path[0], 6);
+  };
+  // loops woven over and under each other. `put` says where they go
+  const weave = (loops, width, gap, put) => {
+    const list = [];
+    strands(1, list, loops, width, gap, put);
+    return list.map((s) => ({
+      ...s,
+      pts: s.pts.map(([x, y, turn, ease, wide]) => [...toSheet([x, y]), turn, ease, wide * K]),
+      stage: s.ink === 'gold' ? 9 : 5,
+      inOrder: true,
+      flick: false,
+    }));
+  };
+  // nothing may go in this box from now on, or only on the outline of it
+  const block = (x, y, bw, bh, outline = false) => {
+    for (let a = -bw; a <= bw; a += CELL)
+      for (let b = -bh; b <= bh; b += CELL)
+        if (!outline || Math.abs(a) > bw - CELL || Math.abs(b) > bh - CELL) taken.add(key(x + a, y + b));
+  };
   // the same vine on both sides, but for whatever has settled in it
   const vines = (path, options, wild) => {
-    for (const [i, m] of [1, -1].entries()) {
-      const t = tools();
-      vine(t, path.map(mirror(m)), { ...options, side: m * (options.side || 1), fill: filler(m, i, wild) });
-      keep(t.done(), 'vine', path[0], 6);
-    }
+    for (const [i, m] of [1, -1].entries())
+      vineOn(path.map(mirror(m)), { ...options, side: m * (options.side || 1) }, m, i, wild);
   };
 
   const open = kit.heads.filter((k) => k !== 'bud'); // flowers that can stand alone in the middle
@@ -356,7 +408,17 @@ export function compose(p, letters) {
         'turned',
         1,
       );
-      const step = 36 - 14 * lavish;
+      const step = 22 - 9 * lavish;
+      // they come up in clumps: tallest in the middle, falling outwards at the edges, with grass in between
+      const clumps = [];
+      for (let x = -W + 20 + 50 * roll(33); x < W; x += (120 + 110 * roll(clumps.length + 34)) * (1.15 - 0.3 * lavish))
+        clumps.push({
+          x,
+          wide: 42 + 46 * roll(clumps.length + 50),
+          tall: 0.74 + 0.26 * roll(clumps.length + 66),
+          kind: pick(kit.stalks, clumps.length + 120),
+          other: pick(kit.stalks, clumps.length + 150),
+        });
       // a bird that stands among them, where there is a theme for one
       if (kit.stands && lavish > 0.5 && roll(31) > 0.35) {
         const m = roll(32) > 0.5 ? 1 : -1,
@@ -373,25 +435,35 @@ export function compose(p, letters) {
         }
       }
       let n = 0;
-      for (let x = -W + 10; x <= W - 10; n++, x += step * (0.8 + 0.4 * roll(n + 40))) {
+      for (let x = -W + 10; x <= W - 10; n++, x += step * (0.5 + roll(n + 240))) {
         const out = Math.abs(x) - w - 34, // how far clear of the words
-          most = out > 0 ? Math.min(2 * h + 110, 120 + 2.1 * out) : 66,
-          tall = most * (0.55 + 0.45 * roll(n + 80)),
-          choice = pick(kit.stalks, n + 120),
-          kind = n % 3 === 1 || tall < 34 ? 'grass' : choice === 'fern' && tall < 80 ? 'daisy' : choice,
-          lean = 0.1 * vary(n + 30) + (out > 0 ? 0.1 * Math.sign(x) : 0),
+          most = out > 0 ? Math.min(2 * h + 120, 150 + 2.1 * out) : 74,
+          near = clumps.reduce((a, b) => (Math.abs(b.x - x) / b.wide < Math.abs(a.x - x) / a.wide ? b : a)),
+          off = (x - near.x) / near.wide,
+          thick = Math.exp(-0.7 * off * off), // 1 in the middle of a clump, and nothing far from one
+          tall = most * near.tall * (0.42 + 0.58 * thick) * (0.72 + 0.28 * roll(n + 80)),
+          choice = roll(n + 180) > 0.24 ? near.kind : near.other,
+          stray = roll(n + 210) > 0.93, // the odd one comes up by itself
+          kind =
+            roll(n + 270) < 0.2 || tall < 34 || (thick < 0.34 && !stray)
+              ? 'grass'
+              : choice === 'fern' && tall < 80
+                ? 'daisy'
+                : choice,
+          lean = 0.13 * vary(n + 30) + 0.13 * Math.max(-1.3, Math.min(1.3, off)) + (out > 0 ? 0.05 * Math.sign(x) : 0),
           s = tools();
-        grow(s, kind, x, lie(x), kind === 'grass' ? tall * 0.7 : tall, lean, n);
+        grow(s, kind, x, lie(x), kind === 'grass' ? Math.max(24, tall * (0.45 + 0.4 * roll(n + 300))) : tall, lean, n);
         const list = s.done();
         if (list.some((q) => q.pts.map(unit).some(([a, b]) => solid.has(key(a, b))))) continue;
-        // the feet are close together, but the tops need a space of their own
-        if (!free(list.flatMap((q) => q.pts.map(unit)).filter(([, y]) => y < lie(x) - 0.45 * tall))) continue;
+        // the feet are close together and grass goes anywhere, but the flowers need a space of their own
+        const tops = kind === 'grass' ? 0.96 : 0.62;
+        if (!free(list.flatMap((q) => q.pts.map(unit)).filter(([, y]) => y < lie(x) - tops * tall))) continue;
         claim(
-          list.flatMap((q) => q.pts.map(unit)).filter(([, y]) => y < lie(x) - 0.4 * tall),
-          8,
+          list.flatMap((q) => q.pts.map(unit)).filter(([, y]) => y < lie(x) - 0.62 * tall),
+          kind === 'grass' ? 2 : 6,
         );
         strokes.push(...list);
-        placed.push({ name: kind, x, y: ground });
+        if (kind !== 'grass') placed.push({ name: kind, x, y: ground });
       }
       strokes.push(...t.done());
       // and creatures over them
@@ -481,7 +553,11 @@ export function compose(p, letters) {
         );
     },
   };
-  PLAN[plan]();
+  const formal = { panel, ruled, looped, filigree }[plan];
+  // prettier-ignore
+  if (formal)
+    formal({ w, h, kit, open, lavish, arrange: p.arrange, roll, pick, vary, tools, keep, motif, tryEach, head, vineOn, weave, block, free, claim });
+  else PLAN[plan]();
 
   // Now and then somebody turns up. They keep to the open places near the words
   if (roll(21) > 0.45) {
