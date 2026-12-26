@@ -73,3 +73,52 @@ python design-review/proofs.py
 The contact sheets require Pillow, NumPy and DejaVu Sans for the labels. The audit projects every swept nib triangle from perform() through frame(), using the app’s short and long sheet heights (`style.css:96–105`) and separately a 2100 × 1500 page. This tests geometry before diffusion, with no physical trimming or printer error. Times are nominal pen time and exclude drying. The five baseline samples change hand and theme together, so the differences are examples, not isolated estimates of a plan effect.
 
 Prototype scope is deliberately limited to wide cards. `src/editions.js` is a separate pointed-pen drawing module. `src/state.js` and `src/ornament.js` register the three specimens. The fit factor in `src/performance.js` and `src/camera.js` applies only to those ornaments. Unlike the five stochastic plans these are fixed compositions with no theme or seed variations. Test very short words, multiline greetings, extreme settings and other inks before offering them as general plans. In particular, berry positions were tuned to one row. An export control and a row hierarchy editor are proposals only.
+
+## First-round dry proofs
+
+![Four established compositions and four design studies](settled.png)
+
+Each is a settled Chromium WebGL capture, including actual deposition, diffusion and drying. Compare the metallic flecks in Marquee with the flat colour sample above. I would send **Orchard** at full width for a personal thank-you and **Fizz** for a chat thumbnail. The two generous e counters hold up even when the ray tips become tiny. The revised Orchard brings the phrase together but its delicate teal measures 4.42 to 1 in the dark core versus 13.79 for Fizz. Pair’s swift outline breaks up in this proof, which warrants checking at normal resolution before changing the drawing.
+
+The browser harness set the local simulation budget to 5.5% of desktop for Pair, Grace, Crest and Meadow, 5% for the final Orchard and 9% for Marquee, Fizz and the original Orchard. The original Orchard preceded the camera inset. The four established cards used the fast pen and short drying controls below. Quality reductions are diagnostic only and affect fine details. They are absent from app code.
+
+```sh
+FAST=1 GRID=.055 node design-review/render.js ink pair graceful crest meadow
+GRID=.05 node design-review/render.js ink orchard
+GRID=.09 node design-review/render.js ink marquee fizz
+```
+
+## Second round • 26 December 2026 UTC
+
+**I'd send Folio for a personal note.** At phone size, Alice reads first. The narrow rust line then explains the occasion, and a tiny terminal mark finishes the piece. This feels like somebody wrote to one person. **Quiet Pair** is the change I would take into the existing arrangements first. It makes the name easier to see without requiring anyone to choose a new hand.
+
+### The most reusable experiment
+
+Open an arrangement, try **A pair** or **Crest and scrolls**, then move **Quiet composition** to yes. It defaults to off. In the following colour fallback board every row keeps the same hand, text, seed and sheet shape. Look at where the eye goes after reading the first line.
+
+![Original, first pass and revised Quiet](quiet.png)
+
+| Recipe, 380 px wide | Original nominal x-height | First pass | Final | Pen time before → after |
+|---|---:|---:|---:|---:|
+| Thank you / Jo · Pair, Sky, Italic | 17.9 px | 17.0 px | 20.9 px | 185 → 67 s |
+| Thank you / Alexandria · same | 18.3 px | 16.4 px | 20.2 px | 206 → 87 s |
+| Happy / Birthday / Leo · Crest, Water, Deco | 30.0 px | 27.0 px | 57.3 px | 185 → 82 s |
+
+The first pass removed incidental visitors and subordinate motifs, centred the actual row paths and allowed a 10% scale reduction for safety. Jo moved from 66 px left of centre onto the axis. But the birds and scrolls still determined the width. All three examples **lost letter size**.
+
+The revision reduces each bird to 63% and removes the lateral crest scrolls. The fish becomes a single emblem. Leo's portrait changed the most because the scrolls had previously forced a wide composition onto an upright page. In the two Pair examples the nearest edge went from 4.1 and 2.9 px to 22.3 and 22.2 px. The small birds lose feather detail. At this size the silhouette and beak are what matter. For print I would keep both choices.
+
+See [original pass](v1/metrics.txt), [revised pass](metrics.txt), [row alignment and scale](../src/dedications.js#L33-L58), [Crest](../src/compose.js#L269-L275), [Pair](../src/compose.js#L306-L321) and [visitor gate](../src/compose.js#L488). The other three plans get centring, the final inset and visitor suppression. They have no hand-tuned Quiet variations yet. An ornament emerging from a word can still carry the whole piece off-centre.
+
+### Four different uses of the pen
+
+![Four new settled ink cards](dedications.png)
+
+* **Folio** sizes the greeting to 55% of the final row, including the nib. Place a slash before the recipient. [Alexandra in a portrait](name0-compare.png) shows the conditional side rules that appear only when the greeting is sufficiently short. The portrait has more air than the phone card needs. I would choose a landscape crop for this long name.
+* **Jewel** sets an enlarged claret initial in an open gold bracket. The earlier closed A made Alice read as a badge followed by “lice”. Opening the edge and tightening the gap helps, as shown in [the same Alice test](rose0-compare.png). Rose has the most satisfying sweep because the R's leg nearly carries into the o. Best for one name. The scale jump can still divide a word.
+* **Briar** leaves the top and right open. A five-petal flower begins the stroke and a smaller one ends it. Keeping the two words teal lets the fruit-coloured accents belong to the branch. The curved, uneven base prevents the leaves reading as a mechanical underline. The automatic wrap makes the phone version a compact two-line dedication.
+* **Fiesta** hangs colour from one sagging line. One strong curve gathers the pennants and leaves the two broad o counters as the centre of attention. Raising the string gives the H space. The navy, vermilion and gold help separate the pennants from the lettering. I'd use this one for a group message.
+
+![First and revised desktop proofs](revisions.png)
+
+[Card recipes](../src/state.js#L22-L89) · [Letter transformations](../src/dedications.js#L33-L58) · [Native pointed-pen ornament paths](../src/dedications.js#L59-L142) · [Scaling the broad nib before convex hull construction](../src/performance.js#L220-L236). Each study is a Cards button and a selectable ornament. No font or raster artwork enters the ink path.

@@ -12,6 +12,7 @@ const [show, ...names] = process.argv.slice(2);
 try {
   for (const name of names) {
     const { text, set } = cards[name] || CARDS[name];
+    if(process.env.TEMPO)set.tempo=Number(process.env.TEMPO);
     const page = await browser.newPage({
       viewport: { width: +process.env.WIDTH || 1150, height: 900 },
       deviceScaleFactor: +process.env.DPR || 1,
@@ -38,7 +39,7 @@ try {
     await page.click('#skip');
     await page.waitForSelector('#sheets[aria-busy=false]', { timeout: 900000 });
     console.log(name, await page.locator('#nogl').innerText(), await page.locator('#c0').boundingBox(), new Date());
-    await page.locator('#c0').screenshot({ path: 'design-review/' + name + '-' + show + '.png' });
+    await page.locator('#c0').screenshot({ path: 'design-review/' + name + (process.env.TEMPO ? '-slow' : '') + '-' + show + '.png' });
     await page.close();
   }
 } finally {
