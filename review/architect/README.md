@@ -1,5 +1,7 @@
 # Flourish architecture review
 
+[Second round · saved pieces, replay, ink and integration](#second-round--26-december-2026)
+
 Baseline ad6dbe62e4118dcb807f8b5f2d0bb70dde057a50, verified against origin/main at checkout. Line numbers below refer to that revision.
 
 **Keep the pen model and the browser-native modules.** The most important boundary is the finished piece. Today the viewport can change its composition and device speed can change its ink. Fix simulation coordinates first, preserve the chosen arrangement independently of screen size next, then give export its own repeatable clock. No joining work is needed for these gains.
@@ -80,3 +82,80 @@ The capture uses the project's server and page, seeds local storage, clicks Skip
 
 
 I did not run the entire browser suite, measure a physical phone, compare hardware drivers, verify printer output or implement export. Adaptive quality means wall-clock timing can affect live previews. Use these captures for the specific geometry failure, not as a speed benchmark.
+
+## Second round · 26 December 2026
+
+**Decision.** Persist one resolved design and the exact wording, keep the received image alongside it, and keep an in-memory scene for the current job. This supersedes the two-slot clipboard idea above for a finished piece. The bench still owns A/B experiments. The single-piece API selects one slot before capture. It neither depends on a template remaining in the catalogue nor silently follows the viewport.
+
+**Try it.** Run `npm start` and visit [the saved sheet study](http://127.0.0.1:8000/review/architect/index.html). First choose a card in slot B on the [regular bench](http://127.0.0.1:8000/), then select Bench B in the study and enter your own words. Save, change the words, reopen, simulate ink, download. The default bench UI is untouched. The study reads the existing same-origin bench record, writes only its own last-save key and uses a separate editor. This avoids losing a person's name in the bench's existing normalisation before validation. The study is an integration probe with one local save and a modest 700 × 500 output.
+
+### The executable handoff
+
+See [piece.js](../../src/piece.js), [a complete JSON fixture](koi.json), [unit tests](../../test/unit/piece.test.js) and [the study adapter](study.js). Six top-level fields suffice.
+
+| Field | Meaning and failure rule |
+| --- | --- |
+| version | JSON schema 1. Missing, old, new and extra fields fail. Validate before replacing a known good save. |
+| engine | flourish-1 identifies this proof's layout, pen, palette tables and text conventions. Change the tag when outputs change. It is a manual compatibility label, not an automatic lock on a build. |
+| text | Exact string up to 60 characters. Letters A–Z, spaces, apostrophes, slash and LF. Require a letter per line. Keep curly quotes and LF in the file, translate to straight apostrophes and slash only for the pen. Word layout treats repeated spaces as separators. Unsupported characters and overlength input block a fresh save. |
+| settings | Complete validated scalar snapshot, including hand, join, shape, timing, ink choices, blend, paper, lighting and wetness. The resolved ornament, plan, theme, lavish and integer arrange identify the design. The existing palette function maps ink names to ordered slots. No duplicated seed, inferred card ID or mutable catalogue reference. |
+| aspect | Positive finite width divided by height. The layout consumes this value once. Fit that page into available space. A new aspect is an edit and should get a new proof. |
+| finish | bounded-ink-v1 requests real simulation. flat-v1 is an explicit alternative accepted by the module. The study opens only 1.4 aspect bounded ink. A failed simulation does not unlock the PNG. |
+
+1. **Capture.** Use `fromBench(bench, slot, raw, aspect, finish)` or `makePiece(raw, settings, aspect, finish)`. The slot is required at the boundary because a legacy clipboard record omits it. Never substitute the already-cleaned bench text. For an old partial record, have the existing bench restore it first, show its defaults and require confirmation. Lost characters cannot be reconstructed.
+2. **Edit.** The PM flow can keep card key and undo history outside the recipe. Use a card's settings with the current draft. `variation(base, delta)` wraps an absolute offset in 1–99 and leaves the chosen plan fixed, including an initially resolved Any. A changed template cannot alter a reopened design. Explicit example loading is the only action that should substitute sample words. Raw draft validation must happen before any cleaning or debounce. Invalidate the previous run on every edit.
+3. **Replay.** Serialize with JSON.stringify, validate with readPiece, then call preparePiece. This returns the existing perform model, settings, palette, aspect and finish. Pass the model and settings to Sheet.set. Keep the whole result job-local. Typed arrays remain mutable and owned by the job. Recreate the model from the frozen recipe on edits, use fitPiece only for presentation. Slot A or B has no rendering meaning after capture.
+4. **Render.** The study uses a fixed 80,000-cell target and calls Sheet.advance toward one absolute time, model duration plus three seconds, in batches of 24 steps. It draws the whole composition at 90% scale and copies the canvas immediately. Editing cancels the run by revision. The flat proof remains clearly labelled. Three seconds is deliberately a bounded still, with no dryness guarantee. Treat this profile as experimental until the engineering policy is agreed. Give new endpoints, margins or budgets a new policy identifier before exchanging files.
+
+### Evidence and alternatives
+
+**Replay.** All five composed presets in src/state.js 398–493, including Harvest / home and Happy / Birthday, reproduced every byte of verts, times, slots and tints after JSON serialization in Node. A separate test preserved a two-line curly-apostrophe name while changing three styles. A saved base at 99 wraps to 1, returns to 99 under inverse variation and produces matching buffers on repetition. The browser test selects Meadow in B through the actual page and types “With love from Jules”. Its explicitly chosen 3:1 page retained two lines and 27,537 steps in both 390 × 780 and 1440 × 720 viewports. The displayed boxes were 390 × 130 and 1440 × 480. Recomposition using the portrait viewport directly gave four lines. These checks establish CPU repeatability within each runtime. No cross-GPU pixel equality is implied.
+
+**Storage.** [Measurements](storage.txt) from [storage.js](storage.js) give raw then gzip bytes per card. Each resolved V8 scene includes the recipe, camera, path, timing, all four GPU inputs, bounds and rule metrics. The experiment round-trips the path and packed arrays through V8 serialization. This is a size estimate and internal cache experiment, not a portable format.
+
+| Five stock cards | Raw bytes | gzip bytes |
+| --- | ---: | ---: |
+| Editable recipe | 638–652 | 379–392 |
+| Packed render arrays alone | 3,666,915–4,957,820 | 704,736–949,753 |
+| Resolved playback scene | 4,911,544–6,928,497 | 1,282,293–1,851,855 |
+
+A recipe alone is enough to edit within its engine epoch. Recipe plus frozen PNG preserves the approved appearance after changes to geometry, shaders, device limits and paper. The study downloads the raster separately. For durable storage, pair both under a single revision and publish the pair atomically only after successful encoding. Never replace the accepted image during migration. For an old engine, show the saved image and offer an explicit regeneration preview, retaining the original. A persisted scene only becomes worthwhile if exact historical pen paths must remain playable without the old layout code. It would also need a specified binary layout and renderer compatibility. It still would not freeze ink pixels. Avoid megabyte scenes in synchronous local storage.
+
+**Grid stress.** [Study](grid-study.js) and [16 readbacks](grid-study.txt) exercise real Sheet.advance with 80,000 and 220,000 cell budgets, imposed limits 256, 1,024 and the normal 4,096 ceiling. SwiftShader exposed 8,192 for texture and renderbuffer size and both viewport axes, and four samples. The effective ceiling is the minimum of these dimensions and policy, independent of the budget. Artificially lowering the ceiling tests the sizing path on this driver, not driver behaviour on an actual low-end phone.
+
+Each run probes the mean vertex position of every deposit for nonzero laid coverage within one cell in attachment 1, green channel. We saw no missed probes and no GL errors in these 16 runs. Coverage area in paper units compares the smallest cap to the highest-budget default below.
+
+| Text and hand | Steps | 256 cap | 4,096 ceiling |
+| --- | ---: | ---: | ---: |
+| Wide alternating w and m, Italic | 5,674 | 147.40 | 149.96 |
+| Fourteen i rows, Italic | 2,016 | 56.89 | 59.99 |
+| O'Neil / Jules, Script | 5,336 | 91.27 | 90.93 |
+| With love, Book | 2,273 | 78.33 | 78.34 |
+
+At just seven cells across, the tall case lost 5.2% of laid area. With a 1,024 cap it was within 0.6%. Nearby coverage can conceal a missing fine stroke, especially in Script. These tests detect large blank regions and quantify area, not subjective sharpness or full pigment conservation. The earlier 14-w canvas comparison is the visible regression check. If output detail is insufficient, surface a smaller proof or require another output target. Avoid independent stretching of axes to consume leftover budget.
+
+**Boundary checks.** [Two longer readbacks](long.txt) ran at 600,000 cells. Thirty slash-separated i lines reached 55 × 4,096. Thirty w letters reached 4,034 × 149. Both returned zero GL errors and zero missed probes across 4,320 and 11,487 deposits respectively. These are simulation reads, distinct from the camera checks below.
+
+[The CPU sweep](sweep.js) used all seven hands unjoined, four texts including 60 Ms, 30 i rows, an apostrophe and a recipient line, three aspects, five budgets and three caps. Across [84 models and 1,260 grid choices](sweep.txt), 717 hit a cap. No packed vertex fell outside the paper grid. Minimum projected margin at 90% camera scale was 5.06% of the relevant page dimension. This is geometry before bleed. Worst rounded area exceeded budget by 1.145%, so budget is an estimate. The lowest density was only 2.02 cells per nib width. Geometry still fits at that density but fine hairlines may vanish. Do not validate print quality by containment alone.
+
+### Accept in independent steps
+
+1. **Correct coordinates first.** Review 070c61b alone. Verify the before/after fixture, ordinary sizing and long/tall tests before changing any art or export policy.
+2. **Add the pure contract and adapter.** 245be63 and 20eba78 supply the API and tests. Keep the bench record compatible. The [PM study](https://github.com/drquicksilver/flourish/blob/a44aa305390d3d3b80d9bae35d817d5635c447cb/review/product/README.md) found “Happy 30th, Zoë!” could become “Happy th Zo”. Use its unsupported-glyph feedback and separate Apply design from Load example. Keep a failing or incomplete draft visible and unsaveable. Never auto-migrate a cleaned name.
+3. **Agree a page frame independently.** The [design review](https://github.com/drquicksilver/flourish/blob/34c14e23ee8499f89b2e4d075580f6d491148754/design-review/README.md) found only 1.24–2.10 mm clearance on five compositions and a 44 px recipient offset at share width in Pair. Camera inset protects edges and costs letter size. It cannot centre a misaligned name. Test centring by drawn row bounds before placing ornaments for bilateral unjoined Italic, keeping left alignment for letters. Compare short names and double surnames, and bump the engine epoch for a changed row algorithm. Physical trim still needs a chosen printer margin and a print proof.
+4. **Plug in the engineering final pass.** The [engineering review](https://github.com/drquicksilver/flourish/blob/e2121b2e3cc128315874a6a518f19b21b0963b26/review/README.md) measured 43.3% residual water at the extreme playback endpoint. Keep the animation independent. Let its final renderer accept the prepared model and policy plus output pixels, cancellation and progress. Return actual dimensions, simulation capability, grid, endpoint and completion reason with the raster. A bounded still and a verified dry result need different labels. Test extreme wetness, interruption, failed framebuffer, repeated rendering and batch independence before calling it dry.
+5. **Release delivery last.** Attach PNG/share/print to the accepted revision only. Require a matching revision after asynchronous encoding. Exercise device loss and export at real print resolution. None of the other branches was merged or copied into this branch.
+
+### Reproduce the second pass
+
+```sh
+npm ci
+export CHROME_PATH=/usr/bin/chromium
+node --test test/unit/piece.test.js test/unit/grid.test.js
+node --test --test-name-pattern='a saved Meadow|capped simulation' test/browser/page.test.js
+node review/architect/storage.js
+node review/architect/grid-study.js
+node review/architect/grid-study.js --long
+node review/architect/sweep.js
+node review/architect/check.js
+```

@@ -1,0 +1,9 @@
+{
+  "models": 84,
+  "grids": 1260,
+  "limited": 717,
+  "outside": 0,
+  "minEdge": 0.05056784313306112,
+  "minDensity": 2.017296761235009,
+  "maxAreaRatio": 1.01145
+}
