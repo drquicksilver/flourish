@@ -279,7 +279,7 @@ export class Sheet {
     g.drawArrays(g.TRIANGLES, 0, f.length / 4);
   }
   // returns true while the ink still has catching up to do
-  draw(t, show, cam, busy) {
+  draw(t, show, cam, busy, scaleFactor = 1) {
     const g = this.g,
       m = this.m,
       p = this.p;
@@ -297,7 +297,8 @@ export class Sheet {
     if (sim) lag = busy ? 1 : this.advance(t, 28);
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.viewport(0, 0, this.cv.width, this.cv.height);
-    const { x: cx, y: cy, scale: S } = frame(m, t, cam, w, h);
+    const { x: cx, y: cy, scale } = frame(m, t, cam, w, h);
+    const S = scale * scaleFactor;
     const V = [cx, cy, (2 * S) / w, (2 * S) / h],
       flat = () => {
         g.useProgram(this.flat.p);

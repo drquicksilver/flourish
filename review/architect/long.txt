@@ -1,0 +1,3 @@
+{"texture":8192,"renderbuffer":8192,"viewport":[8192,8192],"samples":4,"limit":4096}
+{"name":"maxTall","budget":600000,"cap":4096,"W":55,"H":4096,"steps":4320,"miss":0,"worst":0,"area":128.72,"gl":0}
+{"name":"longWide","budget":600000,"cap":4096,"W":4034,"H":149,"steps":11487,"miss":0,"worst":0,"area":313.45,"gl":0}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saved sheet · Flourish study</title>
+<style>
+body {max-width:740px;margin:4vh auto;padding:0 16px;color:#243e38;background:#f3efe7;font:16px/1.5 system-ui}
+h1 {font:normal 36px Georgia;margin:0}
+button,select,textarea {font:inherit;padding:8px;border:1px solid #9caba3;border-radius:5px;background:#fffdf8;color:inherit}
+button{cursor:pointer;margin:3px 0}
+button:disabled{opacity:.48;cursor:default}
+#finish{color:white;background:#245549}
+textarea{display:block;box-sizing:border-box;width:100%;margin:4px 0 12px}
+#proof{display:block;width:100%;margin:14px 0;box-shadow:0 4px 12px #342b1f20}
+#engine{position:fixed;top:0;left:-5000px;visibility:hidden}
+#status{display:block;margin-top:12px}
+</style>
+<h1>Saved sheet</h1>
+<p>Choose a style from the <a href="/">bench</a> or a card. Enter your words here to keep them separate from the examples.</p>
+<label>Message · letters, spaces and apostrophes, up to 60 characters. Enter starts a line.
+<textarea id="words" rows="2">For Alice</textarea></label>
+<label>Design <select id="design">
+<option value="stillness">A pair of koi</option>
+<option value="graceful">Vine border</option>
+<option value="harvesting">Harvest</option>
+<option value="A">Bench A</option>
+<option value="B">Bench B</option>
+</select></label>
+<button id="vary">Vary</button>
+<button id="save">Save recipe</button>
+<button id="load">Reopen last save</button>
+<output id="status" aria-live="polite"></output>
+<canvas id="proof" width="700" height="500" role="img"></canvas>
+<button id="finish">Simulate ink</button>
+<button id="download" disabled>Save ink PNG</button>
+<p>Study · 7 × 5 proportions. Saving a recipe replaces the last local study save. The bench stays unchanged.</p>
+<canvas id="engine" aria-hidden="true"></canvas>
+<script type="module" src="./study.js"></script>
+</html>

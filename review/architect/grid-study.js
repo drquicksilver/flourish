@@ -28,18 +28,26 @@ try {
       });
     }),
   );
-  for (const [name, text, hand] of [
-    ['wide', 'wwwmwwwmwwwwww', 'italic'],
-    ['tall', Array(14).fill('i').join('/'), 'italic'],
-    ['name', "O'Neil / Jules", 'script'],
-    ['book', 'With love', 'book'],
-  ]) {
-    for (const [budget, cap] of [
-      [80000, 256],
-      [80000, 1024],
-      [220000, 1024],
-      [220000, 4096],
-    ]) {
+  const long = process.argv.includes('--long');
+  for (const [name, text, hand] of long
+    ? [
+        ['maxTall', Array(30).fill('i').join('/'), 'italic'],
+        ['longWide', 'w'.repeat(30), 'italic'],
+      ]
+    : [
+        ['wide', 'wwwmwwwmwwwwww', 'italic'],
+        ['tall', Array(14).fill('i').join('/'), 'italic'],
+        ['name', "O'Neil / Jules", 'script'],
+        ['book', 'With love', 'book'],
+      ]) {
+    for (const [budget, cap] of long
+      ? [[600000, 4096]]
+      : [
+          [80000, 256],
+          [80000, 1024],
+          [220000, 1024],
+          [220000, 4096],
+        ]) {
       const row = await page.evaluate(
         async ({ name, text, hand, budget, cap }) => {
           const { perform } = await import('/src/performance.js');
