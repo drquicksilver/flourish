@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     page.wait_for_selector('#progress:visible')
     page.click('#finish')
     assert page.is_disabled('#save')
-    assert 'Layout preview' in page.inner_text('#status')
+    assert 'Instant layout proof' in page.inner_text('#status')
     assert page.evaluate('document.documentElement.scrollWidth<=390')
     with page.expect_download() as before:
         page.locator('#proof').evaluate("""c=>{

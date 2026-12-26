@@ -121,11 +121,11 @@
       }
     }
     @media print {
-      body:not(.ready) main {
+      body:not(.ready) main, body.screen main {
         display: none;
       }
-      body:not(.ready)::before {
-        content: 'Finish in ink before printing.';
+      body:not(.ready)::before, body.screen::before {
+        content: 'Choose Print and finish in simulated ink before printing.';
       }
       header,
       nav,
@@ -149,6 +149,15 @@
         margin: auto;
       }
     }
+    .portrait #proof {max-width:min(38vh,100%);margin-inline:auto}
+    .portrait main>div {min-width:0}
+    #warning:empty,#warning:empty + button{display:none}
+    #correct {margin-bottom:12px}
+    #progress{width:100%}
+    .options {display:flex;gap:8px;flex-wrap:wrap}
+    .options select {font:inherit;border:1px solid #9ea89c;border-radius:8px;min-height:44px;flex:auto;background:#fffdf8;color:inherit;padding:6px}
+    @media print {.portrait #proof {width:5in;max-width:100%}}
+    @media(max-width:800px){p{margin-bottom:8px}nav{margin:6px 0}header{margin-bottom:10px}canvas#proof{margin-bottom:8px}textarea{margin-top:5px}label{font-size:20px}}
   </style>
   <header><strong>Flourish</strong><a href="../../" target="_blank" rel="noopener">Open separate bench ↗</a></header>
   <main>
@@ -164,15 +173,19 @@
 For
 Alice</textarea>
       <p id="help">Use English letters, spaces and apostrophes. Enter starts a line. Up to 60 characters.</p>
-      <p id="warning" role="alert"></p>
-      <label id="design">Design</label>
+      <p id="warning" role="alert"></p><button id="correct" hidden>Select first unsupported character</button>
+      <div class="options">
+        <select id="frame" aria-label="Card orientation"><option value="wide">Landscape</option><option value="tall">Portrait</option></select>
+        <select id="format" aria-label="Output size"><option value="print">Print · 300 ppi</option><option value="small">Small · screen</option></select>
+      </div>
+      <span id="design" hidden>Design</span>
       <nav id="styles" aria-labelledby="design"></nav>
       <nav><button id="vary">Vary placement</button><button id="mix">Surprise me</button></nav>
       <nav>
-        <button id="finish" disabled>Finish in ink</button><button id="save" disabled>Save dry PNG</button
+        <button id="finish" disabled>Finish in simulated ink</button><button id="save" disabled>Save dry PNG</button
         ><button id="printCard" disabled>Print…</button>
       </nav>
-      <p>7 × 5 in · 2100 × 1500 px · Choose actual size to print.</p>
+      <p id="size"></p>
     </section>
   </main>
   <canvas id="engine" aria-hidden="true"></canvas>
@@ -185,8 +198,25 @@ Alice</textarea>
     const sheet = new Sheet($('engine'), 500000),
       ctx = $('proof').getContext('2d');
     const keys = ['graceful', 'stillness', 'harvesting'];
-    $('engine').style.width = 1876 / Math.min(3, devicePixelRatio) + 'px';
-    $('engine').style.height = 1340 / Math.min(3, devicePixelRatio) + 'px';
+    let W,H,w,h,small;
+    function frameSize(){
+      const tall=$('frame').value==='tall';
+      document.body.classList.toggle('portrait',tall);
+      small=$('format').value==='small';
+      document.body.classList.toggle('screen',small);
+      const unit=small?70:300,inner=small?62:268;
+      W=(tall?5:7)*unit;H=(tall?7:5)*unit;w=(tall?5:7)*inner;h=(tall?7:5)*inner;
+      $('proof').width=W;$('proof').height=H;
+      sheet.budget=small?60000:500000;
+      $('engine').style.width=w/Math.min(3,devicePixelRatio)+'px';
+      $('engine').style.height=h/Math.min(3,devicePixelRatio)+'px';
+      $('size').textContent=W+' × '+H+' px · '+(small?'Screen only · Lower ink detail':(tall?'5 × 7':'7 × 5')+' in · Print at actual size');
+    }
+    $('frame').onchange=$('format').onchange=update;
+    $('correct').onclick=()=>{
+     const field=$('words'),bad=field.value.match(/[^A-Za-z '\u2018\u2019\n]/u);
+     field.focus();if(bad)field.setSelectionRange(bad.index,bad.index+bad[0].length);
+    };
     let design = { key: keys[0], delta: 0 },
       history = [],
       frame,
@@ -194,13 +224,13 @@ Alice</textarea>
       model,
       motion = false;
     function lock(value) {
-      for (const id of ['save', 'printCard']) $(id).disabled = value;
+      for (const id of ['save', 'printCard']) $(id).disabled = value || (id==='printCard' && small);
     }
     function draw(t, flat) {
       const pending = sheet.draw(t, 'ink', 'whole', flat);
       ctx.fillStyle = '#f9f7f1';
-      ctx.fillRect(0, 0, 2100, 1500);
-      ctx.drawImage($('engine'), 112, 80, 1876, 1340);
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage($('engine'), (W-w)/2, (H-h)/2, w, h);
       return pending;
     }
     let pendingFence;
@@ -211,7 +241,7 @@ Alice</textarea>
         pendingFence = null;
       }
       $('finish').disabled = true;
-      $('finish').textContent = 'Finish in ink';
+      $('finish').textContent = 'Finish in simulated ink';
       document.body.classList.remove('ready');
       cancelAnimationFrame(frame);
       motion = false;
@@ -221,6 +251,7 @@ Alice</textarea>
       clearTimeout(timer);
       stop();
       lock(true);
+      frameSize();
       const raw = $('words').value,
         text = clean(raw.replaceAll('\n', '/'));
       const invalid = [...new Set(raw.match(/[^A-Za-z '\u2018\u2019\n]/gu))];
@@ -233,6 +264,7 @@ Alice</textarea>
             : raw.split('\n').some((line) => !/[a-z]/i.test(line))
               ? 'Include letters on every line.'
               : '';
+      $('correct').hidden=!invalid.length;
       $('warning').textContent = error;
       $('words').setAttribute('aria-invalid', String(!!error));
       const valid = !error;
@@ -240,7 +272,7 @@ Alice</textarea>
       $('back').disabled = !history.length;
       for (const b of $('styles').children) b.setAttribute('aria-pressed', String(b.id === design.key));
       if (error) {
-        ctx.clearRect(0, 0, 2100, 1500);
+        ctx.clearRect(0, 0, W, H);
         $('proof').setAttribute('aria-label', 'No preview');
         $('status').textContent = 'Waiting for a valid message.';
         return;
@@ -248,11 +280,11 @@ Alice</textarea>
       const card = CARDS[design.key],
         p = { ...defaults(), ...card.set, join: false };
       p.arrange = ((p.arrange - 1 + design.delta) % 99) + 1;
-      model = perform(p, text, 1.4, false);
+      model = perform(p, text, W/H, false);
       sheet.set(model, p);
       draw(model.dur + 10, true);
       $('status').textContent =
-        card.label + ' · ' + p.arrange + ' · Layout preview' + (sheet.canSim ? ' · Finish to save' : '');
+        card.label + ' · ' + p.arrange + ' · Instant layout proof' + (sheet.canSim ? ' · Flat ink only' : '');
       $('proof').setAttribute('aria-label', card.label + ' — ' + text.replaceAll('/', ' · '));
       $('finish').disabled = !sheet.canSim;
       if (!sheet.canSim) $('status').textContent = 'Layout only. This device cannot simulate ink.';
@@ -284,6 +316,7 @@ Alice</textarea>
       clearTimeout(timer);
       lock(true);
       $('watch').disabled = true;
+      $('correct').hidden=true;$('warning').textContent='';
       $('status').textContent = 'Updating…';
       timer = setTimeout(update, 300);
     };
@@ -393,7 +426,7 @@ Alice</textarea>
       }
       $('progress').hidden = false;
       $('progress').value = 0;
-      $('status').textContent = 'Preparing ink…';
+      $('status').textContent = 'Simulating ink · You can cancel';
       frame = requestAnimationFrame(step);
     }
     $('finish').onclick = () => {
