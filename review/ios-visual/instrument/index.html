@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    Flourish • Instrument proof
+  </title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e4dfd3;
+      -webkit-tap-highlight-color: transparent;
+      font: 17px Arial;
+      color: #203832;
+    }
+    main {
+      max-width: 460px;
+      margin: auto;
+      background: #f3efe5;
+      min-height: 100dvh;
+    }
+    button,
+    select {
+      font: inherit;
+      color: #903e28;
+      border: 0;
+      background: none;
+      min-height: 44px;
+      padding: 0 10px;
+      cursor: pointer;
+      border-radius: 14px;
+    }
+    button:disabled {
+      color: #76756e;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font:
+        32px 'Liberation Serif',
+        serif;
+    }
+    h2 {
+      font:
+        27px 'Liberation Serif',
+        serif;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    header {
+      padding: calc(env(safe-area-inset-top) + 14px) 12px 4px;
+    }
+    #stage {
+      padding: 10px 22px 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      box-shadow:
+        0 8px 17px #34261925,
+        0 1px 3px #33211114;
+    }
+    p {
+      color: #5b625b;
+      line-height: 1.4;
+      font-size: 15px;
+    }
+    #stage p {
+      text-align: center;
+      padding: 10px 0 12px;
+    }
+    section {
+      background: #fffdf9;
+      border-radius: 26px 26px 0 0;
+      padding: 14px 18px 28px;
+      min-height: 480px;
+    }
+    nav {
+      border-bottom: 1px solid #dfdbd2;
+      padding-bottom: 5px;
+    }
+    nav button {
+      min-width: 0;
+      padding: 0 6px;
+      font-size: 16px;
+    }
+    nav button[aria-pressed='true'] {
+      font-weight: bold;
+      color: #203832;
+      border-radius: 0;
+      box-shadow: 0 3px #903e28;
+    }
+    #heading {
+      padding: 14px 0 4px;
+    }
+    .row button {
+      font-size: 16px;
+    }
+    label {
+      display: block;
+      padding: 6px 0 4px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    input {
+      width: 100%;
+      height: 29px;
+      margin: 0;
+      accent-color: #245447;
+    }
+    select {
+      background: #f0eee6;
+      color: #203832;
+      max-width: 100%;
+      padding: 0 12px;
+    }
+    .seg {
+      display: flex;
+      gap: 3px;
+      background: #eeebe3;
+      border-radius: 14px;
+      padding: 3px;
+    }
+    .seg button {
+      flex: 1;
+      color: #23392f;
+      font-size: 16px;
+      padding: 0 5px;
+    }
+    .seg [aria-pressed='true'] {
+      background: white;
+      box-shadow: 0 1px 4px #0002;
+      font-weight: bold;
+    }
+    #vary {
+      background: #203832;
+      color: white;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 16px;
+      min-height: 51px;
+      border-radius: 26px;
+    }
+    #vary:disabled {
+      opacity: 0.54;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pair select {
+      width: 100%;
+    }
+    #note {
+      padding-top: 10px;
+      text-align: center;
+      font-size: 14px;
+    }
+    .swatch {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .swatch i {
+      width: 21px;
+      height: 21px;
+      display: block;
+      border-radius: 50%;
+      margin-left: -4px;
+    }
+    .swatch[aria-pressed='true'] {
+      outline: 2px solid #903e28;
+    }
+    #stage select {
+      font-size: 16px;
+      padding: 0 4px;
+      background: none;
+      color: #903e28;
+    }
+    .small {
+      font-size: 14px;
+      color: #61625b;
+    }
+    .rule {
+      border-bottom: 1px solid #dfdbd2;
+      padding: 3px 0;
+    }
+    .rule button {
+      font-weight: bold;
+    }
+    output {
+      float: right;
+      font-weight: normal;
+      color: #903e28;
+    }
+    @media (max-width: 365px) {
+      section {
+        padding: 12px;
+      }
+      nav {
+        flex-wrap: wrap;
+      }
+      nav button {
+        font-size: 15px;
+      }
+      h1 {
+        font-size: 25px;
+      }
+      .seg {
+        flex-wrap: wrap;
+      }
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <button id="undo">Undo</button>
+      <h1>Flourish</h1>
+      <button id="reset">Reset</button>
+    </header>
+    <div id="stage">
+      <div class="row">
+        <span class="small">Flat proof &nbsp; · &nbsp; 7 × 5</span
+        ><select id="recipient" aria-label="Recipient">
+          <option>Alice</option>
+          <option>Jo</option>
+          <option>Alexandria</option>
+        </select>
+      </div>
+      <canvas></canvas>
+      <p role="status" id="status"></p>
+    </div>
+    <section>
+      <nav></nav>
+      <div class="row" id="heading">
+        <h2></h2>
+        <button id="pin"></button>
+      </div>
+      <div id="controls"></div>
+      <button id="vary"></button>
+      <p id="note"></p>
+    </section>
+    <details style="padding: 22px">
+      <summary>Study examples</summary>
+      <p>Open a starting point from the printed grid. Replaces choices, including pins. Undo restores the design.</p>
+      <div id="examples"></div>
+    </details>
+  </main>
+  <script type="module">
+    import { draw, base, palettes } from './composer.js';
+    const $ = (id) => document.getElementById(id),
+      c = document.querySelector('canvas'),
+      tabs = ['Layout', 'Hand', 'Ink', 'Ornament', 'Vary'],
+      titles = ['Composition', 'Lettering', 'Accent ink', 'Place flowers', 'Keep what works'];
+    let state = { ...base },
+      tab = 0,
+      held = [],
+      history = [],
+      turn = 0;
+    const options = {
+      flow: ['Stack', 'Split', 'Stair', 'Inline'],
+      align: [-1, 0, 1],
+      focus: [0.7, 1, 1.55, 2.1],
+      lead: ['chancery', 'roman', 'italic', 'book', 'script', 'uncial', 'deco'],
+      hand: ['chancery', 'script', 'book', 'uncial', 'deco', 'roman', 'black'],
+      colour: ['Name', 'Greeting', 'None'],
+      palette: [0, 1, 2, 3],
+      site: ['Corners', 'Border', 'Margin', 'Foot', 'Crown', 'Sides', 'Garden', 'None'],
+      flower: ['daisy', 'blossom', 'berries', 'rose'],
+      density: [1, 2, 3, 4, 5],
+    };
+    const groups = [
+      ['flow', 'align', 'focus'],
+      ['lead', 'hand'],
+      ['colour', 'palette'],
+      ['site', 'flower', 'density'],
+    ];
+    function paint() {
+      const { warning } = draw(c, state);
+      c.setAttribute('aria-label', 'Flat proof. Thank you, ' + state.name + '. ' + state.flow + ', ' + state.site);
+      $('status').textContent =
+        warning ||
+        [
+          state.flow,
+          state.hand[0].toUpperCase() + state.hand.slice(1),
+          state.site === 'None' ? 'No flowers' : state.site,
+        ].join('   ·   ');
+      $('recipient').value = state.name;
+      $('undo').disabled = !history.length;
+    }
+    function update(p, refresh = true) {
+      if (refresh || !dragging) history.push(state);
+      state = { ...state, ...p };
+      paint();
+      if (refresh) ui();
+    }
+    function vary() {
+      let p = {};
+      for (let i of tab === 4 ? [0, 1, 2, 3] : [tab]) {
+        if (held.includes(i)) continue;
+        const keys = groups[i].filter(
+            (k) =>
+              !(k === 'align' && state.flow === 'Inline') &&
+              !(state.site === 'None' && ['flower', 'density'].includes(k)),
+          ),
+          k = keys[turn % keys.length],
+          list = options[k];
+        p[k] = list[(list.indexOf(state[k]) + 1) % list.length];
+      }
+      turn++;
+      update(p);
+    }
+    const seg = (k, labels = options[k]) =>
+      '<div class=seg>' +
+      options[k]
+        .map(
+          (v, i) =>
+            '<button data-k="' +
+            k +
+            '" data-i="' +
+            i +
+            '" aria-pressed="' +
+            (state[k] === v) +
+            '">' +
+            labels[i] +
+            '</button>',
+        )
+        .join('') +
+      '</div>';
+    const menu = (k, label) =>
+      '<div><label for="' +
+      k +
+      '">' +
+      label +
+      '</label><select id="' +
+      k +
+      '" data-field="' +
+      k +
+      '">' +
+      options[k]
+        .map(
+          (v) =>
+            '<option ' +
+            (v === state[k] ? 'selected' : '') +
+            ' value="' +
+            v +
+            '">' +
+            v[0].toUpperCase() +
+            v.slice(1) +
+            '</option>',
+        )
+        .join('') +
+      '</select></div>';
+    const slider = (k, label, min, max, step) =>
+      '<label for="' +
+      k +
+      '"><output id="out' +
+      k +
+      '">' +
+      state[k] +
+      '</output>' +
+      label +
+      '</label><input id="' +
+      k +
+      '" data-field="' +
+      k +
+      '" type=range min="' +
+      min +
+      '" max="' +
+      max +
+      '" step="' +
+      step +
+      '" value="' +
+      state[k] +
+      '">';
+    function ui() {
+      document.querySelector('nav').innerHTML = tabs
+        .map((t, i) => '<button data-tab="' + i + '" aria-pressed="' + (tab === i) + '">' + t + '</button>')
+        .join('');
+      document.querySelector('h2').textContent = titles[tab];
+      $('pin').hidden = tab === 4;
+      $('pin').textContent = held.includes(tab) ? 'Pinned  ✓' : 'Pin ' + tabs[tab].toLowerCase();
+      $('controls').innerHTML = [
+        '<label>Line breaks</label>' +
+          seg('flow') +
+          slider('focus', 'Name size ×', 0.6, 2.3, 0.01) +
+          '<label>Alignment</label>' +
+          seg('align', ['Left', 'Centre', 'Right']) +
+          slider('space', 'Fill the page', 0.58, 1, 0.01),
+        '<div class=pair>' +
+          menu('lead', 'Thank you') +
+          menu('hand', state.name) +
+          '</div><p style="padding:24px 0">Set each line separately. A different hand may change the space your words need.</p>',
+        '<label>Use the accent on</label>' +
+          seg('colour', [state.name, 'Thank you', 'Neither']) +
+          '<label>Pigment families</label><div class=row>' +
+          palettes
+            .map(
+              (a, i) =>
+                '<button class=swatch data-k="palette" data-i="' +
+                i +
+                '" aria-label="' +
+                ['Marine', 'Grove', 'Indigo', 'Walnut'][i] +
+                '" aria-pressed="' +
+                (i === state.palette) +
+                '">' +
+                a.map((col) => '<i style="background:' + col + '"></i>').join('') +
+                '</button>',
+            )
+            .join('') +
+          '</div><p style="padding:12px 0">Flowers borrow the accent. Gold stays on the details.</p>',
+        '<div class=pair>' +
+          menu('site', 'Position') +
+          menu('flower', 'Motif') +
+          '</div><label>Density</label>' +
+          seg('density', ['1', '2', '3', '4', '5']) +
+          '<p style="padding:12px 0">The words stay clear of the flowers. A border can leave less room for lettering.</p>',
+        tabs
+          .slice(0, 4)
+          .map(
+            (t, i) =>
+              '<div class="row rule"><span>' +
+              t +
+              '</span><button data-pin="' +
+              i +
+              '">' +
+              (held.includes(i) ? 'Pinned  ✓' : 'Free') +
+              '</button></div>',
+          )
+          .join(''),
+      ][tab];
+      $('vary').textContent = tab === 4 ? 'Vary free choices' : 'Vary ' + tabs[tab].toLowerCase();
+      $('vary').disabled = held.includes(tab) || held.length === 4;
+      $('note').textContent = held.length
+        ? 'Pins keep choices, not position · ' + held.map((i) => tabs[i]).join(', ')
+        : 'Pins keep choices. Lettering still fits the space.';
+    }
+    function pin(i) {
+      held = held.includes(i) ? held.filter((j) => j !== i) : [...held, i];
+      ui();
+    }
+    document.onclick = (e) => {
+      let b = e.target.closest('button');
+      if (!b) return;
+      const { tab: t, k, i, pin: j } = b.dataset;
+      if (t !== undefined) {
+        tab = +t;
+        ui();
+      } else if (k) update({ [k]: options[k][i] });
+      else if (j !== undefined) pin(+j);
+      else if (b.id === 'pin') pin(tab);
+      else if (b.id === 'vary') vary();
+      else if (b.id === 'undo') {
+        state = history.pop();
+        paint();
+        ui();
+      } else if (b.id === 'reset') update({ ...base, name: state.name });
+    };
+    $('recipient').onchange = (e) => update({ name: e.target.value });
+    let dragging = false;
+    document.onchange = () => (dragging = false);
+    document.oninput = (e) => {
+      let k = e.target.dataset.field;
+      if (!k) return;
+      if (e.target.type === 'range') {
+        $('out' + k).value = e.target.value;
+        update({ [k]: +e.target.value }, false);
+        dragging = true;
+      } else update({ [k]: e.target.value });
+    };
+    window.make = (o) => ({ ...draw(c, o), url: c.toDataURL() });
+    window.readState = () => state;
+    const samples = await (await fetch('./recipes.json')).json();
+    for (let [id, sample] of Object.entries(samples).sort()) {
+      const el = document.createElement('button');
+      el.textContent = id;
+      el.onclick = () => {
+        held = [];
+        tab = 0;
+        turn = 0;
+        update({ ...base, ...sample });
+        window.scrollTo(0, 0);
+      };
+      $('examples').append(el);
+    }
+    paint();
+    ui();
+  </script>
+</html>
