@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { INKS, PAPERS, SLIDERS, defaults } from '../../src/settings.js';
-import { FOX, WORDS, clean, initial, merge } from '../../src/state.js';
+import { FOX, WORDS, clean, initial, merge, unwritable } from '../../src/state.js';
 
 test('every default, and every paper, is within its slider', () => {
   const within = (key, value) => value >= SLIDERS[key].min && value <= SLIDERS[key].max;
@@ -14,13 +14,13 @@ test('every default, and every paper, is within its slider', () => {
 });
 
 test('typed text is reduced to what can be written', () => {
-  assert.equal(clean('  Jules   Bean! 2026 '), 'Jules Bean');
-  assert.equal(clean('ệ—123'), '');
+  assert.equal(clean('  Jules   Bean! 2026 @'), 'Jules Bean! 2026');
+  assert.equal(clean('ệ@#'), '');
   assert.equal(clean('a'.repeat(100)).length, 60);
 });
 
 test('every ready-made text can be written', () => {
-  for (const text of Object.keys(WORDS)) assert.match(text, /^[A-Za-z]+( [A-Za-z]+)*$/);
+  for (const text of Object.keys(WORDS)) assert.deepEqual(unwritable(text), []);
 });
 
 test('a saved state comes back as it was', () => {

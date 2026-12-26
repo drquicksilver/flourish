@@ -53,6 +53,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
 | `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |
 | `src/frames.js` | The more formal arrangements: a knotwork panel, a ruled frame, a looped wreath, filigree | sprigs, knotwork, plait |
+| `src/figures.js` | Figures, punctuation and the ampersand, for every hand, and how they stand beside its letters | geometry, script |
 | `src/marks.js` | Accents and the other letters of European languages, made with each hand's own pen | script |
 | `src/swashes.js` | Strokes of the letters that carry on: the bar of Th, long ascenders, tails | script |
 | `src/nooks.js` | Arrangements that follow the outline of the words: tucked leaves, arrow rules, a briar, plumes | strokes |
@@ -113,7 +114,7 @@ Every push to `main` runs both sets of tests. If they pass, `.github/workflows/c
 - Speeds and ink constants are tuned by eye, not measured.
 - Hand drift is smoothed randomness, not variation with a cause.
 - Gold's glint moves with the camera, not with a tilt of the device.
-- Digits and punctuation can't be written yet, nor can ð, þ or a letter with two marks, as in Vietnamese. In script, a word all in capitals runs together, with or without accents.
+- ð, þ, @, # and letters with two marks, as in Vietnamese, can't be written yet. In script, a word all in capitals runs together, with or without accents.
 - Italic flourishes never cross another stroke, though real ones often do, and round letters such as C, o and s don't get any.
 - Feathering on blotting paper is limited by the grid.
 

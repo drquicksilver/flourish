@@ -11,6 +11,7 @@ export const FOX = 'The quick brown fox jumps over the lazy dog';
 const TRICKY = 'ra ro re ry rs rt ss os sa oz zz sz vo ve vv ws ox xs ff ft tt fl fi fj';
 const CAPS = 'ABCDEFG HIJKLM NOPQRS TUVWXYZ',
   TRICKYCAPS = 'AV WA AT LT LY VA TA PA To Te Ty Va Ve We Yo Ya Fa Po Ro Ke Qu Ju';
+const FIGURES = '0123456789 & ! ? ; : £ % “ ”';
 export const CHRISTMAS = 'Merry Christmas';
 export const WORDS = {
   [FOX]: 'Quick brown fox',
@@ -18,10 +19,11 @@ export const WORDS = {
   [TRICKY]: 'Tricky letter pairs',
   [CAPS]: 'Capitals',
   [TRICKYCAPS]: 'Tricky capitals',
+  [FIGURES]: 'Figures and points',
   [CHRISTMAS]: 'Merry Christmas',
 };
 // ready-made texts that are there to show plain letters, so they are never flourished
-export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS];
+export const SPECIMENS = [TRICKY, CAPS, TRICKYCAPS, FIGURES];
 export const HANDS = {
   italic: 'Italic',
   script: 'Script',

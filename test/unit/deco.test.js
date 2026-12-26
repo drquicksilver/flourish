@@ -62,7 +62,7 @@ test('a stroke in the text starts a new line, in any hand', () => {
       assert.equal(setLines(steady({ hand }), 'Merry / Christmas / Mary', aspect).rows, 3);
   assert.equal(setLines(deco(), 'one two', 20).rows, 1);
   assert.equal(setLines(deco(), 'one // two /', 20).rows, 2);
-  assert.equal(clean(' / The Mysterious / Affair!'), 'The Mysterious / Affair');
+  assert.equal(clean(' / The Mysterious / Affair@!'), 'The Mysterious / Affair!');
 });
 
 test('deco changes ink by the line, not by the word', () => {

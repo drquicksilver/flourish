@@ -179,10 +179,10 @@ test('a ß begins with a long s where the hand has one, and is ss where it does 
 });
 
 test('text keeps its accents however they were typed, and says what it had to leave out', () => {
-  assert.equal(clean('  Zoe\u0308  Łódź!'), 'Zoë Łódź');
+  assert.equal(clean('  Zoe\u0308  Łódź@'), 'Zoë Łódź');
   assert.equal(clean('col·legi'), 'coŀlegi');
   assert.equal(clean('Việt Þór'), 'Vit ór');
-  assert.deepEqual(unwritable('Việt 30 Zoë'), ['ệ', '3', '0']);
+  assert.deepEqual(unwritable('Việt #@ Zoë'), ['ệ', '#', '@']);
   const { lines } = setLines(steady({ hand: 'book' }), 'Grüße / aus Köln', 2);
   assert.deepEqual(lines, ['Grüße', 'aus Köln']);
 });

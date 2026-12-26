@@ -451,6 +451,39 @@
       "bottom": -17.05,
       "top": 25.9,
       "centre": [14.76, 2.32]
+    },
+    "birthday": {
+      "lines": ["Happy", "Birthday!"],
+      "strokes": 413,
+      "length": 1222.18,
+      "seconds": 104.63,
+      "left": -23.61,
+      "right": 78.42,
+      "bottom": -35.5,
+      "top": 28.62,
+      "centre": [20.25, -12.26]
+    },
+    "rosa": {
+      "lines": ["Rosa & Théo", "14 June 2027"],
+      "strokes": 266,
+      "length": 1118.03,
+      "seconds": 96.46,
+      "left": -34.59,
+      "right": 87.5,
+      "bottom": -27.86,
+      "top": 25.79,
+      "centre": [26.37, -4.13]
+    },
+    "newyear": {
+      "lines": ["New Year's Eve", "1926"],
+      "strokes": 212,
+      "length": 647.91,
+      "seconds": 66.56,
+      "left": -13.64,
+      "right": 55.13,
+      "bottom": -23.47,
+      "top": 22.49,
+      "centre": [21.05, -0.17]
     }
   }
 }
