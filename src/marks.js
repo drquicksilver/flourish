@@ -357,7 +357,7 @@ export function mark(p, word, extras) {
           spot = stands.findLast((c) => c.x <= stands.at(-1).x - 0.3 * U) || stands.at(-1);
         } else if (joined) spot = under.reduce((a, b) => (b.low < a.low ? b : a));
         else spot = under.reduce((a, b) => (Math.abs(b.x - cx) < Math.abs(a.x - cx) ? b : a));
-        const inside = Math.min(0.2, (0.5 * spot.thick) / U);
+        const inside = Math.min(0.07, (0.25 * spot.thick) / U); // just enough to join, as ink over ink shows dark
         added.push(...SHAPES[name]({ inside }).map((s) => lay(s, [spot.x, spot.low])));
       }
     } else {
