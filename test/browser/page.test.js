@@ -153,7 +153,7 @@ test('script writes whatever is typed, and gives italic back unchanged', { timeo
   await page.fill('#own', 'Mary B');
   assert.ok(!(await page.isVisible('#hint')));
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Mary B');
-  await page.fill('#own', 'Mary 8');
+  await page.fill('#own', 'Mary @');
   assert.ok(await page.isVisible('#hint'));
   await button(page, 'Italic').click();
   assert.equal((await saved()).A.hand, 'italic');
