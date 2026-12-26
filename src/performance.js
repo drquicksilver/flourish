@@ -1,3 +1,4 @@
+import { studies, quiet } from './dedications.js';
 // Performance: how the pen moves through the strokes, and the ink outline it leaves.
 import { editions } from './editions.js';
 import { NIB_MM, STEP, convexHull, countUpTo, nibAngle, nibCorners, wander } from './geometry.js';
@@ -204,6 +205,7 @@ export function perform(p, text, aspect, flat = false) {
           s.pointed ? ribbon(s.q, i, s.level) : null,
           s.slot || 0,
           s.merged ? (p.blend === 'loaded' ? since : used) : -1, // how far it has written since that ink was taken
+          s.nibScale || 1,
         ]);
       }
     });
@@ -220,9 +222,10 @@ export function perform(p, text, aspect, flat = false) {
     times = new Float32Array(ink.length),
     slots = new Uint8Array(ink.length),
     tints = new Float32Array(ink.length * VERTS);
-  ink.forEach(([a, b, tt, sp, film, tw, outline, slot, since], i) => {
+  ink.forEach(([a, b, tt, sp, film, tw, outline, slot, since, scale], i) => {
     slots[i] = slot;
-    const nib = nibFor(tw);
+    const base = nibFor(tw),
+      nib = scale === 1 ? base : base.map(([x, y]) => [x * scale, y * scale]);
     const h = convexHull(
       outline || [...nib.map((n) => [a[0] + n[0], a[1] + n[1]]), ...nib.map((n) => [b[0] + n[0], b[1] + n[1]])],
     );
@@ -260,7 +263,7 @@ export function perform(p, text, aspect, flat = false) {
     lay,
     dur: t + 0.3,
     // Leave room for trimming on the three wide card studies.
-    fit: Object.hasOwn(editions, p.ornament) ? 0.9 : 1,
+    fit: quiet(p) || Object.hasOwn(studies, p.ornament) || Object.hasOwn(editions, p.ornament) ? 0.9 : 1,
     x0: x0 - 0.8,
     x1: x1 + 0.8,
     y0: lay.bottom,

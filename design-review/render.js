@@ -12,7 +12,7 @@ try {
   for (const name of names) {
     const { text, set } = cards[name] || CARDS[name];
     const page = await browser.newPage({
-      viewport: { width: 1150, height: 900 },
+      viewport: { width: +process.env.WIDTH || 1150, height: 900 },
       deviceScaleFactor: +process.env.DPR || 1,
     });
     page.on('pageerror', console.error);
@@ -32,6 +32,8 @@ try {
         });
       });
     await page.goto(site.url);
+    if (process.env.HEIGHT)
+      await page.addStyleTag({ content: '.sheet{height:' + Number(process.env.HEIGHT) + 'px!important}' });
     await page.click('#skip');
     await page.waitForSelector('#sheets[aria-busy=false]', { timeout: 900000 });
     console.log(name, await page.locator('#nogl').innerText(), await page.locator('#c0').boundingBox(), new Date());

@@ -1,3 +1,4 @@
+import { dedicate } from './dedications.js';
 // Layout: letters into words, words into lines.
 import * as black from './black.js';
 import { book, chancery } from './book.js';
@@ -366,6 +367,7 @@ export function setLines(p, text, aspect) {
     words.length,
   );
   if (hand.finish) for (const s of out) hand.finish(s, p);
+  dedicate(p, out);
   const lo = Math.min(...out.map((s) => s.lo)) - 0.5,
     hi = Math.max(...out.map((s) => s.hi)) + 0.5;
   // ornaments come last, once everything they must fit around is in place

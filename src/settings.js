@@ -15,6 +15,7 @@ export const FLOURISH = {
   arrange: slider('Arrangement of flourishes', 1, 99, 1, 1, (v) => 'no. ' + v),
 };
 export const COMPOSE = {
+  quiet: slider('Quiet composition', 0, 1, 1, 0, (v) => (v ? 'yes' : 'no')),
   lavish: slider(
     'How lavish',
     0,

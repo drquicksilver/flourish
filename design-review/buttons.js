@@ -21,7 +21,7 @@ try {
     localStorage.setItem('rhythm-bench-1', JSON.stringify({ text: 'Hi' }));
   });
   await page.goto(site.url);
-  for (const name of ['orchard', 'marquee', 'fizz']) {
+  for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['orchard', 'marquee', 'fizz']) {
     await page.locator('#cards').getByRole('button', { name: CARDS[name].label, exact: true }).click();
     await page.click('#skip');
     await page.waitForSelector('#sheets[aria-busy=false]');

@@ -290,7 +290,7 @@ export function compose(p, letters) {
         },
         lavish > 0.6,
       );
-      if (lavish < 0.2) return;
+      if (p.quiet || lavish < 0.2) return;
       const under = h + 92;
       head(pick(open, 11), 0, under, 30, 0.3);
       const far = Math.max(230, 0.72 * reach);
@@ -317,6 +317,7 @@ export function compose(p, letters) {
         const { list } = motif(name, m * x, lift, bw, bh, m * inward);
         keep(list, name, [m * x, lift]);
       }
+      if (p.quiet) return;
       const y = Math.max(h, lift + bh / 2) + 78,
         far = Math.max(260, (w + bw) * (0.7 + 0.2 * lavish));
       head(pick(open, 11), 0, y - 4, 34, 0.3);
@@ -484,7 +485,7 @@ export function compose(p, letters) {
   PLAN[plan]();
 
   // Now and then somebody turns up. They keep to the open places near the words
-  if (roll(21) > 0.45) {
+  if (!p.quiet && roll(21) > 0.45) {
     const who = pick(kit.visitors, 22),
       ink = all.map(unit);
     let best = null;

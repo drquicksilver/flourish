@@ -1,3 +1,4 @@
+import { studies, study } from './dedications.js';
 import { edition, editions } from './editions.js';
 // Ornaments: small drawings set into the gaps the lettering leaves.
 // Each is made of pen strokes like any other, so they are drawn, inked and dried the same way.
@@ -10,6 +11,7 @@ import { archive, candle } from './rules.js';
 import { HAIRLINE, smooth } from './script.js';
 
 export const ORNAMENTS = {
+  ...studies,
   ...editions,
   none: 'None',
   composed: 'An arrangement',
@@ -46,6 +48,7 @@ export const ORNAMENT_GROUPS = {
   Ornaments: [
     'none',
     ...Object.keys(editions),
+    ...Object.keys(studies),
     'composed',
     'gold',
     'holly',
@@ -679,6 +682,7 @@ function knotted(p, strokes) {
 
 // strokes are those already on the sheet. Returns more of them, with what was put where
 export function ornament(p, strokes) {
+  if (strokes.length && Object.hasOwn(studies, p.ornament)) return study(p, strokes);
   if (strokes.length && Object.hasOwn(editions, p.ornament)) return edition(p, strokes);
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
