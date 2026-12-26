@@ -164,3 +164,23 @@ python design-review/second.py
 ```
 
 Only the diagnostic harness alters the overlap, via a local browser route. The application uses its original simulation code.
+
+### New on main during round two
+
+[Main advanced to a05726b](https://github.com/drquicksilver/flourish/commit/a05726b86d4429ab73b8f6a6975c5f1a1e757e51). I tested its four additional Arrangements buttons on a separate unmodified archive. The review branch still descends from ad6dbe6. These four are native colour fallback screenshots, with no dry ink or integration test on that newer revision.
+
+![Additional plans from the later main snapshot](late-main.png)
+
+* **Ruled frame** is my pick from the new set. The stepped corners echo Olivia's Deco stems. The bird and flower interrupt the rule in two places, leaving a clear centre. At 380 × 220 the nominal letter height is 38.9 px, the largest here. Keep both interruptions.
+* **Knotwork and vine** has a beautiful asymmetric initial panel. The little snail immediately above J reads as an accent, and the bird on the right competes with the short name. Try the panel with a single climbing vine. The new panel and Jewel offer two ways of allocating weight on the left. I'd first try fitting the real initial into the native panel.
+* **Gold filigree** suits the dark angular hand. The two lower branches carry nearly the weight of the upper pair, squeezing Noel into a narrow waist. Reduce the lower branches to two terminals in a quiet setting.
+* **Looped wreath** is the clearest alternative to Briar. Its ring is coherent at this size because the flowers interrupt the repeat. The high heart and low flower allow only about 6 px of pre-diffusion clearance at the closest edge. I'd increase the outer margin for trimming.
+
+The new [hand-aware plan suggestions](https://github.com/drquicksilver/flourish/blob/a05726b86d4429ab73b8f6a6975c5f1a1e757e51/src/compose.js#L114-L129) already tackle hand matching. For the next trial, apply the quiet visitor gate after [both formal and other plans are drawn](https://github.com/drquicksilver/flourish/blob/a05726b86d4429ab73b8f6a6975c5f1a1e757e51/src/compose.js#L556-L565). Preserve the new hand suggestions. Recheck Meadow because its clumping changed. The earlier Meadow captures describe the common baseline only.
+
+```sh
+snapshot=$(mktemp -d)
+git archive a05726b86d4429ab73b8f6a6975c5f1a1e757e51 | tar -x -C "$snapshot"
+SNAPSHOT="$snapshot" WIDTH=380 node design-review/buttons.js panel filigree ruled looped
+python design-review/second.py
+```

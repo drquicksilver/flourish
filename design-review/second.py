@@ -44,3 +44,4 @@ sheet('timing','08    /    What stripes the R?','Jewel    •    Same grid and p
 for n in ('jewel','jewel-slow','jewel-single'):
     a=np.asarray(Image.open(root/(n+'-ink.png')))[81:115,106,0].astype(int)
     print(n,'minima',81+np.where((a[1:-1]<140)&(a[1:-1]<a[:-2])&(a[1:-1]<a[2:]))[0]+1,'range',a.min(),a.max(),'sd',a.std().round(2))
+sheet('late-main','09    /    New on main','a05726b    •    Native colour fallback    /    380 px viewport',[[('panel-phone','Jo    /    Knotwork and vine'),('filigree-phone','Noel    /    Gold filigree')],[('ruled-phone','Olivia    /    Ruled frame'),('looped-phone','With love    /    Looped wreath')]],380,[220,220])

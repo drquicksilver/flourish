@@ -1,7 +1,8 @@
-import { serve } from '../tools/serve.js';
+const repo = process.env.SNAPSHOT || '..';
+const { serve } = await import(repo + '/tools/serve.js');
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { CARDS } from '../src/state.js';
+const { CARDS } = await import(repo + '/src/state.js');
 const site = await serve(),
   browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
@@ -22,11 +23,15 @@ try {
   });
   await page.goto(site.url);
   for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['orchard', 'marquee', 'fizz']) {
-    await page.locator('#cards').getByRole('button', { name: CARDS[name].label, exact: true }).click();
+    const card = process.env.SNAPSHOT ? Object.values(CARDS).find((c) => c.set.plan === name) : CARDS[name];
+    await page
+      .locator(process.env.SNAPSHOT ? '#arrangements' : '#cards')
+      .getByRole('button', { name: card.label, exact: true })
+      .click();
     await page.click('#skip');
     await page.waitForSelector('#sheets[aria-busy=false]');
     const s = await page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
-    assert.equal(s.A.ornament, name);
+    assert.equal(process.env.SNAPSHOT ? s.A.plan : s.A.ornament, name);
     assert.equal(s.A.join, false);
     assert.equal(await page.inputValue('#scrub'), '1000');
     await page
