@@ -4,7 +4,7 @@ import { gap, setWord } from '../../src/deco.js';
 import { setLines } from '../../src/layout.js';
 import { perform } from '../../src/performance.js';
 import { defaults, palette } from '../../src/settings.js';
-import { CARDS, cardOf, clean, initial, merge } from '../../src/state.js';
+import { CARDS, cardOf, clean, cleanFor, initial, merge } from '../../src/state.js';
 import { steady } from './helpers.js';
 
 const SMALL = 'abcdefghijklmnopqrstuvwxyz',
@@ -62,7 +62,7 @@ test('a stroke in the text starts a new line, in any hand', () => {
       assert.equal(setLines(steady({ hand }), 'Merry / Christmas / Mary', aspect).rows, 3);
   assert.equal(setLines(deco(), 'one two', 20).rows, 1);
   assert.equal(setLines(deco(), 'one // two /', 20).rows, 2);
-  assert.equal(clean(' / The Mysterious / Affair!'), 'The Mysterious / Affair');
+  assert.equal(clean(' / The Mysterious / Affair@!'), 'The Mysterious / Affair!');
 });
 
 test('deco changes ink by the line, not by the word', () => {
@@ -87,11 +87,11 @@ test('the corners mirror each other', () => {
 test('every card can be written, and is recognised until something is changed', () => {
   for (const [key, { text, set }] of Object.entries(CARDS)) {
     const p = { ...defaults(), ...set };
-    assert.ok(clean(text) === text, key);
+    assert.equal(cleanFor(set.hand, text), text, key);
     assert.equal(cardOf(text, p), key);
     assert.equal(cardOf(text, { ...p, ink: 'walnut' }), undefined);
     assert.ok(palette(p).length <= 4);
-    assert.deepEqual(merge(initial(), { A: p }).A, p); // survives being saved
+    assert.deepEqual(merge(initial(), { A: p, text }).A, p); // survives being saved
     const m = perform(p, text, 2);
     assert.ok(m.verts.every(Number.isFinite) && m.dur < 120, `${key} takes ${m.dur.toFixed(0)}s`);
   }

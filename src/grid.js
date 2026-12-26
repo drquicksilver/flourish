@@ -13,8 +13,15 @@ export function inkGrid([width, height], bleed, budget, limit) {
 export const FURTHEST = 0.25;
 export function stepOf(times, now, until, long) {
   const dt = Math.min(1 / 30, until - now),
-    first = countUpTo(times.length, (i) => times[i], now),
     most = Math.max(1, Math.round(FURTHEST / long));
-  if (first + most >= times.length || times[first + most] > now + dt) return dt;
-  return Math.max(0.0005, times[first + most - 1] - now + 1e-5);
+  let i = countUpTo(times.length, (i) => times[i], now),
+    last = now;
+  // pieces drawn at the same moment, by a pen with several nibs, count once
+  for (let n = 0; n < most; n++) {
+    if (i >= times.length) return dt;
+    last = times[i];
+    while (times[i] === last) i++;
+  }
+  if (i >= times.length || times[i] > now + dt) return dt;
+  return Math.max(0.0005, last - now + 1e-5);
 }

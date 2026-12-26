@@ -153,7 +153,7 @@ test('script writes whatever is typed, and gives italic back unchanged', { timeo
   await page.fill('#own', 'Mary B');
   assert.ok(!(await page.isVisible('#hint')));
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Mary B');
-  await page.fill('#own', 'Mary 8');
+  await page.fill('#own', 'Mary @');
   assert.ok(await page.isVisible('#hint'));
   await button(page, 'Italic').click();
   assert.equal((await saved()).A.hand, 'italic');
@@ -493,9 +493,37 @@ test('a piece can be saved, changed, opened again, removed and kept in a file', 
 
 test('the page says which letters it cannot write, and leaves what was typed', { timeout: 120_000 }, async () => {
   const { page } = await open({ text: 'Kate', show: 'flat' });
-  await page.fill('#own', 'Zoë & 30');
-  assert.match(await page.textContent('#hint'), /can’t write & 3 or 0 yet/);
+  await page.fill('#own', 'Zoë @#~');
+  assert.match(await page.textContent('#hint'), /can’t write @ # or ~ yet/);
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Zoë');
   await page.click('#hands-1');
-  assert.equal(await page.inputValue('#own'), 'Zoë & 30');
+  assert.equal(await page.inputValue('#own'), 'Zoë @#~');
+});
+
+test('music takes the place of the words, and gives them back', { timeout: 240_000 }, async () => {
+  const { page, errors } = await open({ text: 'Kate', show: 'flat', A: { hand: 'book', ornament: 'none' } });
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+  await button(page, 'Music').click();
+  assert.match((await saved()).text, /^treble D 4\/4:/);
+  assert.equal(await page.isVisible('#tunehelp'), true);
+  assert.equal(await page.isVisible('#ornaments'), false);
+  // a tune without a heading is for the treble clef
+  await page.fill('#own', "AB c2 | c'4");
+  await page.waitForFunction(() => /c'4/.test(JSON.parse(localStorage.getItem('rhythm-bench-1')).text));
+  assert.equal((await saved()).text, "treble: AB c2 | c'4");
+  assert.equal(await page.inputValue('#own'), "AB c2 | c'4");
+  await page.click('#keep');
+  assert.match(await page.textContent('#saysaved'), /Saved Tune in C/);
+  await button(page, 'Book hand').click();
+  assert.equal((await saved()).text, 'Kate');
+  assert.equal(await page.isVisible('#tunehelp'), false);
+  await page.click('#shelf button');
+  assert.equal((await saved()).text, "treble: AB c2 | c'4");
+  assert.equal((await saved()).A.hand, 'music');
+  // a ready-made word is for the last hand that wrote words
+  await page.locator('#words button', { hasText: /^minimum$/ }).click();
+  assert.deepEqual([(await saved()).text, (await saved()).A.hand], ['minimum', 'book']);
+  for (const card of ['Minuet in G', 'Auld Lang Syne', 'Rosa & Théo']) await button(page, card).click();
+  assert.equal((await saved()).A.hand, 'chancery');
+  assert.deepEqual(errors, []);
 });

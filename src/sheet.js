@@ -338,7 +338,7 @@ export class Sheet {
       );
       g.uniform4f(u.metal, ...inks.map((ink) => ink.metal || 0));
       g.uniform3f(u.base, ...B);
-      g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, p.lines);
+      g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, m.lay.unruled ? 0 : p.lines);
       g.uniform1f(u.tooth, p.tooth);
       g.uniform1f(u.strength, p.dark);
       g.uniform1f(u.px, 1 / S);

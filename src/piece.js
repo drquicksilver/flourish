@@ -4,6 +4,7 @@ import { composePlan } from './compose.js';
 import { DRAWING } from './drawing.js';
 import { defaults } from './settings.js';
 import { adopt, clean, unwritable } from './state.js';
+import { asTune } from './tune.js';
 
 export const FORMAT = 'flourish-piece';
 export const VERSION = 1;
@@ -78,8 +79,9 @@ export function toPiece({ name, lines, mayBreak = false, settings, drawing = DRA
 export const fromCard = ({ label, text, set }) =>
   toPiece({
     name: label,
-    lines: text.split('/').map((line) => line.trim()),
-    mayBreak: !text.includes('/'),
+    // in a tune a stroke halves a note
+    lines: set.hand === 'music' ? [text] : text.split('/').map((line) => line.trim()),
+    mayBreak: set.hand === 'music' || !text.includes('/'),
     settings: set,
   });
 
@@ -99,9 +101,13 @@ export function readPiece(from) {
   while (doc.version < VERSION) doc = UPGRADES[doc.version](doc);
   const notes = [],
     lines = Array.isArray(doc.words?.lines) ? doc.words.lines.filter((line) => typeof line === 'string') : [],
-    missing = unwritable(lines.join(' ')),
+    music = doc.letters?.hand === 'music',
+    missing = music ? [] : unwritable(lines.join(' ')),
     mayBreak = !!doc.words?.mayBreak,
-    kept = lines.map((line) => clean(line.replaceAll('/', ' '))).filter(Boolean);
+    kept = music
+      ? [asTune(lines.join(' '))].filter(Boolean)
+      : lines.map((line) => clean(line.replaceAll('/', ' '))).filter(Boolean);
+  if (!kept.length && music) throw new Error('That piece has no notes in it.');
   if (!kept.length) throw new Error('That piece has no words in it.');
   if (missing.length) notes.push(`The pen can’t write ${missing.join(' ')} yet.`);
   const raw = {},
@@ -118,7 +124,7 @@ export function readPiece(from) {
   return {
     name: (typeof doc.name === 'string' && doc.name.trim().slice(0, 80)) || kept.join(' '),
     // a stroke at the end keeps one line whole
-    text: kept.join(' / ') + (kept.length === 1 && !mayBreak ? ' /' : ''),
+    text: kept.join(' / ') + (kept.length === 1 && !mayBreak && !music ? ' /' : ''),
     settings,
     drawing: Number.isInteger(doc.drawing) ? doc.drawing : 0,
     notes,

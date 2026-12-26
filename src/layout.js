@@ -2,11 +2,13 @@
 import * as black from './black.js';
 import { book, chancery } from './book.js';
 import * as deco from './deco.js';
+import { isPoint, isSign, roomBeside, setMixed } from './figures.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
 import { mark, plan } from './marks.js';
 import { growsFrom } from './offhand.js';
+import { setMusic } from './music.js';
 import { ornament } from './ornament.js';
 import * as roman from './roman.js';
 import * as script from './script.js';
@@ -116,7 +118,7 @@ HANDS.uncial = {
   centred: true,
   nest: (p) => ({ least: 1.8 * p.xh, clear: 0.3 * p.xh, slide: 0 }),
   // the second ink is for capitals
-  slot: (ch) => (ch >= 'A' && ch <= 'Z' ? 1 : 0),
+  slot: (ch) => ((ch >= 'A' && ch <= 'Z') || ch === '&' || ch === '⁊' ? 1 : 0),
 };
 HANDS.black = {
   setWord: black.setWord,
@@ -273,11 +275,13 @@ function dropIn(p, strokes, n) {
   return out;
 }
 
-// The first letter of a word, and any other capital that stands among small letters
-const isInitial = (text, i) => i === 0 || (/\p{Lu}/u.test(text[i]) && /\p{Ll}/u.test(text));
+// The first letter of a word, whatever stands before it, and any other capital that stands among small letters
+const isInitial = (text, i) =>
+  (!isPoint(text[i]) && [...text.slice(0, i)].every(isPoint)) || (/\p{Lu}/u.test(text[i]) && /\p{Ll}/u.test(text));
 
 // aspect is the sheet's width over its height
 export function setLines(p, text, aspect) {
+  if (p.hand === 'music') return setMusic(p, text, aspect);
   const hand = handOf(p);
   let n = 0;
   // a stroke, /, starts a new line, and one at the end keeps a single line whole. Without any, the best breaks are
@@ -290,17 +294,23 @@ export function setLines(p, text, aspect) {
         .filter(Boolean)
         .map((t) => {
           const { plain, extras } = plan(t, p.hand),
-            o = mark(p, hand.setWord(p, plain, n), extras);
+            o = mark(p, setMixed(p, plain, n, hand.setWord), extras);
           n += plain.length;
           return { ...o, shown: t };
         }),
     )
+    .map((line) => line.filter((o) => o.text))
     .filter((line) => line.length);
   const words = asked.flat(),
     two = p.ink2 && p.ink2 !== 'none',
     three = two && p.ink3 && p.ink3 !== 'none',
     merged = two && p.blend !== 'apart';
-  words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
+  // the hands know only letters, so beside anything else the space is what it would be beside an n
+  const known = (text) => [...text].map((ch) => (isSign(ch) ? 'n' : ch)).join('');
+  words.forEach((o, i) => {
+    const next = words[i + 1];
+    o.space = next ? hand.wordGap(p, known(o.text), known(next.text)) + roomBeside(p, o.text, next.text) : 0;
+  });
   let pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
   const fixed = asked.length > 1 || /\/\s*$/.test(text);
@@ -444,7 +454,7 @@ export function setLines(p, text, aspect) {
     best.rows.length,
     words.length,
   );
-  if (hand.finish) for (const s of out) if (!s.mark) hand.finish(s, p);
+  if (hand.finish) for (const s of out) if (!s.mark && !s.set) hand.finish(s, p);
   const lo = Math.min(...out.map((s) => s.lo)) - 0.5,
     hi = Math.max(...out.map((s) => s.hi)) + 0.5;
   // ornaments come last, once everything they must fit around is in place

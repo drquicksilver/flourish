@@ -198,20 +198,22 @@ export function perform(p, text, aspect, flat = false) {
         if (!s.dab) used += STEP;
         if (!s.initial) since += STEP;
         if (!s.dab) load = Math.max(0, load - (s.pointed ? draws(a) : STEP) / p.dip);
-        ink.push([
-          s.q[i - 1],
-          a,
-          t,
-          s.v[i] / V,
-          (1.3 - 0.5 * Math.min(1, s.v[i] / V)) *
-            (0.4 + 0.6 * Math.min(1, (s.dab ? 1 : load) * 2.2) ** 0.7) *
-            (s.pointed ? 0.86 + 0.28 * a[4] : 1) * // open tines let out more ink
-            (1 + (a[5] || 0)),
-          a[2],
-          s.pointed ? ribbon(s.q, i, s.level) : null,
-          s.slot || 0,
-          s.merged ? (p.blend === 'loaded' ? since : used) : -1, // how far it has written since that ink was taken
-        ]);
+        // a pen with several nibs lays several lines at once
+        for (const off of s.rake || [0])
+          ink.push([
+            off ? [s.q[i - 1][0], s.q[i - 1][1] + off, ...s.q[i - 1].slice(2)] : s.q[i - 1],
+            off ? [a[0], a[1] + off, ...a.slice(2)] : a,
+            t,
+            s.v[i] / V,
+            (1.3 - 0.5 * Math.min(1, s.v[i] / V)) *
+              (0.4 + 0.6 * Math.min(1, (s.dab ? 1 : load) * 2.2) ** 0.7) *
+              (s.pointed ? 0.86 + 0.28 * a[4] : 1) * // open tines let out more ink
+              (1 + (a[5] || 0)),
+            a[2],
+            s.pointed ? ribbon(s.q, i, s.level).map(([x, y]) => [x, y + off]) : null,
+            s.slot || 0,
+            s.merged ? (p.blend === 'loaded' ? since : used) : -1, // how far it has written since that ink was taken
+          ]);
       }
     });
     // in the air, the hand turns the nib ready for the next stroke

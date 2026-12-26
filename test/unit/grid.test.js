@@ -41,3 +41,17 @@ test('the ink never goes down more than a short way at a time, however fast the 
     assert.ok(steps < 95 + (2.5 * speed) / (FURTHEST - 0.05), `${steps} steps at ${speed}`);
   }
 });
+
+test('a pen with five nibs takes no more steps than a pen with one', () => {
+  const count = (times) => {
+    let now = 0,
+      steps = 0;
+    while (2 - now > 0.002) {
+      now += stepOf(times, now, 2, 0.05);
+      steps++;
+    }
+    return steps;
+  };
+  const one = Array.from({ length: 900 }, (_, i) => 0.1 + i / 600);
+  assert.equal(count(one.flatMap((t) => [t, t, t, t, t])), count(one));
+});

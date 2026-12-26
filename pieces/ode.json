@@ -1,0 +1,59 @@
+{
+  "format": "flourish-piece",
+  "version": 1,
+  "drawing": 3,
+  "name": "Ode to Joy",
+  "words": {
+    "lines": [
+      "treble D 4/4: F2 F2 G2 A2 | A2 G2 F2 E2 | D2 D2 E2 F2 | F3 E E4 & bass: [D,A,]8 | [E,A,]8 | [D,A,]4 [A,,A,]4 | [A,,A,]8"
+    ],
+    "mayBreak": true
+  },
+  "letters": {
+    "hand": "music",
+    "height": 5,
+    "capitals": 1.42,
+    "ascenders": 0.78,
+    "width": 0.54,
+    "spacing": 1.02,
+    "nibAngle": 45,
+    "slant": 7,
+    "archFrom": 0.45,
+    "joined": false,
+    "unevenness": 0.3,
+    "swashes": null,
+    "scriptSlope": 31,
+    "scriptWeight": 0.76,
+    "decoWeight": 0.14,
+    "decoDropLines": 0.05
+  },
+  "ink": {
+    "first": "gall",
+    "second": null,
+    "third": null,
+    "together": "apart",
+    "wash": 0.6,
+    "strength": 0.8,
+    "wetness": 1,
+    "perDip": 130,
+    "dryingTime": 4
+  },
+  "paper": {
+    "kind": "smooth",
+    "thirst": 0.25,
+    "feathering": 0.06,
+    "roughness": 0.25,
+    "pencilLines": 0,
+    "lightFrom": 125
+  },
+  "ornament": {
+    "kind": null,
+    "plan": "surprise",
+    "theme": "garden",
+    "lavishness": 0.6,
+    "knots": "panels",
+    "flourishes": 0.5,
+    "seed": 1
+  },
+  "pen": { "speed": 75, "slowOnCurves": 0.33, "ease": 1.6, "upstrokes": 1.2, "settle": 0.02, "inTheAir": 5 }
+}

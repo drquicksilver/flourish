@@ -18,6 +18,14 @@ A piece is a small JSON document that says what was chosen: the words, the hand,
 
 Lengths are in widths of the nib, angles in degrees and speeds in millimetres a second. `null` means none.
 
+## Music
+
+If the hand is `music`, `words` holds one line with a tune in it, written much as in ABC notation. The clef, the key and the time come first, then a colon. An `&` begins a second stave:
+
+    treble G 3/4: d2 GA Bc | d2 G2 G2 & bass: B,6 | G,6
+
+The start of `src/tune.js` lists everything it understands. If there is a second ink, the staves are ruled in it.
+
 ## The rules
 
 - Every choice is written out, so a piece doesn't depend on what the defaults are.

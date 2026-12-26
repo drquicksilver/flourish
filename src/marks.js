@@ -2,6 +2,7 @@
 // they go on afterwards, as they would with a real pen. Each hand makes them with the pen it has: the broad nib turns to
 // run from thick to thin, a pointed nib is pressed, and the deco capitals have marks as heavy as their crossbars.
 // All of this is upright and measured from the line, as the letters are. The slant comes later.
+import { isSign } from './figures.js';
 import { smooth } from './script.js';
 
 const NAMES = {
@@ -40,7 +41,7 @@ const SHARP = ['book', 'chancery', 'italic', 'black']; // hands with a long s to
 
 // One character, as the letters and marks it is made of, or nothing if the pen can't write it
 function split(ch, hand) {
-  if (/^[a-zA-Z']$/.test(ch)) return { base: ch, marks: [] };
+  if (/^[a-zA-Z']$/.test(ch) || isSign(ch)) return { base: ch, marks: [] };
   if (ch === 'ß') return SHARP.includes(hand) ? { base: 'fs', marks: [], sharp: true } : { base: 'ss', marks: [] };
   if (ch === 'ẞ') return { base: 'SS', marks: [] };
   const [first, ...rest] = ch.normalize('NFD');
@@ -58,13 +59,15 @@ function split(ch, hand) {
 }
 // Catalan writes l·l with the dot on the middle of the line
 export const compose = (text) => String(text).normalize('NFC').replace(/l·/g, 'ŀ').replace(/L·/g, 'Ŀ');
-export const canWrite = (ch) => !!split(ch, 'book');
+export const canWrite = (ch) => ch === '"' || !!split(ch, 'book');
 
 // a word as plain letters for a hand to write, and what to do to them afterwards. `at` counts plain letters
 export function plan(word, hand) {
   let plain = '';
   const extras = [];
-  for (const ch of compose(word)) {
+  // straight quotation marks open before a word, and close after it
+  const curled = compose(word).replace(/"/g, (_, i, all) => (/^[“„(¡¿"]*$/.test(all.slice(0, i)) ? '“' : '”'));
+  for (const ch of curled) {
     const one = split(ch, hand);
     if (!one) continue;
     const at = plain.length;

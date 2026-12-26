@@ -72,7 +72,7 @@ test('an older piece without a newer setting gets the default for it', () => {
 
 test('what cannot be used is left out, with a note', () => {
   const piece = fromCard(CARDS.secret);
-  piece.words.lines = ['For', 'Zoë & 30'];
+  piece.words.lines = ['For', 'Zoë @ #~'];
   piece.letters.hand = 'toString';
   piece.pen.speed = 1e9;
   piece.ink.first = null;
@@ -83,7 +83,7 @@ test('what cannot be used is left out, with a note', () => {
   assert.ok(settings.tempo <= 90);
   assert.equal(settings.ink, defaults().ink);
   assert.equal(notes.length, 4, notes.join(' '));
-  assert.match(notes[0], /& 3 0/);
+  assert.match(notes[0], /@ # ~/);
 });
 
 test('something that is not a piece is refused, with a reason', () => {
@@ -94,7 +94,7 @@ test('something that is not a piece is refused, with a reason', () => {
     [{ ...piece, format: 'other' }, /isn’t/],
     [{ format: FORMAT }, /version/],
     [{ ...piece, version: 99 }, /newer/],
-    [{ ...piece, words: { lines: [7, '30!'] } }, /no words/],
+    [{ ...piece, words: { lines: [7, '@#'] } }, /no words/],
     [{ ...piece, words: null }, /no words/],
   ])
     assert.throws(() => readPiece(bad), why);

@@ -27,20 +27,23 @@ import {
   CAMS,
   CARDS,
   CARD_ROWS,
-  HANDS,
+  FOX,
   SHOWS,
   SPECIMENS,
   VIEWS,
   WORDS,
+  WRITING,
   cardOf,
-  clean,
+  cleanFor,
   initial,
+  lengthFor,
   merge,
   unwritable,
 } from './state.js';
 import { SWASHES } from './swashes.js';
 import { shelf } from './shelf.js';
 import { speedTrace } from './trace.js';
+import { ODE, tuneName } from './tune.js';
 
 const KEY = 'rhythm-bench-1';
 const TEST_INTRO = 'The other moves at constant speed, with the same shapes and the same total time.';
@@ -48,8 +51,12 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const st = initial(innerWidth < 620);
 const settings = () => st[st.slot];
+const musical = () => settings().hand === 'music';
 // some ready-made texts are there to show plain letters, whatever the settings
 const plain = () => (SPECIMENS.includes(st.text) ? { flourish: 0, swash: 'none', ornament: 'none' } : {});
+
+// both sheets show the same text, so if one is music the other is too
+const handFor = (q) => (musical() ? 'music' : q.hand === 'music' ? 'italic' : q.hand);
 
 let sheets = [];
 let models = []; // one performance per visible sheet
@@ -95,7 +102,7 @@ function rebuild() {
   const p = settings();
   const using = shown();
   models = using.map((q, i) =>
-    perform({ ...q, ...plain() }, st.text, builtFor, st.view === 'blind' && i !== test.truth),
+    perform({ ...q, ...plain(), hand: handFor(q) }, st.text, builtFor, st.view === 'blind' && i !== test.truth),
   );
   models.forEach((m, i) => {
     sheets[i].budget = budget();
@@ -221,17 +228,24 @@ function sync() {
   show.inks(p.ink);
   show.inks2(p.ink2);
   show.inks3(p.ink3);
-  $('inks3').hidden = p.ink2 === 'none';
+  $('inks3').hidden = p.ink2 === 'none' || musical();
+  $('inks2').firstElementChild.textContent = musical() ? 'Staves' : '2nd ink';
+  $('ornaments').hidden = $('surprise').parentElement.hidden = $('kV').hidden = musical();
+  $('own').maxLength = lengthFor(p.hand);
+  $('own').placeholder = musical() ? 'Or type a tune' : 'Or type your own';
+  $('tunehelp').hidden = !musical();
+  for (const key of ['angle', 'slant', 'width', 'arch', 'cap', 'asc']) $(`k-${key}`).parentElement.hidden = musical();
+  $('shape').textContent = musical() ? 'Notes' : 'Letter shape';
   show.blends(p.blend);
-  $('blends').hidden = p.ink2 === 'none';
+  $('blends').hidden = p.ink2 === 'none' || musical();
   show.swashes(p.swash);
-  $('swashes').hidden = ['deco', 'roman'].includes(p.hand); // their letters are all capitals
+  $('swashes').hidden = ['deco', 'roman', 'music'].includes(p.hand); // their letters are all capitals
   show.ornaments(p.ornament);
   show.plans(p.plan);
   show.themes(p.theme);
-  for (const id of ['plans', 'themes', 'composeonly']) $(id).hidden = p.ornament !== 'composed';
+  for (const id of ['plans', 'themes', 'composeonly']) $(id).hidden = p.ornament !== 'composed' || musical();
   show.knots(p.knots);
-  $('knots').hidden = p.ornament !== 'knots';
+  $('knots').hidden = p.ornament !== 'knots' || musical();
   show.papers(p.paper);
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
@@ -240,7 +254,7 @@ function sync() {
   $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
   // what was typed stays as it was typed, even if the pen can't write all of it
-  if (!typing && document.activeElement !== $('own') && clean($('own').value) !== st.text)
+  if (!typing && document.activeElement !== $('own') && cleanFor(p.hand, $('own').value) !== st.text)
     $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
   $('pause').textContent = playing ? 'Pause' : 'Resume';
   $('pause').disabled = $('skip').disabled = over;
@@ -284,22 +298,25 @@ function wire() {
   const rows = Object.entries(CARD_ROWS).map(([row, cards]) => choices(row, labels(cards), deal));
   show.cards = (current) => rows.forEach((row) => row(current));
   // what to write
+  let words = FOX, // what was there before the music, and in which hand
+    hand = 'italic';
   show.words = choices('words', WORDS, (text) => {
+    if (musical()) settings().hand = hand;
     st.text = text;
     $('own').value = '';
     tell('');
     replay();
   });
   $('own').oninput = ({ target: { value } }) => {
-    const text = clean(value);
-    const missing = unwritable(value),
+    const text = cleanFor(settings().hand, value);
+    const missing = musical() ? [] : unwritable(value),
       list = missing.length > 1 ? `${missing.slice(0, -1).join(' ')} or ${missing.at(-1)}` : missing[0];
     tell(
       missing.length
         ? `The pen can’t write ${list} yet, so ${missing.length > 1 ? 'they are' : 'it is'} left out. A / starts a new line.`
         : text
           ? ''
-          : 'The sheet keeps the last words until you type some more.',
+          : `The sheet keeps the last ${musical() ? 'tune' : 'words'} until you type some more.`,
     );
     clearTimeout(typing);
     typing = null;
@@ -315,7 +332,7 @@ function wire() {
     if (!typing) return;
     clearTimeout(typing);
     typing = null;
-    const text = clean($('own').value);
+    const text = cleanFor(settings().hand, $('own').value);
     if (!text || text === st.text) return;
     st.text = text;
     replay();
@@ -337,16 +354,25 @@ function wire() {
     button.onclick = back;
     $('saysaved').append(' ', button);
   };
+  const titleOf = (lines) => (musical() ? tuneName(lines[0]) : lines.join(' '));
   const current = (name) => {
     const { lines } = models[st.view === 'two' && st.slot === 'B' ? 1 : 0].lay;
-    return toPiece({ name: name || lines.join(' '), lines, settings: { ...settings(), ...plain() } });
+    return toPiece({
+      name: name || titleOf(lines),
+      lines,
+      settings: { ...settings(), ...plain() },
+      mayBreak: musical(),
+    });
   };
   const same = (a, b) =>
     JSON.stringify({ ...a, name: 0, drawing: 0 }) === JSON.stringify({ ...b, name: 0, drawing: 0 });
   // a piece that was called after its words goes on being called after them
   const nameOf = (id) => {
     const piece = kept.get(id)?.piece;
-    return piece && piece.name !== piece.words.lines.join(' ') ? piece.name : '';
+    return piece &&
+      piece.name !== (piece.letters.hand === 'music' ? tuneName(piece.words.lines[0]) : piece.words.lines.join(' '))
+      ? piece.name
+      : '';
   };
   // tries something that may go wrong, and says so if it does
   const attempt = (what) => {
@@ -444,7 +470,15 @@ function wire() {
     if (text) attempt(() => put(text));
   };
 
-  show.hands = choices('hands', HANDS, (key) => {
+  show.hands = choices('hands', WRITING, (key) => {
+    if (key === 'music' && !musical()) {
+      [words, hand] = [st.text, settings().hand];
+      st.text = ODE;
+      $('own').value = '';
+    } else if (key !== 'music' && musical()) {
+      st.text = words;
+      $('own').value = '';
+    }
     settings().hand = key;
     tell('');
     replay();
@@ -602,6 +636,7 @@ function wire() {
     replay();
   };
   $('reset').onclick = () => {
+    if (musical()) st.text = FOX;
     st[st.slot] = defaults();
     replay();
   };
