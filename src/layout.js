@@ -7,6 +7,7 @@ import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
 import { growsFrom } from './offhand.js';
 import { ornament } from './ornament.js';
+import * as roman from './roman.js';
 import * as script from './script.js';
 import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
@@ -158,6 +159,15 @@ HANDS.chancery = {
   pitch: (p) => p.xh * (1.24 + 0.8 * p.asc),
   centred: true,
   inkByLine: true, // each line has an ink of its own
+};
+HANDS.roman = {
+  setWord: roman.setWord,
+  wordGap: roman.wordGap,
+  flourish: () => [],
+  lean: () => 0,
+  pitch: (p) => p.xh * (1.36 + 0.4 * (p.cap - 1)),
+  centred: true,
+  level: true,
 };
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 

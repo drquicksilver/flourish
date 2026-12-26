@@ -10,6 +10,7 @@ import { measure, same } from './measure.js';
 
 const at = (file) => new URL(`../pieces/${file}`, import.meta.url),
   neat = (o) => format(JSON.stringify(o), { parser: 'json', printWidth: 120 });
+const was = (key) => JSON.parse(readFileSync(at(`${key}.json`)));
 mkdirSync(at(''), { recursive: true });
 let before = {};
 try {
@@ -21,7 +22,9 @@ const drawn = {},
   changed = [];
 for (const [key, card] of Object.entries(CARDS)) {
   drawn[key] = measure(fromCard(card));
-  if (before[key] && !same(before[key], drawn[key])) changed.push(key);
+  // a set piece that asks for something else now is bound to look different, and says nothing about the drawing
+  const asked = (piece) => JSON.stringify({ ...piece, drawing: 0 });
+  if (before[key] && asked(fromCard(card)) === asked(was(key)) && !same(before[key], drawn[key])) changed.push(key);
 }
 const drawing = DRAWING + (changed.length ? 1 : 0);
 if (changed.length) {

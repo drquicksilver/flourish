@@ -29,6 +29,7 @@ export const HANDS = {
   black: 'Blackletter',
   book: 'Book hand',
   chancery: 'Chancery',
+  roman: 'Roman capitals',
 };
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };

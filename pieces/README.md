@@ -29,6 +29,6 @@ Lengths are in widths of the nib, angles in degrees and speeds in millimetres a 
 
 `drawn.json` has measurements of every set piece: its strokes, their total length, how long it takes to write and how far it reaches, on a sheet one and a half times as wide as it is high. The tests compare them with what the code draws now.
 
-If a change to the drawing was meant, run `npm run pieces`. That updates the measurements and puts the number in `src/drawing.js` up by one. A piece saved under an older number still opens, and the bench says that it may look a little different. The small picture kept with it shows how it was.
+If a change to the drawing was meant, run `npm run pieces`. That updates the measurements and puts the number in `src/drawing.js` up by one, if any set piece is drawn differently from the same choices. A piece saved under an older number still opens, and the bench says that it may look a little different. The small picture kept with it shows how it was.
 
 Another program that draws these pieces can use the same measurements to check itself.

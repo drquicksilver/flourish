@@ -5,7 +5,7 @@
   "name": "The Chronicles of Time",
   "words": { "lines": ["The", "Chronicles", "of", "Time"], "mayBreak": false },
   "letters": {
-    "hand": "deco",
+    "hand": "roman",
     "height": 5,
     "capitals": 1.42,
     "ascenders": 0.78,

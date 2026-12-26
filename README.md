@@ -48,6 +48,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/black.js` | Blackletter: textura small letters and ornate capitals | geometry, script, uncial |
 | `src/plait.js` | Knotwork panels of any shape: a plait on a grid, with some crossings broken and rejoined | knot, geometry |
 | `src/knot.js` | Knotwork: finds crossings and weaves loops over and under | |
+| `src/roman.js` | Roman capitals with serifs | geometry, script, uncial |
 | `src/book.js` | The book hand, and chancery, its slanted cousin | geometry, script, uncial |
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
 | `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |

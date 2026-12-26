@@ -136,6 +136,7 @@ const USUAL = {
   italic: ['border', 'crest'],
   script: ['looped', 'plumes'],
   deco: ['ruled', 'arrows'],
+  roman: ['arrows', 'looped'],
 };
 // `chance` gives a number from 0 to 1 each time it is called
 export function suggest(hand, chance) {

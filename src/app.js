@@ -225,7 +225,7 @@ function sync() {
   show.blends(p.blend);
   $('blends').hidden = p.ink2 === 'none';
   show.swashes(p.swash);
-  $('swashes').hidden = p.hand === 'deco'; // its letters are all capitals
+  $('swashes').hidden = ['deco', 'roman'].includes(p.hand); // their letters are all capitals
   show.ornaments(p.ornament);
   show.plans(p.plan);
   show.themes(p.theme);
@@ -236,7 +236,7 @@ function sync() {
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
   $('decoonly').hidden = p.hand !== 'deco';
-  $('uncialonly').hidden = !['uncial', 'black', 'book', 'chancery'].includes(p.hand);
+  $('uncialonly').hidden = !['uncial', 'black', 'book', 'chancery', 'roman'].includes(p.hand);
   $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
   // what was typed stays as it was typed, even if the pen can't write all of it

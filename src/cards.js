@@ -573,7 +573,7 @@ export const CARDS = {
     label: 'The Chronicles of Time',
     text: 'The / Chronicles / of / Time',
     set: {
-      hand: 'deco',
+      hand: 'roman',
       ink: 'russet',
       ink2: 'none',
       ornament: 'composed',
