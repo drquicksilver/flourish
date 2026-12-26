@@ -316,7 +316,7 @@ Alice</textarea>
       <span id="design" hidden>Design</span>
       <nav id="styles" aria-labelledby="design"></nav>
       <nav><button id="vary">Vary placement</button><button id="mix">Surprise me</button></nav>
-      <nav>
+      <nav id="actions">
         <button id="finish" disabled>Finish in simulated ink</button><button id="save" disabled>Save dry PNG</button
         ><button id="printCard" disabled>Print…</button>
       </nav>
@@ -404,6 +404,7 @@ Alice</textarea>
     }
     let pendingFence;
     function stop() {
+      if ($('actions').parentElement !== $('size').parentElement) $('size').before($('actions'));
       $('progress').hidden = true;
       if (pendingFence) {
         sheet.g.deleteSync(pendingFence);
@@ -542,6 +543,11 @@ Alice</textarea>
       $('watch').disabled = true;
       $('finish').disabled = false;
       $('finish').textContent = 'Cancel';
+      $('status').after($('actions'));
+      if (!resume) {
+        $('finish').focus({ preventScroll: true });
+        $('screen').parentElement.scrollIntoView({ block: 'nearest' });
+      }
       const end = model.dur + sheet.p.dry * 2.4 + 1.1;
       const g = sheet.g;
       // Playback is quantized to the same 30 Hz clock, so its wet grid can be reused.
@@ -603,10 +609,13 @@ Alice</textarea>
           $('status').textContent = 'Could not finish. Reload to retry.';
           return;
         }
+        const moveFocus = document.activeElement === $('finish');
         stop();
         lock(false);
         $('watch').disabled = false;
         document.body.classList.add('ready');
+        $('status').after($('actions'));
+        if (moveFocus) $('save').focus({ preventScroll: true });
         $('status').textContent = 'Dry ink · Ready to save';
         console.info(
           JSON.stringify({

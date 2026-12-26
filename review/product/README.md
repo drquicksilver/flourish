@@ -4,13 +4,13 @@ Independent product review · 25 December 2026 · baseline `ad6dbe62e4118dcb807f
 
 **Give the finished card first billing.** A two-line “For Alice” surrounded by the existing Vine border already feels like a personal gift. The biggest risks are getting a name wrong, losing the words while looking for a design, and having no clean file to send. Fix those before adding more hands. Keep the bench intact for people who want to study a nib or shape a letter.
 
-| Today, fresh phone viewport | Proposed first view | Watch by choice |
+| Today, fresh phone viewport | First-round proposal | Watch by choice |
 |---|---|---|
 | ![Opening pangram and bench](start390.png) | ![Card with words, three designs and save](gift390.png) | ![Nib writing with simulation enabled](watch.png) |
 
 ## Round two | Save the ink · 26 December 2026
 
-**Recommendation for the gift flow.** Keep the flat frame exclusively for composing. Spend the time to simulate once when the sender chooses **Finish in ink**. Let them cancel or edit, then review the actual dried sheet before **Save dry PNG** or **Print**. Never silently substitute the layout preview. This costs a second action, a real wait and a narrower supported-device set. Those are better trade-offs than sending somebody a different piece from the one the maker approved.
+**Recommendation for the gift flow.** Keep the flat frame exclusively for composing. Spend the time to simulate once when the sender chooses **Finish in simulated ink**. Let them cancel or edit, then review the actual dried sheet before **Save dry PNG** or **Print**. Never silently substitute the layout preview. This costs a second action, a real wait and a narrower supported-device set. Those are better trade-offs than sending somebody a different piece from the one the maker approved.
 
 Run `npm start` and open [the dry export experiment](http://127.0.0.1:8000/review/product/finish.html). The [first prototype](index.html) remains available for comparison only. Its instant PNG and its 180 ppi output are superseded here. The bench, production entry page, settings, shaders, letters and simulation are unchanged.
 
@@ -18,24 +18,69 @@ Run `npm start` and open [the dry export experiment](http://127.0.0.1:8000/revie
 |---|---|
 | ![Before, flat layout for June](layout.png) | ![After, finished card for June](June.png) |
 
+### Two working openings
+
+| [A · Start with the live proof](http://127.0.0.1:8000/review/product/finish.html) | [B · Start with examples](http://127.0.0.1:8000/review/product/finish.html?gallery) |
+|---|---|
+| ![Direct editor on phone](editor390.png) | ![Three thumbnails in gallery](gallery390.png) |
+
+**Choose A with B one tap away.** At 390 × 844 the message field and Finish button ended at y=505 and y=758 in A. At 1366 × 768 the corresponding measurements were 264 and 537. The original reduced-motion phone fallback placed the *start* of the message field at 1662. The browser settings and warning copy differ between runs, so these figures establish reachability, not time saved. [Wide editor](editor1366.png) and [wide gallery](gallery1366.png).
+
+A lets someone start typing immediately. It takes two design changes to see the two alternatives with the default artwork. B displays all three at once, useful when the sender wants to find the fish without knowing the design name. It imposes one modal action before editing, even for someone who already likes the current design. Those thumbnails show the sample June in landscape. They cannot predict how a long surname will wrap in portrait. The optional gallery downloads a 34,712-byte sample module on demand. The gallery-first experiment still initializes the editor behind it and offers no startup speed advantage. These are observed interaction counts, not a user preference study.
+
+The first phone proof lost much of the vine because Chromium reduced the large canvas roughly sixfold. Compare the [initial CSS scaling](aliased.png) to the [filtered screen copy](editor390.png). The latter uses a separate screen-size surface. It never feeds back into the PNG. The print-size layout still matched the original flat comparison byte for byte in the same browser.
+
+### Small and large, both simulated
+
+| Run | Viewport and file | Grid | Water and pigment | Elapsed on this computer |
+|---|---|---|---|---|
+| [Landscape print](June.png) | 390 × 844 at 2× → 2100 × 1500 | 842 × 594 | 0 and 39338.80 | 362.21 s |
+| [Portrait screen](portrait.png) | 320 × 740 at 1× → 350 × 490 | 292 × 206 | 0 and 6072.29 | 53.16 s |
+
+Both used “For” above “June”, Harvest 5, with joining off and the same 74.025215 s simulated endpoint. These are individual SwiftShader observations. The two runs differ in viewport, aspect, output, grid and machine load. Pigment totals are grid-dependent, not a quality score. The [first small run](https://github.com/drquicksilver/flourish/blob/17cc0eef4fd59dd08ca71228697dd48308ab4895/review/product/portrait.png) took 60.33 seconds. A repeat took 45.97 seconds and returned the same PNG bytes (SHA-256 `90425f9a2f95529a9b6f1f5bcab0ca0c77ebaef3028834b8f89db7f0db2127ac`). The final controls run reported in the table differed from the first by 14 of 171,500 pixels with a maximum channel difference of 2/255 (ImageMagick AE and PAE). Wording and frame stayed fixed. Do not promise byte-exact simulation across runs. The small file is useful evidence, but I would keep it experimental. Its lower detail breaks up the tiny birds, and the horizontal meadow leaves conspicuous empty bands in portrait. All three small runs exceeded the proposed 15-second finishing target. **Keep the visibly richer print recipe as the reference. Drop the promise of instant export.** Never infer low quality from phone width or auto-select Small for a slow device.
+
+[Portrait layout](portrait-layout.png) · [In progress](progress.png) · [Ready](portrait-ready.png) · [Actual downloaded portrait](portrait.png). On a 320 × 740 viewport, [the first version](below-fold.png) left Save below the fold. The revised controls move directly under the proof during finishing and when ready. The test checks the bottom of Cancel and Save against the actual viewport. Small is screen-only and suppresses printing. Frame selection recomposes with the selected aspect. It does not rotate a bitmap. The contour and row positions still come from the baseline engine. No new hand, joining behavior or custom renderer is involved.
+
+### Editing checks and integration order
+
+- [Correction state](correct.png). Pasting “For” followed by “Zoë” left the exact draft in the field, cleared the old preview and disabled finalization. Select first unsupported character highlighted just ë. The test sender explicitly entered e. The product never substitutes anyone's name. Four synchronous edits while preparing ink cancelled the pending frame immediately. Vary, Surprise, two undos and orientation changes preserved the final “For June” wording and restored the original seed.
+- Text stays in the current editor through template changes. Reloading or opening the separate bench does not transfer it. Adopt the [architecture review’s versioned piece](https://github.com/drquicksilver/flourish/blob/97d677170a38fe1797c35bed9d0bbc629e432f4c/src/piece.js) for reload, invalid draft handling alongside a last valid piece, pinned settings, aspect, resolved plan and engine identity. Do not turn the temporary design history into another persistence format. Require one shared text validation policy before connecting them, including explicit slash handling.
+- Ask the [design review’s margin and recipient work](https://github.com/drquicksilver/flourish/blob/34c14e23ee8499f89b2e4d075580f6d491148754/design-review/README.md) to own optical centering, clearance and portrait-specific ornament placement. The demonstration’s fixed proportional inset alone cannot correct asymmetric lettering. Gate each recipe on proof sheets for two names, a double surname and three lines at both aspect ratios. Neither review branch was merged or copied here.
+- Start with five senders per form factor. Give half the gallery first and counterbalance a second task. Ask for a named card, then a design containing fish. Record time to first valid proof, wrong-name exports, changes before selection and time waiting for ink separately. Keep gallery-first only if it improves discovery without reducing successful personalized downloads. Require zero wrong names.
+
+### Repeat the checks
+
+From the repository root run `npm start`. In another terminal change to `review/product` and use the following Python Playwright scripts with system Chromium. They write local artifacts.
+
+| Script | What it verifies |
+|---|---|
+| `python compare.py` | Both openings at both widths, three thumbnails, selection, undo, Escape, portrait and landscape print dimensions |
+| `python edit.py` | Real clipboard paste, targeted selection, empty invalid preview, rapid edits, cancellation, variation, undo, clearing stale saves |
+| `python fallback.py` | Missing float-buffer support, over-limit input, blank lines, slash, apostrophes and print suppression |
+| `python small.py` | Small portrait through simulation, readback and browser download, print disabled, orientation invalidation |
+| `python finish.py` | High-resolution landscape through download, resize and PDF. The first complete run is preserved in commit e51ba70. |
+| `python gallery.py` | Regenerates the sample module from three flat previews. Only needed after a recipe change. |
+
+The phone and desktop ready screenshots of the landscape print run show the earlier controls. The high-resolution run preceded the gallery, orientation controls and screen filtering. I verified the same full-resolution layout after these changes and reran the smaller end-to-end download. I did not repeat the six-minute high-resolution simulation on the final UI. Phone screenshots use viewport emulation. Physical stock, real mobile GPU performance, the OS keyboard, native sharing, screen-reader navigation and full playback-to-download remain unverified.
+
 ### What the sender does
 
 1. Enter For and June on separate lines. Choose Harvest. The editor keeps the wording when applying a recipe. Surprise changes design and seed, and undo restores the previous design. [Unsupported example](unsupported.png) preserves “Happy 30th, Zoë!” and lists the missing characters. There are no new glyphs. Curly apostrophes map to straight ones and repeated spaces collapse under the existing cleaner.
-2. Select **Finish in ink** to skip the performance. Progress measures simulated time, so it does not predict wall time. Cancel returns to the layout. Edits immediately invalidate the previous result. **Watch it written** is a separate path that reuses the simulation grid when it reaches the last stroke.
+2. Select **Finish in simulated ink** to skip the performance. Progress measures simulated time, so it does not predict wall time. Cancel returns to the layout. Edits immediately invalidate the previous result. **Watch it written** is a separate path that reuses the simulation grid when it reaches the last stroke.
 3. Inspect the [phone proof](ready.png) or [desktop proof](desktop.png). The save action downloads only the framed sheet. The 2100 × 1500 file has enough pixels for 7 × 5 inches at 300 pixels per inch. Set the physical size explicitly. The browser PNG does not promise 300 dpi metadata. Physical print quality remains unverified.
 
 ### How the experiment earns the word dry
 
-- `finish.html:185–204,246–258` uses the original unjoined recipes and perform, then calls Sheet.draw in busy mode for layout. The fixed frame reserves 112 pixels at each side and 80 top and bottom. The inner area is 1876 × 1340 at the tested 2× device scale. The warm inset is intentional. It is not bleed.
-- `finish.html:313–357` advances the original Sheet at its 1/30 s step limit to performance duration plus the active wet window plus 0.1 s. The window comes from `src/sheet.js:159–170`. Batches of 12 steps yield to the browser and wait for a WebGL fence before submitting more work. The usual benchmark endpoint in `src/app.js:104–108` is shorter. Simply taking a screenshot at the requested time could capture a flat stand-in while lag is high (`src/sheet.js:288–305,360–364`).
-- `finish.html:357–394` reads the active floating-point simulation texture, following `test/browser/page.test.js:263–270,285–299`. It requires zero summed film and paper water, finite positive pigment and no GL error. It then uses the existing whole-sheet ink display shader, immediately copies the frame into a 2D canvas and enables export after catch-up. That readback is a deliberate diagnostic cost, about 8 MB for half a million cells. A production implementation should put the gate behind a public Sheet method and avoid coupling the editor to framebuffer internals.
+- `finish.html:336–404,448–461` uses the original unjoined recipes and perform, then calls Sheet.draw in busy mode for layout. The landscape print frame reserves 112 pixels at each side and 80 top and bottom. The inner area is 1876 × 1340 at the tested 2× device scale. The warm inset is intentional. It is not bleed.
+- `finish.html:540–586` advances the original Sheet at its 1/30 s step limit to performance duration plus the active wet window plus 0.1 s. The window comes from `src/sheet.js:159–170`. Batches of 12 steps yield to the browser and wait for a WebGL fence before submitting more work. The usual benchmark endpoint in `src/app.js:104–108` is shorter. Simply taking a screenshot at the requested time could capture a flat stand-in while lag is high (`src/sheet.js:288–305,360–364`).
+- `finish.html:587–624` reads the active floating-point simulation texture, following `test/browser/page.test.js:263–270,285–299`. It requires zero summed film and paper water, finite positive pigment and no GL error. It then uses the existing whole-sheet ink display shader, immediately copies the frame into a 2D canvas and enables export after catch-up. That readback is a deliberate diagnostic cost, about 8 MB for half a million cells. A production implementation should put the gate behind a public Sheet method and avoid coupling the editor to framebuffer internals.
 - A 2 million-cell unsynchronized trial made no observable progress in my automation after the initial status for over a minute on software WebGL. I stopped it. I reduced the budget to 500,000 cells and limited queued work. Both variables changed, so this does not isolate their individual effects. The simulation grid sets ink detail separately from the output pixel count. A larger PNG cannot restore fine lines lost on that grid.
 
 ### Verification and decision
 
 **Passed on Chromium with software WebGL.** The 390 × 844 CSS viewport at 2× produced a clean 2100 × 1500 Harvest card for June. A grid of 842 × 594 cells reached exactly 74.025215 s of simulated time. Measured water was zero, total pigment 39338.80. Wall time was **362.21 s** including final draw. That rules out instant finishing on this machine. The PDF raster showed the card alone. I inspected the varied blue density across June at native size and the fine stems along the lower edge. A real phone GPU and a physical print are still untested. The layout/export path passed, including cancellation and edit invalidation. The full Watch-to-save path remains untested. SHA-256 of June.png is `20c2808590716678e0abace9455c3a92161cedfcc887b24f4ae299812740f7ba`.
 
-Reproduce after starting the server. From review/product run `python finish.py` and `python fallback.py` with Python Playwright and system Chromium. The first test extracts the flat comparison directly for diagnostics. Users cannot download it through the new controls. It also captures a PDF at /tmp/june.pdf. The second forces the missing float-buffer path and checks blank, over-limit, unsupported and apostrophe cases plus print suppression. Tests write local artifacts.
+The print test extracts the flat comparison directly for diagnostics and captures a PDF at /tmp/june.pdf. The new controls only offer the dry file.
 
 Before release, benchmark three real phones and two desktop GPUs, compare fine stems and small visitors at 500k and 2M cells on actual stock, and set a quality floor for each recipe. Keep the sender free to cancel. If the initial trial cannot deliver a dry card in 15 seconds on the target phone, offer a simpler tested recipe or move finishing to a faster device. Do not ship a hidden quality downgrade. The 60-second first-use target below must include time to receive the file.
 

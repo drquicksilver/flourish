@@ -20,11 +20,13 @@ with sync_playwright() as pw:
     p.screenshot(path='portrait-layout.png',full_page=True)
     p.click('#finish')
     p.wait_for_selector('#progress:visible')
+    assert p.locator('#finish').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
     p.screenshot(path='progress.png',full_page=True)
     p.wait_for_selector('#save:enabled',timeout=300000)
     print(evidence)
     assert evidence[0]['water']==0 and evidence[0]['pigment']>0
     assert p.is_disabled('#printCard')
+    assert p.locator('#save').evaluate('e=>e.getBoundingClientRect().bottom<=innerHeight')
     with p.expect_download() as d:
         p.click('#save')
     d.value.save_as('portrait.png')

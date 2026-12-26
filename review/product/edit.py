@@ -39,6 +39,10 @@ with sync_playwright() as pw:
         assert p.is_disabled('#save') and p.is_disabled('#printCard')
         assert p.is_hidden('#progress')
     verify()
+    p.click('#finish')
+    p.wait_for_selector('#progress:visible')
+    p.click('#finish')
+    verify()
     initial=p.inner_text('#status')
     for k in ['vary','mix','back','back']:
         p.click('#'+k)
