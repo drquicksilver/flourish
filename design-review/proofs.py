@@ -41,3 +41,4 @@ for f in sorted(root.glob('*.png')):
     paper=np.median(y[:4,:])
     core=np.percentile(y[:,115:265],1)
     print(f.stem,'centre p01 contrast',round((paper+.05)/(core+.05),2),'to 1')
+board('settled','03    /    Dry ink','Flourish    •    Software WebGL    /    Reduced simulation grids',[(n+'-ink',n.title()) for n in ['pair','crest','graceful','meadow','orchard','marquee','fizz','orchard-first']],2,380,156)
