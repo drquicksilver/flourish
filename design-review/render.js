@@ -7,6 +7,7 @@ const site = await serve(),
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
 import { cards } from './cases.js';
+cards.leo = { text: 'Happy / Birthday / Leo', set: { ...cards.crest.set, quiet: 1, dip: 300 } };
 const [show, ...names] = process.argv.slice(2);
 try {
   for (const name of names) {

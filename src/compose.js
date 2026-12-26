@@ -271,6 +271,7 @@ export function compose(p, letters) {
         tall = 150 + 70 * lavish,
         { list, w: cw, h: ch } = motif(name, 0, -h - 40 - tall / 2, 300, tall, roll(7) > 0.5 ? 1 : -1);
       keep(list, name, [0, -h - 40 - tall / 2]);
+      if (p.quiet) return;
       const reach = Math.max(w + 50, cw / 2 + 260),
         y = -h - 40 - Math.min(ch * 0.4, 72),
         from = cw / 2 + 26;
@@ -290,7 +291,7 @@ export function compose(p, letters) {
         },
         lavish > 0.6,
       );
-      if (p.quiet || lavish < 0.2) return;
+      if (lavish < 0.2) return;
       const under = h + 92;
       head(pick(open, 11), 0, under, 30, 0.3);
       const far = Math.max(230, 0.72 * reach);
@@ -307,7 +308,7 @@ export function compose(p, letters) {
         room = roomOf(name),
         tall = Math.min(420, Math.max(210, 2 * h * (0.9 + 0.35 * lavish))),
         wide = Math.min((tall * room.w) / room.h, 210 + 0.5 * w),
-        real = Math.min(wide / room.w, tall / room.h);
+        real = (p.quiet ? 0.63 : 1) * Math.min(wide / room.w, tall / room.h);
       const [bw, bh] = [room.w * real, room.h * real],
         x = w + 44 + bw / 2,
         lift = h * 0.1 - 0.12 * bh;
