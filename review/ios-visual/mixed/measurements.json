@@ -1,0 +1,287 @@
+{
+  "A": {
+    "W": 1001,
+    "H": 715,
+    "roles": {
+      "name": {
+        "text": "Zoë",
+        "ink": "#153353",
+        "hand": "chancery",
+        "box": [
+          353,
+          272,
+          877,
+          536
+        ]
+      },
+      "greeting": {
+        "text": "For",
+        "ink": "#af401d",
+        "box": [
+          423,
+          88,
+          631,
+          194
+        ]
+      },
+      "visitor": {
+        "species": "swan",
+        "anchor": "left of name",
+        "ink": "#006969",
+        "box": [
+          64,
+          373.5,
+          324.5,
+          500
+        ]
+      },
+      "sprig": {
+        "kind": "daisy",
+        "anchor": "upper right",
+        "ink": "#af401d",
+        "box": [
+          760,
+          71.5,
+          934.5,
+          195
+        ]
+      },
+      "divider": {
+        "anchor": "below greeting",
+        "ink": "#bf8327",
+        "box": [
+          413.5,
+          206.5,
+          640.5,
+          227
+        ]
+      }
+    }
+  },
+  "B": {
+    "W": 1001,
+    "H": 715,
+    "roles": {
+      "name": {
+        "text": "Zoë",
+        "ink": "#153353",
+        "hand": "chancery",
+        "box": [
+          353,
+          272,
+          877,
+          536
+        ]
+      },
+      "greeting": {
+        "text": "For",
+        "ink": "#af401d",
+        "box": [
+          423,
+          88,
+          631,
+          194
+        ]
+      },
+      "visitor": {
+        "species": "swan",
+        "anchor": "left of name",
+        "ink": "#006969",
+        "box": [
+          64,
+          373.5,
+          324.5,
+          500
+        ]
+      },
+      "sprig": {
+        "kind": "fern",
+        "anchor": "upper right",
+        "ink": "#af401d",
+        "box": [
+          760,
+          94.5,
+          907,
+          195
+        ]
+      },
+      "divider": {
+        "anchor": "below greeting",
+        "ink": "#bf8327",
+        "box": [
+          413.5,
+          206.5,
+          640.5,
+          227
+        ]
+      }
+    }
+  },
+  "C": {
+    "W": 1001,
+    "H": 715,
+    "roles": {
+      "name": {
+        "text": "Zoë",
+        "ink": "#153353",
+        "hand": "chancery",
+        "box": [
+          334,
+          162.5,
+          880.5,
+          578
+        ]
+      },
+      "greeting": {
+        "text": "For",
+        "ink": "#af401d",
+        "box": [
+          158,
+          139,
+          393,
+          279.5
+        ]
+      },
+      "visitor": {
+        "species": "swan",
+        "anchor": "left of name",
+        "ink": "#006969",
+        "box": [
+          63.5,
+          447,
+          305.5,
+          564.5
+        ]
+      },
+      "sprig": {
+        "kind": "daisy",
+        "anchor": "upper right",
+        "ink": "#af401d",
+        "box": [
+          695.5,
+          47,
+          898,
+          105.5
+        ]
+      }
+    }
+  },
+  "D": {
+    "W": 1001,
+    "H": 715,
+    "roles": {
+      "name": {
+        "text": "Zoë",
+        "ink": "#153353",
+        "hand": "chancery",
+        "box": [
+          327,
+          222.5,
+          828.5,
+          520.5
+        ]
+      },
+      "greeting": {
+        "text": "For",
+        "ink": "#af401d",
+        "box": [
+          343.5,
+          80.5,
+          522.5,
+          171.5
+        ]
+      },
+      "visitor": {
+        "species": "swan",
+        "anchor": "left of name",
+        "ink": "#006969",
+        "box": [
+          65.5,
+          383.5,
+          299,
+          498
+        ]
+      },
+      "sprig": {
+        "kind": "blossom",
+        "anchor": "upper right",
+        "ink": "#af401d",
+        "box": [
+          803.5,
+          86,
+          940,
+          258
+        ]
+      },
+      "divider": {
+        "anchor": "below initial",
+        "ink": "#bf8327",
+        "box": [
+          329.5,
+          566.5,
+          556.5,
+          587
+        ]
+      }
+    }
+  },
+  "E": {
+    "W": 715,
+    "H": 1001,
+    "roles": {
+      "name": {
+        "text": "Zoë",
+        "ink": "#153353",
+        "hand": "chancery",
+        "box": [
+          270,
+          471,
+          666,
+          671
+        ]
+      },
+      "greeting": {
+        "text": "For",
+        "ink": "#af401d",
+        "box": [
+          196.5,
+          250.5,
+          399.5,
+          353.5
+        ]
+      },
+      "visitor": {
+        "species": "swan",
+        "anchor": "left of name",
+        "ink": "#006969",
+        "box": [
+          40,
+          551.5,
+          242,
+          649.5
+        ]
+      },
+      "sprig": {
+        "kind": "daisy",
+        "anchor": "upper right",
+        "ink": "#af401d",
+        "box": [
+          483,
+          64,
+          663.5,
+          320
+        ]
+      },
+      "divider": {
+        "anchor": "below greeting",
+        "ink": "#bf8327",
+        "box": [
+          184.5,
+          380.5,
+          411.5,
+          401
+        ]
+      }
+    }
+  }
+}

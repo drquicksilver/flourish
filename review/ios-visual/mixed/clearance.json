@@ -1,0 +1,74 @@
+{
+  "A": {
+    "edge": 64,
+    "gaps": {
+      "name to greeting": 79.57,
+      "name to visitor": 53.78,
+      "name to sprig": 97.58,
+      "name to divider": 49.0,
+      "greeting to visitor": 248.93,
+      "greeting to sprig": 144.67,
+      "greeting to divider": 18.12,
+      "visitor to sprig": 484.39,
+      "visitor to divider": 192.04,
+      "sprig to divider": 123.34
+    }
+  },
+  "B": {
+    "edge": 64,
+    "gaps": {
+      "name to greeting": 79.57,
+      "name to visitor": 53.78,
+      "name to sprig": 94.01,
+      "name to divider": 49.0,
+      "greeting to visitor": 248.93,
+      "greeting to sprig": 144.67,
+      "greeting to divider": 18.12,
+      "visitor to sprig": 484.39,
+      "visitor to divider": 192.04,
+      "sprig to divider": 123.34
+    }
+  },
+  "C": {
+    "edge": 47,
+    "gaps": {
+      "name to greeting": 53.2,
+      "name to visitor": 80.64,
+      "name to sprig": 70.58,
+      "greeting to visitor": 171.33,
+      "greeting to sprig": 308.5,
+      "visitor to sprig": 546.76
+    }
+  },
+  "D": {
+    "edge": 61,
+    "gaps": {
+      "name to greeting": 51.5,
+      "name to visitor": 41.63,
+      "name to sprig": 72.84,
+      "name to divider": 55.43,
+      "greeting to visitor": 240.82,
+      "greeting to sprig": 306.0,
+      "greeting to divider": 395.5,
+      "visitor to sprig": 528.55,
+      "visitor to divider": 101.52,
+      "sprig to divider": 408.81
+    }
+  },
+  "E": {
+    "edge": 40,
+    "gaps": {
+      "name to greeting": 118.27,
+      "name to visitor": 43.14,
+      "name to sprig": 162.93,
+      "name to divider": 74.0,
+      "greeting to visitor": 200.07,
+      "greeting to sprig": 88.54,
+      "greeting to divider": 29.81,
+      "visitor to sprig": 350.91,
+      "visitor to divider": 154.5,
+      "sprig to divider": 105.76
+    }
+  },
+  "changedPixelsAB": 14562
+}

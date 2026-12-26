@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flourish · Change the sprig</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background: #eee9df;
+      color: #183735;
+      font: 17px Arial;
+      margin: 0;
+    }
+    main {
+      margin: auto;
+      max-width: 540px;
+      padding: 24px 18px;
+    }
+    h1,
+    h2 {
+      font:
+        32px Georgia,
+        serif;
+      margin: 0 0 16px;
+    }
+    h2 {
+      font-size: 25px;
+    }
+    figure {
+      position: relative;
+      margin: 20px 0;
+      box-shadow: 0 6px 24px #30280420;
+    }
+    img {
+      width: 100%;
+      display: block;
+    }
+    button {
+      font: inherit;
+      min-height: 48px;
+      background: transparent;
+      border: 0;
+      color: #943c23;
+      border-radius: 18px;
+      padding: 0 12px;
+    }
+    button:enabled {
+      cursor: pointer;
+    }
+    button:disabled {
+      color: #676764;
+    }
+    #target {
+      position: absolute;
+      right: 4%;
+      top: 6%;
+      width: 23%;
+      height: 26%;
+      outline: 1px dashed #a34229;
+    }
+    #target:focus {
+      outline: 3px solid #a34229;
+    }
+    section {
+      background: #fffdf7;
+      padding: 18px;
+      border-radius: 22px;
+    }
+    .flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    nav button {
+      flex: 1;
+      background: #ede9df;
+    }
+    [aria-pressed='true'],
+    #apply {
+      background: #183735;
+      color: white;
+    }
+    p {
+      line-height: 1.4;
+      font-size: 16px;
+    }
+  </style>
+  <main>
+    <div class="flex">
+      <h1>For Zoë</h1>
+      <button id="undo" disabled>Undo</button>
+    </div>
+    <figure>
+      <img id="proof" src="A.png" alt="For Zoë. Swan left of the name and a daisy in the upper right." /><button
+        id="target"
+        aria-label="Change upper right sprig"
+      ></button>
+    </figure>
+    <p id="status" aria-live="polite">Flat proof · Tap the sprig to try another motif.</p>
+    <button id="open">Change upper right sprig</button>
+    <section hidden>
+      <h2>Upper right sprig</h2>
+      <nav class="flex"><button id="daisy">Daisy</button><button id="fern">Fern</button></nav>
+      <p>Keep rust ink and the same stem position. The swan, lettering and divider stay put.</p>
+      <div class="flex"><button id="cancel">Cancel</button><button id="apply">Keep change</button></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      sheet = document.querySelector('section');
+    let current = 'A',
+      trial = 'A',
+      previous;
+    function paint(id) {
+      trial = id;
+      const motif = id === 'A' ? 'Daisy' : 'Fern';
+      $('proof').src = id + '.png';
+      $('proof').alt = 'For Zoë. Swan left of the name. Upper right sprig, ' + motif;
+      $('status').textContent = motif + ' · Rust · Upper right';
+      for (const k of ['daisy', 'fern']) $(k).setAttribute('aria-pressed', String(k === motif.toLowerCase()));
+    }
+    function closeSheet() {
+      sheet.hidden = true;
+      $('open').hidden = false;
+      $('undo').disabled = !previous;
+      paint(current);
+      $('open').focus();
+    }
+    $('open').onclick = $('target').onclick = () => {
+      paint(current);
+      sheet.hidden = false;
+      $('open').hidden = true;
+      $('undo').disabled = true;
+      $('daisy').focus();
+    };
+    $('daisy').onclick = () => paint('A');
+    $('fern').onclick = () => paint('B');
+    $('cancel').onclick = closeSheet;
+    $('apply').onclick = () => {
+      if (trial !== current) {
+        previous = current;
+        current = trial;
+      }
+      closeSheet();
+    };
+    $('undo').onclick = () => {
+      current = previous;
+      previous = null;
+      closeSheet();
+    };
+  </script>
+</html>
