@@ -172,3 +172,50 @@ node review/architect/check.js
 The higher grid restores the thin entry strokes, individual feathers and fish details. [The PNG probe](detail.js) projects all 14,884 deposition centres into the actual file. A light probe has no colour channel below 210 anywhere within its 3 × 3 pixel neighbourhood. [Counts](detail.txt) fell from 1,815 to 7, longest consecutive run from 97 to 5. This metric includes intentionally pale marks and can be fooled by adjacent strokes. It is not a count of missing letters. The 320k simulated PNG is 514,279 bytes, slightly smaller than the 515,020-byte 80k file. File size is a poor proxy for detail. Prefer the higher grid for this study. Choose the shipping grid from actual stroke visibility at the intended dimensions and a memory budget. Do not turn this example into a universal 320k threshold.
 
 See the [reopened mobile proof](reopened.png). To recreate the lower-budget image run check.js at c74621c and retain the resulting ink.png as ink-80k.png. The current study produces the higher-budget file. Re-run `node review/architect/detail.js` with ImageMagick convert available. Prior to adding the separate dry-render adapter, 159 unit tests and three Chromium cases passed (stock-card behaviour, capped simulation, Meadow viewport replay). The browser suite was sampled, not run in full.
+
+### Public render boundary for the PM finish flow
+
+The [updated product proof at 8c6cd03](https://github.com/drquicksilver/flourish/blob/8c6cd03f4672a7bb21a3b77e09a47dd8ac33bfcf/review/product/finish.html#L551-L615) reaches into the live simulation to verify the finished image. The proposed replacement is executable in [src/finish.js](../../src/finish.js). It adds a third finish intent, `verified-dry-v1`, alongside the experimental bounded and flat profiles above. The separate saved-sheet demo remains a bounded comparison. The new port is exercised directly by [port-check.js](port-check.js). Neither page on the product branch has been modified.
+
+**Authoring side.** On every edit, design change, orientation change or Undo, invalidate the current job and disable the download. Keep the PM's original draft, unsupported-character selection, design-only history and pinned orientation. Produce a frozen recipe from the validated settings and the unmodified draft. Choose 7/5 or 5/7 once. A screen-to-print switch can request different pixels and cells with the same ratio. Choosing portrait is an explicit new composition. Preserve the previous accepted recipe and image until the new revision succeeds.
+
+**Copy settings migration.** Keep the existing JSON text, A and B payload for existing consumers. Add slot and builtFor as hints in a later additive change. On paste, recognise a versioned recipe first and route it only to readPiece. An unknown version must never fall through to legacy parsing. For a legacy object show the available slots and text as a suggested proof, require explicit selection of the slot, original wording and page shape, and show any reflow. Use fromBench with those confirmed values. Local storage already supplies the selected slot but it cannot prove the text is intact. Do not invent a seed or restore the original draft from a cleaned label. The harness uses the real Copy button and reads the resulting clipboard in an isolated browser context. A shipped importer should use user-initiated paste.
+
+**Renderer side.** Keep one mounted, hidden, unconstrained canvas per final surface, separate from the live animation. No `display:none`. Reuse the finisher across jobs. The caller chooses a trusted target profile, never arbitrary allocation sizes from the file. A render promise resolves only to an encoded Blob and plain metrics. The UI sees preparing, simulating, checking, encoding and ready. Progress during simulation is elapsed simulation time divided by the bounded target time. Cancellation or supersession rejects with AbortError, mismatched dimensions with RangeError. Failure disables delivery. Request flat ink only through a separately confirmed recipe. An ordinary cancel cannot interrupt one synchronous layout or recall work already submitted to the GPU.
+
+```js
+const renderer = createFinisher(hiddenCanvas);
+let revision = 0, url;
+function invalidate() {
+  revision++;
+  renderer.cancel();
+  if (url) URL.revokeObjectURL(url);
+  url = undefined;
+  saveLink.removeAttribute('href');
+}
+async function finishConfirmed(piece, target) {
+  invalidate();
+  const mine = revision;
+  try {
+    const result = await renderer.render(piece, {
+      ...target,
+      onStatus: ({ phase, progress }) => showProgress(phase, progress),
+    });
+    if (mine !== revision) return;
+    url = URL.createObjectURL(result.blob);
+    previewImage.src = url;
+    saveLink.download = 'Flourish.png';
+    saveLink.href = url;
+  } catch (error) {
+    if (mine === revision && error.name !== 'AbortError') showProblem(error.message);
+  }
+}
+```
+
+Call invalidate on edit, Cancel and teardown. A regular save link keeps the download user initiated. For PM screen landscape use `{width:490,height:350,cells:60000,scale:62/70}`, print landscape `{width:2100,height:1500,cells:500000,scale:268/300}`. Swap dimensions for portrait. These reproduce the intended inset fractions in one camera transform. Do not add a second mat. They are starting profiles, not certified print quality. Keep the chosen target metrics with the delivered file.
+
+**Implementation limits.** The adapter owns private grid access for now. It starts a fresh fixed-step final pass, waits for the time bound, reads both water channels and requires exact zeros and positive finite total pigment for verified-dry-v1. It rejects failed reads or simulation fallback. Its one CPU readback costs 16 bytes per cell before allocation overhead. The next renderer change should internalise that check as a Sheet operation and replace synchronous stalls with the engineering branch's scheduling strategy after profiling. A busy display, an elapsed timer and a dry simulation are distinct outcomes. Cancellation discards stale Blob results. The adapter has no fence pacing, context restoration, live-state reuse, independent PNG pixel-quality certification, automatic archive, printer profile or file sharing. Keep playback and final render separate until their grids, clocks and state equivalence have regression tests.
+
+Run `CHROME_PATH=/usr/bin/chromium node review/architect/port-check.js` for the [recorded browser result](port-check.txt).
+
+**Observed.** On the real bench clipboard path, a short “To” rendered at 350 × 250 with positive pigment and zero measured water. With wetness 2, soak 0 and drying 12, the portrait 250 × 350 run also passed the dry gate at 34.335 simulated seconds. Both used 30,000-cell budgets. The test saw two AbortErrors (during simulation and PNG encoding), one RangeError for an aspect mismatch, and a successful retry. All six targeted grid and piece unit cases passed again. The extreme case is one word at small resolution. The gate deliberately fails closed for unverified results. I did not test PM print-sized targets or establish a universal dry endpoint.

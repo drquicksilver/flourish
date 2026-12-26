@@ -25,7 +25,7 @@ function checked(piece) {
   const { text, settings: p, aspect, finish } = piece;
   penText(text);
   requireField(Number.isFinite(aspect) && aspect > 0, 'aspect');
-  requireField(finish === 'bounded-ink-v1' || finish === 'flat-v1', 'finish');
+  requireField(['bounded-ink-v1', 'verified-dry-v1', 'flat-v1'].includes(finish), 'finish');
   requireField(p && typeof p === 'object' && !Array.isArray(p), 'settings');
   const keys = Object.keys(defaultsShape);
   requireField(Object.keys(p).length === keys.length, 'settings count');

@@ -1,0 +1,1 @@
+{"failures":["AbortError","AbortError","RangeError"],"extreme":{"width":250,"height":350,"pigment":7402.08130979538,"time":34.33497848515669,"bytes":132964},"phases":["preparing","simulating","checking","encoding","ready"],"grid":[197,152],"pigment":3916.2616577148438,"time":15.13497848515669,"width":350,"height":250,"type":"image/png","bytes":134945}
