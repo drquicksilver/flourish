@@ -439,7 +439,7 @@ export function setLines(p, text, aspect) {
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
   // the left-hand edge is straight for writing, but anything arranged round the words needs them in the middle
-  if (p.ornament === 'composed' && !hand.centred && !hand.nest && best.rows.length > 1) {
+  if (['composed', 'geometric'].includes(p.ornament) && !hand.centred && !hand.nest && best.rows.length > 1) {
     const middles = best.rows.map((_, r) => {
       const xs = out.filter((s) => s.row === r).flatMap((s) => s.pts.map(([x]) => x));
       return (Math.min(...xs) + Math.max(...xs)) / 2;
@@ -449,7 +449,7 @@ export function setLines(p, text, aspect) {
   }
   adorn(p, out);
   const flourishes = hand.flourish(
-    growsFrom(p.ornament) || p.ornament === 'composed' ? { ...p, flourish: 0 } : p, // the drawing is the flourish
+    growsFrom(p.ornament) || ['composed', 'geometric'].includes(p.ornament) ? { ...p, flourish: 0 } : p, // the drawing is the flourish
     out,
     best.rows.length,
     words.length,
@@ -462,6 +462,11 @@ export function setLines(p, text, aspect) {
     inks = palette(p);
   // 'first' and 'second' are whatever inks the words are in
   const slotOf = (name) => {
+    if (p.ornament === 'geometric' && name !== 'gold') {
+      // the colours that are not gold, in order. With few of them the third is the second again
+      const colours = inks.map((_, i) => i).filter((i) => inks[i] !== 'gold' || !i);
+      return colours[Math.min(colours.length - 1, { first: 0, second: 1, third: 2 }[name] ?? 0)];
+    }
     // leaves are green if there is room for it, and otherwise in the second ink
     const ink = name === 'leaf' ? (inks.includes('green') ? 'green' : 'second') : name;
     return ink === 'third'
@@ -488,7 +493,7 @@ export function setLines(p, text, aspect) {
   }));
   // finish with one ink before starting the next, gold first
   const turnOf = (s) =>
-    s.inOrder ? 9 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;
+    s.inOrder ? 9 : s.last ? 8 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;
   late
     .map((s, i) => [s, i])
     .sort(([a, i], [b, j]) => turnOf(a) - turnOf(b) || i - j)

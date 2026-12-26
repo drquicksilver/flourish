@@ -162,6 +162,8 @@ export function palette(p) {
   if (p.ornament === 'candle') more.push('ochre');
   if (p.ornament === 'archive') more.push('olive');
   if (p.ornament === 'holly') more.push('green', 'crimson');
+  // two colours beside the gold, whichever are not in the words already
+  if (p.ornament === 'geometric') more.push(...['claret', 'teal', 'navy'].filter((k) => !keys.includes(k)));
   const second = p.ornament === 'composed' ? THEME_INK[p.theme] : SECOND[p.ornament];
   if (second && keys.length < 2) more.push(second);
   for (const key of more) if (!keys.includes(key) && keys.length < 4) keys.push(key);
@@ -180,6 +182,8 @@ export const defaults = () => ({
   ornament: 'none',
   plan: 'surprise', // how an arrangement is laid out
   theme: 'garden', // and what is in it
+  shape: 'surprise', // a geometric ornament is a shape,
+  rule: 'surprise', // drawn with one kind of line
   knots: 'panels', // the style of Celtic knots
   paper: 'smooth',
 });

@@ -260,3 +260,17 @@ export function draw(loops, options = {}) {
     if (smooth === 0 || crossings(paths).length === wanted) return paths;
   }
 }
+
+// The same design made of straight lines, with its corners cut off square: how a carpenter would do it, and not a scribe
+export const mitred = (loops, inset = 0.34) =>
+  loops.map((loop) => {
+    const turns = loop.flatMap((o) => {
+      const [x0, x1, y0, y1] = [o.x - o.dx * inset, o.x + o.dx * inset, o.y - o.dy * inset, o.y + o.dy * inset];
+      return o.type === '+' ? [[o.x, o.y]] : o.type === '-' ? [[x0, y0], [x1, y0]] : [[x0, y0], [x0, y1]]; // prettier-ignore
+    });
+    // the ends of a piece must never fall exactly on a crossing
+    return turns.flatMap((a, i) => {
+      const b = turns[(i + 1) % turns.length];
+      return Array.from({ length: 6 }, (_, j) => [0, 1].map((k) => (a[k] + ((b[k] - a[k]) * (j + 0.5)) / 6) / 2));
+    });
+  });

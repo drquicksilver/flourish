@@ -4,6 +4,8 @@ import { PLANS, THEMES } from './compose.js';
 import { canWrite, compose } from './marks.js';
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
+import { RULES } from './bands.js';
+import { SHAPES } from './shapes.js';
 import { SWASHES } from './swashes.js';
 import { TUNE_LENGTH, asTune, isTune } from './tune.js';
 
@@ -95,6 +97,8 @@ export const adopt = (into, from) => {
   if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
   if (Object.hasOwn(PLANS, from.plan)) into.plan = from.plan;
   if (Object.hasOwn(THEMES, from.theme)) into.theme = from.theme;
+  if (Object.hasOwn(SHAPES, from.shape)) into.shape = from.shape;
+  if (Object.hasOwn(RULES, from.rule)) into.rule = from.rule;
   if (Object.hasOwn(SWASHES, from.swash)) into.swash = from.swash;
   if (Object.hasOwn(KNOTS, from.knots)) into.knots = from.knots;
   if (Object.hasOwn(BLENDS, from.blend)) into.blend = from.blend;

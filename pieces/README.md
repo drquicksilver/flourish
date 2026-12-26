@@ -13,7 +13,7 @@ A piece is a small JSON document that says what was chosen: the words, the hand,
 | `letters`          | The hand and its proportions                                                                                       |
 | `ink`              | Up to three inks, how they are used together, and how the ink behaves                                               |
 | `paper`            | The paper, how it takes the ink, and the light                                                                      |
-| `ornament`         | What kind, and for an arrangement its plan, theme, lavishness and seed. The same seed always gives the same result    |
+| `ornament`         | What kind, and for an arrangement its plan, theme, lavishness and seed. A geometric one has a shape and a rule, which is the kind of line it is drawn with. The same seed always gives the same result    |
 | `pen`              | How fast it moves, and where it slows down                                                                          |
 
 Lengths are in widths of the nib, angles in degrees and speeds in millimetres a second. `null` means none.

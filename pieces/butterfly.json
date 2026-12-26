@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "Butterfly",
   "words": { "lines": ["Daydream"], "mayBreak": true },
   "letters": {
@@ -45,6 +45,8 @@
     "kind": "butterfly",
     "plan": "surprise",
     "theme": "garden",
+    "shape": "surprise",
+    "rule": "surprise",
     "lavishness": 0.6,
     "knots": "panels",
     "flourishes": 0.5,

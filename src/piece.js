@@ -4,6 +4,7 @@ import { composePlan } from './compose.js';
 import { DRAWING } from './drawing.js';
 import { defaults } from './settings.js';
 import { LONGEST, adopt, bare, clean, unwritable } from './state.js';
+import { ruleOf, shapeOf } from './shapes.js';
 import { asTune } from './tune.js';
 
 export const FORMAT = 'flourish-piece';
@@ -52,6 +53,8 @@ export const PLACES = {
     kind: 'ornament',
     plan: 'plan',
     theme: 'theme',
+    shape: 'shape',
+    rule: 'rule',
     lavishness: 'lavish',
     knots: 'knots',
     flourishes: 'flourish',
@@ -66,6 +69,7 @@ const UPGRADES = {};
 // `lines` are the words as they are broken on the sheet. With `mayBreak` they could be broken again to suit another shape
 export function toPiece({ name, lines, mayBreak = false, settings, drawing = DRAWING }) {
   const p = { ...defaults(), ...settings };
+  if (p.ornament === 'geometric') [p.shape, p.rule] = [shapeOf(p), ruleOf(p)];
   if (p.ornament === 'composed') p.plan = composePlan(p); // what 'Any' turned out to be
   const piece = { format: FORMAT, version: VERSION, drawing, name, words: { lines: [...lines], mayBreak } };
   for (const [part, keys] of Object.entries(PLACES))

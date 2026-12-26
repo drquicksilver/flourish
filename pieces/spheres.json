@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "The Music of the Spheres",
   "words": { "lines": ["The", "Music of the", "Spheres"], "mayBreak": false },
   "letters": {
@@ -45,6 +45,8 @@
     "kind": "composed",
     "plan": "plumes",
     "theme": "autumn",
+    "shape": "surprise",
+    "rule": "surprise",
     "lavishness": 0.4,
     "knots": "panels",
     "flourishes": 0.5,

@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "A pair of koi",
   "words": { "lines": ["Still"], "mayBreak": true },
   "letters": {
@@ -45,6 +45,8 @@
     "kind": "composed",
     "plan": "pair",
     "theme": "water",
+    "shape": "surprise",
+    "rule": "surprise",
     "lavishness": 0.7,
     "knots": "panels",
     "flourishes": 0.5,

@@ -61,6 +61,7 @@ test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, asyn
   for (const row of [
     'shows',
     'arrangements',
+    'geometry',
     'creatures',
     'inks',
     'inks2',
@@ -122,10 +123,20 @@ test(
     for (let i = 0; i < 4; i++) {
       await button(page, 'Surprise me').click();
       const { text, A } = await saved();
-      assert.deepEqual([text, A.hand, A.ornament], ['Jules', 'script', 'composed']);
-      seen.push(`${A.plan} ${A.theme}`);
+      assert.deepEqual([text, A.hand], ['Jules', 'script']);
+      assert.ok(['composed', 'geometric'].includes(A.ornament), A.ornament);
+      assert.equal(await page.isVisible('#plans'), A.ornament === 'composed');
+      assert.equal(await page.isVisible('#outlines'), A.ornament === 'geometric');
+      seen.push(`${A.ornament} ${A.plan} ${A.theme} ${A.shape} ${A.rule}`);
       if (i) assert.notEqual(seen[i], seen[i - 1]);
     }
+    await page.selectOption('#ornaments select', 'geometric');
+    await page.locator('#outlines button', { hasText: 'Sunburst' }).click();
+    await page.locator('#rules button', { hasText: 'Braid' }).click();
+    const { A: square } = await saved();
+    assert.deepEqual([square.shape, square.rule], ['sunburst', 'braid']);
+    assert.ok(await page.isVisible('#k-lavish'));
+    await page.selectOption('#ornaments select', 'composed');
     await page.locator('#plans button', { hasText: 'Meadow' }).click();
     await page.locator('#themes button', { hasText: 'Water' }).click();
     const { A } = await saved();

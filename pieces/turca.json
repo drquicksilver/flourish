@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "Rondo alla Turca",
   "words": {
     "lines": ["treble Am 2/4: (B/A/^G/A/) | c z (d/c/B/c/) | e z (f/e/^d/e/) | (b/a/^g/a/) (b/a/^g/a/) | c'4"],
@@ -48,6 +48,8 @@
     "kind": null,
     "plan": "surprise",
     "theme": "garden",
+    "shape": "surprise",
+    "rule": "surprise",
     "lavishness": 0.6,
     "knots": "panels",
     "flourishes": 0.5,

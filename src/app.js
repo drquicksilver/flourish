@@ -1,4 +1,5 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
+import { RULES } from './bands.js';
 import { PLANS, THEMES, suggest } from './compose.js';
 import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
 import { $, choices, setPressed, sliders, menu } from './controls.js';
@@ -22,6 +23,7 @@ import {
   defaults,
   palette,
 } from './settings.js';
+import { SHAPES, SQUARE, suggestShape } from './shapes.js';
 import { Sheet } from './sheet.js';
 import {
   CAMS,
@@ -245,7 +247,13 @@ function sync() {
   show.ornaments(p.ornament);
   show.plans(p.plan);
   show.themes(p.theme);
-  for (const id of ['plans', 'themes', 'composeonly']) $(id).hidden = p.ornament !== 'composed' || musical();
+  show.outlines(p.shape);
+  show.rules(p.rule);
+  const composed = p.ornament === 'composed' && !musical(),
+    geometric = p.ornament === 'geometric' && !musical();
+  for (const id of ['plans', 'themes']) $(id).hidden = !composed;
+  for (const id of ['outlines', 'rules']) $(id).hidden = !geometric;
+  $('composeonly').hidden = !composed && !geometric;
   show.knots(p.knots);
   $('knots').hidden = p.ornament !== 'knots' || musical();
   show.papers(p.paper);
@@ -571,6 +579,8 @@ function wire() {
   for (const [row, key, names] of [
     ['plans', 'plan', PLANS],
     ['themes', 'theme', THEMES],
+    ['outlines', 'shape', SHAPES],
+    ['rules', 'rule', RULES],
     ['swashes', 'swash', SWASHES],
   ])
     show[row] = choices(row, names, (value) => {
@@ -621,12 +631,18 @@ function wire() {
   // the words, the hand and the ink stay as they are, and everything round them is new
   $('surprise').onclick = () => {
     if (specimen()) st.text = 'Grace';
-    const before = `${settings().plan} ${settings().theme}`;
-    set('ornament', 'composed');
+    const now = () => ['ornament', 'plan', 'theme', 'shape', 'rule'].map((key) => settings()[key]).join(),
+      before = now();
     do {
-      set('plan', suggest(settings().hand, Math.random));
-      set('theme', any(Object.keys(THEMES)));
-    } while (before === `${settings().plan} ${settings().theme}`);
+      // square letters get geometry more often than not, and round ones get more that grows
+      const geometric = Math.random() < SQUARE[settings().hand];
+      set('ornament', geometric ? 'geometric' : 'composed');
+      if (geometric) Object.assign(settings(), suggestShape(Math.random));
+      else {
+        set('plan', suggest(settings().hand, Math.random));
+        set('theme', any(Object.keys(THEMES)));
+      }
+    } while (before === now());
     set('swash', any(['none', 'some', 'some', 'many']));
     set('lavish', any([0.35, 0.55, 0.75, 0.95]));
     set('arrange', 1 + Math.floor(Math.random() * FLOURISH.arrange.max));
@@ -635,7 +651,8 @@ function wire() {
   $('another').onclick = () => {
     const { min, max } = FLOURISH.arrange;
     set('arrange', settings().arrange < max ? settings().arrange + 1 : min);
-    if (!settings().flourish && settings().ornament !== 'composed') set('flourish', FLOURISH.flourish.value);
+    if (!settings().flourish && !['composed', 'geometric'].includes(settings().ornament))
+      set('flourish', FLOURISH.flourish.value);
     hold();
     showFinished();
   };

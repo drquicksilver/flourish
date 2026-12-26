@@ -51,6 +51,8 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/roman.js` | Roman capitals with serifs | geometry, script, uncial |
 | `src/book.js` | The book hand, and chancery, its slanted cousin | geometry, script, uncial |
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
+| `src/shapes.js` | Geometric ornament: a shape round the words, such as a frame, a sunburst or a ring, and small solid things where lines meet | bands, plait |
+| `src/bands.js` | The lines those shapes are drawn with, any of which can follow any path: three inks, a ribbon, a braid, beads, a key pattern | knot |
 | `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |
 | `src/frames.js` | The more formal arrangements: a knotwork panel, a ruled frame, a looped wreath, filigree | sprigs, knotwork, plait |
 | `src/figures.js` | Figures, punctuation and the ampersand, for every hand, and how they stand beside its letters | geometry, script |

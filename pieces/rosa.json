@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "Rosa & Théo",
   "words": { "lines": ["Rosa & Théo", "14 June 2027"], "mayBreak": false },
   "letters": {
@@ -45,6 +45,8 @@
     "kind": "composed",
     "plan": "pair",
     "theme": "garden",
+    "shape": "surprise",
+    "rule": "surprise",
     "lavishness": 0.5,
     "knots": "panels",
     "flourishes": 0.5,

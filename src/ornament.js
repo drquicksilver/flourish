@@ -8,10 +8,12 @@ import { growsFrom, offhand } from './offhand.js';
 import { design, draw, flipDiagonal, flipX, flipY, halfTurn, rectangle } from './plait.js';
 import { archive, candle } from './rules.js';
 import { HAIRLINE, smooth } from './script.js';
+import { geometric } from './shapes.js';
 
 export const ORNAMENTS = {
   none: 'None',
   composed: 'An arrangement',
+  geometric: 'Geometric',
   gold: 'Gold sprigs',
   holly: 'Holly and gold',
   deco: 'Deco corners',
@@ -42,7 +44,7 @@ export const ORNAMENTS = {
 
 // how they are grouped in the menu
 export const ORNAMENT_GROUPS = {
-  Ornaments: ['none', 'composed', 'gold', 'holly', 'deco', 'knots', 'filigree', 'candle', 'archive'],
+  Ornaments: ['none', 'composed', 'geometric', 'gold', 'holly', 'deco', 'knots', 'filigree', 'candle', 'archive'],
   Creatures: ['swan', 'swift', 'peacock', 'butterfly', 'koi', 'hummingbird'],
   Plants: ['fern', 'blossom', 'barley', 'olive', 'roses', 'grapes'],
   'Shapes and borders': ['heart', 'nautilus', 'windrose', 'chain', 'seal', 'corners', 'lace'],
@@ -611,6 +613,7 @@ export function ornament(p, strokes) {
   if (p.ornament === 'deco' && strokes.length) return corners(p, strokes);
   if (p.ornament === 'knots' && strokes.length) return knotted(p, strokes);
   if (p.ornament === 'composed' && strokes.length) return compose(p, strokes);
+  if (p.ornament === 'geometric' && strokes.length) return geometric(p, strokes);
   if (p.ornament === 'candle' && strokes.length) return candle(p, strokes);
   if (p.ornament === 'archive' && strokes.length) return archive(p, strokes);
   if (growsFrom(p.ornament) && strokes.length) return offhand(p, strokes);

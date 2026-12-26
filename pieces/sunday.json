@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "Meadow",
   "words": { "lines": ["Sunday"], "mayBreak": true },
   "letters": {
@@ -45,6 +45,8 @@
     "kind": "composed",
     "plan": "meadow",
     "theme": "garden",
+    "shape": "surprise",
+    "rule": "surprise",
     "lavishness": 0.9,
     "knots": "panels",
     "flourishes": 0.5,

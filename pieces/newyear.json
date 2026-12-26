@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "New Year's Eve",
   "words": { "lines": ["New Year's Eve", "1926"], "mayBreak": false },
   "letters": {
@@ -42,9 +42,11 @@
     "lightFrom": 125
   },
   "ornament": {
-    "kind": "composed",
-    "plan": "crest",
-    "theme": "sky",
+    "kind": "geometric",
+    "plan": "surprise",
+    "theme": "garden",
+    "shape": "sunburst",
+    "rule": "deco",
     "lavishness": 0.5,
     "knots": "panels",
     "flourishes": 0.5,

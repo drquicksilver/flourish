@@ -1,5 +1,5 @@
 {
-  "drawing": 3,
+  "drawing": 4,
   "pieces": {
     "christmas": {
       "lines": ["Merry", "Christmas"],
@@ -476,14 +476,80 @@
     },
     "newyear": {
       "lines": ["New Year's Eve", "1926"],
-      "strokes": 212,
-      "length": 647.91,
-      "seconds": 66.56,
-      "left": -13.64,
-      "right": 55.13,
-      "bottom": -23.47,
-      "top": 22.49,
-      "centre": [21.05, -0.17]
+      "strokes": 130,
+      "length": 622.42,
+      "seconds": 52.07,
+      "left": -2.81,
+      "right": 43.92,
+      "bottom": -20.31,
+      "top": 24.37,
+      "centre": [20.94, 1.13]
+    },
+    "hotel": {
+      "lines": ["Grand", "Hotel"],
+      "strokes": 93,
+      "length": 355.53,
+      "seconds": 34.9,
+      "left": -3.51,
+      "right": 21.02,
+      "bottom": -18.02,
+      "top": 18.81,
+      "centre": [8.4, 0.56]
+    },
+    "express": {
+      "lines": ["Orient", "Express"],
+      "strokes": 109,
+      "length": 560.92,
+      "seconds": 43.95,
+      "left": -5.83,
+      "right": 27.39,
+      "bottom": -15.76,
+      "top": 17.5,
+      "centre": [11.23, -0.67]
+    },
+    "jazz": {
+      "lines": ["The", "Jazz Age"],
+      "strokes": 94,
+      "length": 381.65,
+      "seconds": 36.6,
+      "left": -3.29,
+      "right": 27.78,
+      "bottom": -14.25,
+      "top": 17.18,
+      "centre": [12.41, -2.26]
+    },
+    "upon": {
+      "lines": ["Once Upon", "a Time"],
+      "strokes": 377,
+      "length": 1614.7,
+      "seconds": 113.31,
+      "left": -12.59,
+      "right": 56,
+      "bottom": -19.49,
+      "top": 17.25,
+      "centre": [21.93, -0.91]
+    },
+    "monogram": {
+      "lines": ["S"],
+      "strokes": 326,
+      "length": 531.34,
+      "seconds": 74.88,
+      "left": -20.91,
+      "right": 24.33,
+      "bottom": -8.86,
+      "top": 15.71,
+      "centre": [1.73, 3.42]
+    },
+    "museum": {
+      "lines": ["Museum of", "Antiquities"],
+      "strokes": 179,
+      "length": 1007.77,
+      "seconds": 74.61,
+      "left": -7.49,
+      "right": 48.15,
+      "bottom": -17.71,
+      "top": 18.4,
+      "centre": [20.95, -0.28]
     },
     "ode": {
       "lines": [
