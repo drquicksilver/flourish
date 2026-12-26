@@ -2,7 +2,7 @@
 // Schema covers JSON structure. Engine covers geometry, palette tables and text rules.
 import { composePlan } from './compose.js';
 import { perform } from './performance.js';
-import { defaults, palette } from './settings.js';
+import { defaults, palette, SLIDERS } from './settings.js';
 import { initial, merge, SPECIMENS } from './state.js';
 
 function requireField(ok, name) {
@@ -12,7 +12,7 @@ function requireField(ok, name) {
 // Keep the exact draft. Only translate explicit line breaks and typographic apostrophes for the pen.
 function penText(text) {
   requireField(typeof text === 'string' && text.length <= 60 && !/[^A-Za-z '‘’/\n]/u.test(text), 'text');
-  const lines = text.split(/[\/\n]/);
+  const lines = text.split(/[/\n]/);
   requireField(
     lines.every((line) => /[a-z]/i.test(line)),
     'empty line',
@@ -63,4 +63,23 @@ export function preparePiece(piece) {
 export function fitPiece({ aspect }, width, height) {
   const w = Math.min(width, height * aspect);
   return { width: w, height: w / aspect };
+}
+
+// Design provenance lives in the editor. The persisted settings are authoritative.
+// Select the slot explicitly even for older clipboard payloads, which omit it.
+// Never infer original wording from a bench record that may already have stripped glyphs.
+export function fromBench(bench, slot, raw, aspect, finish) {
+  requireField(slot === 'A' || slot === 'B', 'slot');
+  return makePiece(raw, bench?.[slot], aspect, finish);
+}
+
+// Variation is an absolute offset from a saved base. Resolving "Any" on capture
+// keeps the same plan when varying its seed, even across template catalogue edits.
+export function variation(base, delta) {
+  const { settings, text, aspect, finish } = checked(base);
+  requireField(Number.isSafeInteger(delta), 'variation');
+  const { min, max } = SLIDERS.arrange;
+  const n = max - min + 1;
+  const arrange = min + ((settings.arrange - min + (delta % n) + n) % n);
+  return makePiece(text, { ...settings, arrange }, aspect, finish);
 }

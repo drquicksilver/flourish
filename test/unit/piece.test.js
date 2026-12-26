@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { CARDS } from '../../src/state.js';
 import { defaults, palette } from '../../src/settings.js';
 import { perform } from '../../src/performance.js';
-import { makePiece, readPiece, preparePiece, fitPiece } from '../../src/piece.js';
+import { makePiece, readPiece, preparePiece, fitPiece, fromBench, variation } from '../../src/piece.js';
 
 const make = (text, p = defaults()) => makePiece(text, p, 1.4, 'bounded-ink-v1');
 const roundTrip = (piece) => readPiece(JSON.stringify(piece));
@@ -71,4 +71,23 @@ test('invalid drafts and incompatible recipes fail before drawing', () => {
   ])
     assert.throws(() => roundTrip({ ...piece, settings: { ...piece.settings, ...change } }));
   assert.equal(roundTrip(makePiece('Grace', defaults(), 1.4, 'flat-v1')).finish, 'flat-v1');
+});
+
+test('bench import requires exact wording and a slot, and variation replays from the saved base', () => {
+  const state = { text: 'Happy th Zo', A: defaults(), B: { ...defaults(), ...CARDS.stillness.set, arrange: 99 } };
+  const capture = (slot, raw) => fromBench(state, slot, raw, 1.4, 'bounded-ink-v1');
+  assert.throws(() => capture('B', 'Happy 30th, Zoë!'));
+  assert.throws(() => capture(undefined, 'Jane'));
+  assert.throws(() => capture('B'));
+  const base = capture('B', 'Jane');
+  const next = variation(base, 1);
+  assert.equal(next.settings.arrange, 1);
+  assert.equal(next.settings.plan, 'pair');
+  assert.equal(next.text, 'Jane');
+  assert.deepEqual(variation(next, -1), base);
+  assert.deepEqual(variation(base, 99), base);
+  assert.notDeepEqual(preparePiece(base).model.times, preparePiece(next).model.times);
+  compare(preparePiece(next).model, preparePiece(variation(roundTrip(base), 1)).model);
+  assert.equal(base.settings.arrange, 99);
+  assert.throws(() => readPiece(JSON.stringify(state)));
 });
