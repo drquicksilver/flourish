@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     p.wait_for_selector('#correct:visible')
     assert p.input_value('#words')=='For\nZoë'
     assert p.is_disabled('#finish') and p.is_disabled('#save')
+    assert p.locator("#screen").evaluate("c=>!c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(Boolean)")
     p.screenshot(path='correct.png',full_page=True)
     p.click('#correct')
     assert p.locator('#words').evaluate('e=>e.value.slice(e.selectionStart,e.selectionEnd)')=='ë'
