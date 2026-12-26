@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inkGrid } from '../../src/grid.js';
+import { FURTHEST, inkGrid, stepOf } from '../../src/grid.js';
 import { perform } from '../../src/performance.js';
 import { initial } from '../../src/state.js';
 
@@ -11,7 +11,8 @@ test('ink density fits both axes of long unjoined messages and tall explicit bre
     const ext = [m.x1 - m.x0 + 2, m.y1 - m.y0 + 1.6];
     for (const limit of [2048, 4096]) {
       const { W, H, dens } = inkGrid(ext, p.bleed, 3e6, limit);
-      assert.equal(Math.max(W, H), limit);
+      // as sharp as the device allows, unless the whole sheet would be too much to simulate
+      assert.ok(Math.max(W, H) === limit || Math.abs(W * H - 3e6) < 0.01 * 3e6, `${W} by ${H}`);
       for (const [i, n] of [W, H].entries()) {
         assert.ok(n >= 1 && n <= limit);
         assert.ok(Math.abs(ext[i] * dens - n) <= 0.5);
@@ -22,4 +23,21 @@ test('ink density fits both axes of long unjoined messages and tall explicit bre
 test('ordinary sheets retain the original bleed and area limits', () => {
   assert.deepEqual(inkGrid([10, 20], 0.5, 2e6, 4096), { W: 480, H: 960, dens: 48 });
   assert.deepEqual(inkGrid([100, 50], 0, 2e6, 4096), { W: 2000, H: 1000, dens: 20 });
+});
+
+test('the ink never goes down more than a short way at a time, however fast the pen is', () => {
+  for (const speed of [2, 10, 45, 90]) {
+    const times = Array.from({ length: 2000 }, (_, i) => 0.5 + (i * 0.05) / speed);
+    let now = 0,
+      steps = 0;
+    while (3 - now > 0.002 && steps < 1e4) {
+      const dt = stepOf(times, now, 3, 0.05);
+      assert.ok(dt > 0 && dt <= 1 / 30 + 1e-9);
+      const laid = times.filter((t) => t > now && t <= now + dt).length;
+      assert.ok(laid * 0.05 <= FURTHEST + 0.051, `${laid} pieces at ${speed}`);
+      now += dt;
+      steps++;
+    }
+    assert.ok(steps < 95 + (2.5 * speed) / (FURTHEST - 0.05), `${steps} steps at ${speed}`);
+  }
 });

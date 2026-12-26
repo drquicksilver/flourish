@@ -15,7 +15,7 @@ test('every default, and every paper, is within its slider', () => {
 
 test('typed text is reduced to what can be written', () => {
   assert.equal(clean('  Jules   Bean! 2026 '), 'Jules Bean');
-  assert.equal(clean('é—123'), '');
+  assert.equal(clean('ệ—123'), '');
   assert.equal(clean('a'.repeat(100)).length, 60);
 });
 

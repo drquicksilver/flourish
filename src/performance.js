@@ -2,6 +2,9 @@
 import { NIB_MM, STEP, convexHull, countUpTo, nibAngle, nibCorners, wander } from './geometry.js';
 import { setLines } from './layout.js';
 
+// the margin on each side of a page, as a share of the width and height together
+const MARGIN = 0.03;
+
 export const VERTS = 12; // vertices per ink step, four floats each: x, y, speed, film
 
 const FADE = 20; // how far the second ink colours the first, in nib widths, once an initial is finished
@@ -248,12 +251,15 @@ export function perform(p, text, aspect, flat = false) {
     times[i] = tt;
   });
   const cam = path.filter((q) => !q.dip);
-  let x0 = 1e9,
-    x1 = -1e9;
-  for (const [a] of cam) {
-    x0 = Math.min(x0, a);
-    x1 = Math.max(x1, a);
+  // the page: as far as the ink goes, and the same margin all the way round, which grows with the piece
+  let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
+  for (let i = 0; i < verts.length; i += 4) {
+    x0 = Math.min(x0, verts[i]);
+    x1 = Math.max(x1, verts[i]);
+    y0 = Math.min(y0, verts[i + 1]);
+    y1 = Math.max(y1, verts[i + 1]);
   }
+  const margin = 0.4 + MARGIN * (x1 - x0 + (y1 - y0));
   return {
     path,
     cam,
@@ -263,10 +269,10 @@ export function perform(p, text, aspect, flat = false) {
     tints,
     lay,
     dur: t + 0.3,
-    x0: x0 - 0.8,
-    x1: x1 + 0.8,
-    y0: lay.bottom,
-    y1: lay.top,
+    x0: x0 - margin,
+    x1: x1 + margin,
+    y0: y0 - margin,
+    y1: y1 + margin,
     xh: p.xh,
   };
 }

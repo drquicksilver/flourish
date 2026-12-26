@@ -5,6 +5,7 @@ import * as deco from './deco.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
+import { mark, plan } from './marks.js';
 import { growsFrom } from './offhand.js';
 import { ornament } from './ornament.js';
 import * as roman from './roman.js';
@@ -39,8 +40,14 @@ export function contexts(text, join, first = 0) {
 export function setWord(p, text, first = 0) {
   const pen = scribe(p),
     around = contexts(text, p.join, first);
+  const bodies = [];
   [...text].forEach((ch, i, all) => {
-    pen.write(ch, around[i]);
+    const from = pen.x,
+      w = pen.write(ch, around[i]),
+      own = pen.strokes.filter((s) => s.L === first + i).flatMap((s) => s.pts),
+      high = Math.max(...own.map((q) => q[1]));
+    // joining strokes reach out of a letter, so its body is from where it starts to where the next one could
+    bodies.push([0, 0.5, 1].flatMap((f) => [0, w].map((a) => [from + a, f * high])).concat(own.filter((q) => q[0] >= from - 0.1 && q[0] <= from + w + 0.1))); // prettier-ignore
     if (i + 1 < all.length)
       pen.advance(
         pairGap(p, ch, all[i + 1], around[i], around[i + 1]) +
@@ -48,7 +55,7 @@ export function setWord(p, text, first = 0) {
       );
   });
   pen.finish();
-  return { strokes: pen.strokes, w: pen.x, text, first };
+  return { strokes: pen.strokes, w: pen.x, text, first, bodies };
 }
 
 // The space between words is measured like the space between letters, then opened up,
@@ -282,9 +289,10 @@ export function setLines(p, text, aspect) {
         .split(' ')
         .filter(Boolean)
         .map((t) => {
-          const o = hand.setWord(p, t, n);
-          n += t.length;
-          return o;
+          const { plain, extras } = plan(t, p.hand),
+            o = mark(p, hand.setWord(p, plain, n), extras);
+          n += plain.length;
+          return { ...o, shown: t };
         }),
     )
     .filter((line) => line.length);
@@ -331,6 +339,42 @@ export function setLines(p, text, aspect) {
       Math.max(...row.flatMap((o) => o.strokes.flatMap((s) => s.pts.map((q) => q[1])))),
     );
     for (let r = 1; r < high.length; r++) lifts[r] = lifts[r - 1] + Math.max(...high) - high[r];
+  }
+  // Lines move apart where a letter would touch one in the line above, or a mark would come near one. Hands that nest see
+  // to that themselves, and the loops of script are meant to cross
+  if (!hand.nest && out.length === 0) {
+    const shape = (row) => {
+      let ox = hand.centred ? (longest - length(row)) / 2 : 0;
+      return row.flatMap((o) => {
+        const list = o.strokes.map((s) => {
+          const pts = s.pts.map(([x, y]) => [x + ox + y * k, y]);
+          return {
+            mark: !!s.mark,
+            pts,
+            low: Math.min(...pts.map((q) => q[1])),
+            high: Math.max(...pts.map((q) => q[1])),
+          };
+        });
+        ox += o.w + o.space;
+        return list;
+      });
+    };
+    const shapes = best.rows.map(shape);
+    let down = 0;
+    for (let r = 1; r < shapes.length; r++) {
+      const apart = pitch + lifts[r - 1] + down - lifts[r]; // the baselines, before either line has moved
+      let need = 0;
+      for (const a of shapes[r - 1])
+        for (const b of shapes[r]) {
+          const marked = a.mark || b.mark,
+            [near, clear] = marked ? [1.1, 1.35] : [0.9, 1.1];
+          if ((!marked && p.hand === 'script') || b.high + clear <= a.low + apart + need) continue;
+          for (const [x, y] of a.pts)
+            for (const [u, v] of b.pts) if (Math.abs(x - u) < near) need = Math.max(need, v + clear - (y + apart));
+        }
+      down += need;
+      lifts[r] -= down;
+    }
   }
   best.rows.forEach((row, r) => {
     let ox = hand.centred ? (longest - length(row)) / 2 : 0;
@@ -384,6 +428,15 @@ export function setLines(p, text, aspect) {
     fit.slides.forEach((x, r) => (slides[r] = x + centres[0] - centres[r]));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
+  // the left-hand edge is straight for writing, but anything arranged round the words needs them in the middle
+  if (p.ornament === 'composed' && !hand.centred && !hand.nest && best.rows.length > 1) {
+    const middles = best.rows.map((_, r) => {
+      const xs = out.filter((s) => s.row === r).flatMap((s) => s.pts.map(([x]) => x));
+      return (Math.min(...xs) + Math.max(...xs)) / 2;
+    });
+    middles.forEach((x, r) => (slides[r] = Math.max(...middles) - x));
+    for (const s of out) s.pts = s.upright.map((q) => s.put(q));
+  }
   adorn(p, out);
   const flourishes = hand.flourish(
     growsFrom(p.ornament) || p.ornament === 'composed' ? { ...p, flourish: 0 } : p, // the drawing is the flourish
@@ -391,7 +444,7 @@ export function setLines(p, text, aspect) {
     best.rows.length,
     words.length,
   );
-  if (hand.finish) for (const s of out) hand.finish(s, p);
+  if (hand.finish) for (const s of out) if (!s.mark) hand.finish(s, p);
   const lo = Math.min(...out.map((s) => s.lo)) - 0.5,
     hi = Math.max(...out.map((s) => s.hi)) + 0.5;
   // ornaments come last, once everything they must fit around is in place
@@ -443,7 +496,7 @@ export function setLines(p, text, aspect) {
     flourishes,
     ornaments: extra.placed,
     rows: best.rows.length,
-    lines: best.rows.map((row) => row.map((o) => o.text).join(' ')), // the words, as they were broken into lines
+    lines: best.rows.map((row) => row.map((o) => o.shown).join(' ')), // the words, as they were broken into lines
     pitch,
     // how far the letters of one line reach, flourishes aside
     lo,

@@ -63,7 +63,7 @@ export function adorn(p, strokes) {
     most = p.swash === 'some' ? 2 : 9;
   // the letters in order, each with its strokes and which word and line it is in
   const letters = [];
-  for (const s of strokes)
+  for (const s of strokes.filter((o) => !o.mark))
     (letters[s.L] ||= { ch: s.ch, row: s.row, word: s.word, L: s.L, strokes: [] }).strokes.push(s);
   const all = letters.filter(Boolean),
     used = new Set();

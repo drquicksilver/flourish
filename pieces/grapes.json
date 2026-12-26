@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 1,
+  "drawing": 3,
   "name": "Grapevine",
   "words": { "lines": ["Cheers"], "mayBreak": true },
   "letters": {
