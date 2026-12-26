@@ -384,6 +384,15 @@ export function setLines(p, text, aspect) {
     fit.slides.forEach((x, r) => (slides[r] = x + centres[0] - centres[r]));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
+  // the left-hand edge is straight for writing, but anything arranged round the words needs them in the middle
+  if (p.ornament === 'composed' && !hand.centred && !hand.nest && best.rows.length > 1) {
+    const middles = best.rows.map((_, r) => {
+      const xs = out.filter((s) => s.row === r).flatMap((s) => s.pts.map(([x]) => x));
+      return (Math.min(...xs) + Math.max(...xs)) / 2;
+    });
+    middles.forEach((x, r) => (slides[r] = Math.max(...middles) - x));
+    for (const s of out) s.pts = s.upright.map((q) => s.put(q));
+  }
   adorn(p, out);
   const flourishes = hand.flourish(
     growsFrom(p.ornament) || p.ornament === 'composed' ? { ...p, flourish: 0 } : p, // the drawing is the flourish

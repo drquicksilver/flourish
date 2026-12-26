@@ -1,15 +1,15 @@
 {
-  "drawing": 1,
+  "drawing": 2,
   "pieces": {
     "christmas": {
       "lines": ["Merry", "Christmas"],
       "strokes": 52,
       "length": 737.08,
       "seconds": 95,
-      "left": -9.6,
-      "right": 57.6,
-      "bottom": -24.53,
-      "top": 19.75,
+      "left": -12.72,
+      "right": 60.64,
+      "bottom": -27.78,
+      "top": 23.03,
       "centre": [24.6, -3.23]
     },
     "styles": {
@@ -17,10 +17,10 @@
       "strokes": 231,
       "length": 630.8,
       "seconds": 113.72,
-      "left": -5.1,
-      "right": 46.88,
-      "bottom": -21.62,
-      "top": 11.61,
+      "left": -7.26,
+      "right": 49.04,
+      "bottom": -24.07,
+      "top": 14.07,
       "centre": [21.31, -4.03]
     },
     "winter": {
@@ -28,10 +28,10 @@
       "strokes": 202,
       "length": 811.99,
       "seconds": 112.6,
-      "left": -7.56,
-      "right": 41.61,
-      "bottom": -20.68,
-      "top": 6.99,
+      "left": -9.49,
+      "right": 43.55,
+      "bottom": -23.06,
+      "top": 9.38,
       "centre": [17.66, -6.55]
     },
     "candle": {
@@ -39,10 +39,10 @@
       "strokes": 51,
       "length": 286.94,
       "seconds": 56.58,
-      "left": -0.38,
-      "right": 46.29,
-      "bottom": -19.61,
-      "top": 7.76,
+      "left": -2.57,
+      "right": 48.54,
+      "bottom": -21.63,
+      "top": 9.87,
       "centre": [23.92, -4.63]
     },
     "archive": {
@@ -50,10 +50,10 @@
       "strokes": 75,
       "length": 421.78,
       "seconds": 76.19,
-      "left": -4.33,
-      "right": 40.41,
-      "bottom": -20.63,
-      "top": 10.55,
+      "left": -6.14,
+      "right": 42.22,
+      "bottom": -22.91,
+      "top": 12.69,
       "centre": [18.47, -5.54]
     },
     "poe": {
@@ -61,10 +61,10 @@
       "strokes": 71,
       "length": 356.3,
       "seconds": 46.82,
-      "left": -5.6,
-      "right": 25.75,
-      "bottom": -25.37,
-      "top": 8.89,
+      "left": -7.13,
+      "right": 27.27,
+      "bottom": -27.24,
+      "top": 10.87,
       "centre": [7.99, -7.48]
     },
     "swan": {
@@ -72,10 +72,10 @@
       "strokes": 24,
       "length": 357.31,
       "seconds": 28.65,
-      "left": -0.66,
-      "right": 36.88,
-      "bottom": -9.75,
-      "top": 7.84,
+      "left": -2.01,
+      "right": 37.6,
+      "bottom": -11.29,
+      "top": 9.35,
       "centre": [16.22, -0.69]
     },
     "swift": {
@@ -83,10 +83,10 @@
       "strokes": 30,
       "length": 372.17,
       "seconds": 31.52,
-      "left": -6.12,
-      "right": 42.27,
-      "bottom": -0.33,
-      "top": 23.97,
+      "left": -7.98,
+      "right": 43.99,
+      "bottom": -2.56,
+      "top": 26.01,
       "centre": [16.8, 7.4]
     },
     "peacock": {
@@ -94,10 +94,10 @@
       "strokes": 186,
       "length": 876.86,
       "seconds": 95.66,
-      "left": -12.54,
-      "right": 58.95,
-      "bottom": -24.52,
-      "top": 12.44,
+      "left": -15.38,
+      "right": 61.78,
+      "bottom": -27.65,
+      "top": 15.56,
       "centre": [17.29, -10.17]
     },
     "fern": {
@@ -105,10 +105,10 @@
       "strokes": 75,
       "length": 607.42,
       "seconds": 58.6,
-      "left": -7.83,
-      "right": 72.22,
-      "bottom": -21.25,
-      "top": 9.04,
+      "left": -10.75,
+      "right": 75.43,
+      "bottom": -24.46,
+      "top": 12.56,
       "centre": [32.56, -2.23]
     },
     "blossom": {
@@ -116,10 +116,10 @@
       "strokes": 74,
       "length": 458.35,
       "seconds": 47.55,
-      "left": -27.2,
-      "right": 34.79,
-      "bottom": -11.21,
-      "top": 22.03,
+      "left": -29.64,
+      "right": 37.22,
+      "bottom": -13.95,
+      "top": 24.75,
       "centre": [11.2, 7.54]
     },
     "butterfly": {
@@ -127,10 +127,10 @@
       "strokes": 63,
       "length": 790.22,
       "seconds": 64.37,
-      "left": -1.71,
-      "right": 109.2,
-      "bottom": -13.84,
-      "top": 35.02,
+      "left": -6.1,
+      "right": 113.72,
+      "bottom": -18.53,
+      "top": 39.77,
       "centre": [50.26, 7]
     },
     "barley": {
@@ -138,10 +138,10 @@
       "strokes": 99,
       "length": 329.23,
       "seconds": 46.4,
-      "left": -4.48,
-      "right": 33.61,
-      "bottom": -15.3,
-      "top": 7.24,
+      "left": -5.85,
+      "right": 35.15,
+      "bottom": -16.98,
+      "top": 9.29,
       "centre": [13.59, -3.8]
     },
     "olive": {
@@ -149,10 +149,10 @@
       "strokes": 73,
       "length": 250.59,
       "seconds": 34.39,
-      "left": -8.96,
-      "right": 28.05,
-      "bottom": -7.76,
-      "top": 10.36,
+      "left": -10.3,
+      "right": 29.4,
+      "bottom": -9.3,
+      "top": 11.88,
       "centre": [9.72, 1.05]
     },
     "koi": {
@@ -160,10 +160,10 @@
       "strokes": 86,
       "length": 890.01,
       "seconds": 72.41,
-      "left": -14.37,
-      "right": 50.98,
-      "bottom": -42.35,
-      "top": 10.07,
+      "left": -17.56,
+      "right": 54.37,
+      "bottom": -45.76,
+      "top": 13.5,
       "centre": [17.81, -13.79]
     },
     "roses": {
@@ -171,10 +171,10 @@
       "strokes": 165,
       "length": 535.73,
       "seconds": 71.6,
-      "left": -7.45,
-      "right": 41.86,
-      "bottom": -13.75,
-      "top": 9.87,
+      "left": -9.22,
+      "right": 43.81,
+      "bottom": -16.01,
+      "top": 11.95,
       "centre": [12.5, -5.68]
     },
     "grapes": {
@@ -182,10 +182,10 @@
       "strokes": 101,
       "length": 322.28,
       "seconds": 47.06,
-      "left": -0.45,
-      "right": 44,
-      "bottom": -2,
-      "top": 17.9,
+      "left": -2.3,
+      "right": 45.53,
+      "bottom": -3.8,
+      "top": 19.69,
       "centre": [26.65, 6.77]
     },
     "heart": {
@@ -193,10 +193,10 @@
       "strokes": 24,
       "length": 433.09,
       "seconds": 29.68,
-      "left": -8.07,
-      "right": 43.15,
-      "bottom": -14.54,
-      "top": 10.99,
+      "left": -9.95,
+      "right": 45.3,
+      "bottom": -16.72,
+      "top": 13.15,
       "centre": [17.4, -0.79]
     },
     "nautilus": {
@@ -204,10 +204,10 @@
       "strokes": 60,
       "length": 267.35,
       "seconds": 32.7,
-      "left": -0.33,
-      "right": 52.43,
-      "bottom": -6.09,
-      "top": 15.21,
+      "left": -2.57,
+      "right": 54.21,
+      "bottom": -8.26,
+      "top": 17.32,
       "centre": [29.96, 4.56]
     },
     "windrose": {
@@ -215,10 +215,10 @@
       "strokes": 62,
       "length": 413.15,
       "seconds": 43.22,
-      "left": 0.47,
-      "right": 78.33,
-      "bottom": -3.42,
-      "top": 25.99,
+      "left": -2.72,
+      "right": 81.42,
+      "bottom": -6.44,
+      "top": 29.09,
       "centre": [39.26, 6.31]
     },
     "hummingbird": {
@@ -226,10 +226,10 @@
       "strokes": 40,
       "length": 333.51,
       "seconds": 29.43,
-      "left": -2.71,
-      "right": 61.6,
-      "bottom": -0.51,
-      "top": 23.84,
+      "left": -5.19,
+      "right": 63.8,
+      "bottom": -3.06,
+      "top": 26.32,
       "centre": [29.29, 8.29]
     },
     "chain": {
@@ -237,10 +237,10 @@
       "strokes": 29,
       "length": 416.12,
       "seconds": 37.55,
-      "left": -9.78,
-      "right": 33.73,
-      "bottom": -25.51,
-      "top": 9.05,
+      "left": -11.89,
+      "right": 35.84,
+      "bottom": -27.75,
+      "top": 11.6,
       "centre": [11.31, -8.34]
     },
     "seal": {
@@ -248,10 +248,10 @@
       "strokes": 46,
       "length": 935.93,
       "seconds": 60.25,
-      "left": -10.38,
-      "right": 48.86,
-      "bottom": -8.84,
-      "top": 18.35,
+      "left": -12.55,
+      "right": 51.24,
+      "bottom": -11.33,
+      "top": 20.85,
       "centre": [19.02, 4.42]
     },
     "corners": {
@@ -259,10 +259,10 @@
       "strokes": 58,
       "length": 511.74,
       "seconds": 47.63,
-      "left": -8.28,
-      "right": 30.19,
-      "bottom": -17.6,
-      "top": 15.11,
+      "left": -10.25,
+      "right": 32.17,
+      "bottom": -19.66,
+      "top": 17.19,
       "centre": [10.91, -2.23]
     },
     "lace": {
@@ -270,10 +270,10 @@
       "strokes": 25,
       "length": 907.04,
       "seconds": 52.45,
-      "left": -8.79,
-      "right": 47.6,
-      "bottom": -14.47,
-      "top": 18.37,
+      "left": -11.22,
+      "right": 50.03,
+      "bottom": -16.97,
+      "top": 20.92,
       "centre": [19.69, 2.21]
     },
     "graceful": {
@@ -281,10 +281,10 @@
       "strokes": 286,
       "length": 814.1,
       "seconds": 70.2,
-      "left": -15.17,
-      "right": 36.88,
-      "bottom": -14.19,
-      "top": 21.41,
+      "left": -17.42,
+      "right": 39.14,
+      "bottom": -16.74,
+      "top": 23.92,
       "centre": [11.47, 5.48]
     },
     "sunday": {
@@ -292,10 +292,10 @@
       "strokes": 513,
       "length": 1122.03,
       "seconds": 111.33,
-      "left": -23.58,
-      "right": 67.41,
-      "bottom": -15.9,
-      "top": 26.08,
+      "left": -27.19,
+      "right": 70.98,
+      "bottom": -19.76,
+      "top": 29.96,
       "centre": [13.06, -2.19]
     },
     "stillness": {
@@ -303,10 +303,10 @@
       "strokes": 225,
       "length": 754.85,
       "seconds": 59.5,
-      "left": -27.17,
-      "right": 48.44,
-      "bottom": -12.23,
-      "top": 21.18,
+      "left": -30.03,
+      "right": 51.3,
+      "bottom": -15.36,
+      "top": 24.32,
       "centre": [11.08, 3.39]
     },
     "harvesting": {
@@ -314,32 +314,32 @@
       "strokes": 416,
       "length": 1022.97,
       "seconds": 96.27,
-      "left": -20.85,
-      "right": 54.33,
-      "bottom": -19.64,
-      "top": 21.68,
+      "left": -24.4,
+      "right": 57.37,
+      "bottom": -23.02,
+      "top": 25.07,
       "centre": [15.98, -3.17]
     },
     "courting": {
       "lines": ["Happy", "Birthday"],
       "strokes": 253,
-      "length": 860.3,
-      "seconds": 71.69,
-      "left": -22.92,
-      "right": 40.36,
-      "bottom": -27.01,
-      "top": 16.66,
-      "centre": [15.27, -3.86]
+      "length": 831.56,
+      "seconds": 70.78,
+      "left": -25.35,
+      "right": 43.29,
+      "bottom": -30.02,
+      "top": 19.68,
+      "centre": [15.98, -3.69]
     },
     "illumined": {
       "lines": ["Jo"],
       "strokes": 249,
       "length": 548.46,
       "seconds": 57.04,
-      "left": -12.61,
-      "right": 21.71,
-      "bottom": -14.96,
-      "top": 19.61,
+      "left": -14.24,
+      "right": 23.31,
+      "bottom": -16.88,
+      "top": 21.52,
       "centre": [0.83, 3.06]
     },
     "gilded": {
@@ -347,10 +347,10 @@
       "strokes": 250,
       "length": 712.73,
       "seconds": 71.01,
-      "left": -18.47,
-      "right": 31.2,
-      "bottom": -15.58,
-      "top": 23.4,
+      "left": -20.7,
+      "right": 33.44,
+      "bottom": -18.12,
+      "top": 25.93,
       "centre": [6.35, 4.21]
     },
     "invited": {
@@ -358,10 +358,10 @@
       "strokes": 91,
       "length": 300.95,
       "seconds": 27.95,
-      "left": -6.42,
-      "right": 22.98,
-      "bottom": -9.22,
-      "top": 17.46,
+      "left": -7.79,
+      "right": 24.35,
+      "bottom": -10.75,
+      "top": 18.98,
       "centre": [8.07, 3.25]
     },
     "wreathed": {
@@ -369,10 +369,10 @@
       "strokes": 163,
       "length": 1005.41,
       "seconds": 63.84,
-      "left": -10.32,
-      "right": 37.18,
-      "bottom": -22.58,
-      "top": 21.57,
+      "left": -12.59,
+      "right": 39.46,
+      "bottom": -25.14,
+      "top": 24.2,
       "centre": [13.45, 0.36]
     },
     "secret": {
@@ -380,10 +380,10 @@
       "strokes": 142,
       "length": 494.56,
       "seconds": 46.55,
-      "left": -8.45,
-      "right": 40.98,
-      "bottom": -33.73,
-      "top": 14.89,
+      "left": -10.97,
+      "right": 43.48,
+      "bottom": -36.54,
+      "top": 17.67,
       "centre": [16.98, -8.31]
     },
     "chronicles": {
@@ -391,10 +391,10 @@
       "strokes": 111,
       "length": 335.47,
       "seconds": 37.11,
-      "left": -0.32,
-      "right": 38.64,
-      "bottom": -25.86,
-      "top": 6.21,
+      "left": -2.49,
+      "right": 40.81,
+      "bottom": -28.01,
+      "top": 8.37,
       "centre": [19.94, -7.33]
     },
     "midnight": {
@@ -402,10 +402,10 @@
       "strokes": 149,
       "length": 740.44,
       "seconds": 61.68,
-      "left": -11.72,
-      "right": 38.89,
-      "bottom": -41.66,
-      "top": 10.75,
+      "left": -14.37,
+      "right": 41.53,
+      "bottom": -44.66,
+      "top": 14.04,
       "centre": [13.43, -15.58]
     },
     "spheres": {
@@ -413,10 +413,10 @@
       "strokes": 46,
       "length": 882.37,
       "seconds": 44.97,
-      "left": -7.16,
-      "right": 68.11,
-      "bottom": -41,
-      "top": 16.37,
+      "left": -10.74,
+      "right": 71.68,
+      "bottom": -45.11,
+      "top": 20.2,
       "centre": [33.81, -12.66]
     }
   }

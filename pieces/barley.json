@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 1,
+  "drawing": 2,
   "name": "Barley",
   "words": { "lines": ["Harvest"], "mayBreak": true },
   "letters": {

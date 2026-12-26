@@ -8,7 +8,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export function frame(m, t, mode, w, h) {
   const midX = (m.x0 + m.x1) / 2,
     midY = (m.y0 + m.y1) / 2,
-    whole = Math.min(w / (m.x1 - m.x0), h / (m.y1 - m.y0 + 1.6));
+    whole = Math.min(w / (m.x1 - m.x0), h / (m.y1 - m.y0));
   if (mode === 'whole') return { x: midX, y: midY, scale: whole };
   const macro = mode === 'macro',
     { lay } = m,

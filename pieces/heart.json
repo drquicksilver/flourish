@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 1,
+  "drawing": 2,
   "name": "Heart",
   "words": { "lines": ["Forever"], "mayBreak": true },
   "letters": {

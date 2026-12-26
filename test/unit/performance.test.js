@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NIB_MM } from '../../src/geometry.js';
 import { VERTS, penAt, perform } from '../../src/performance.js';
-import { FOX } from '../../src/state.js';
+import { defaults } from '../../src/settings.js';
+import { CARDS, FOX } from '../../src/state.js';
 import { steady } from './helpers.js';
 
 const minimum = perform(steady(), 'minimum', 3);
@@ -86,5 +87,21 @@ test('penAt holds at both ends and moves smoothly between', () => {
     const now = penAt(minimum, t);
     assert.ok(Math.hypot(now[0] - last[0], now[1] - last[1]) < 2, `jump at ${t.toFixed(2)}s`);
     last = now;
+  }
+});
+
+test('every piece has the same margin on all four sides, and it is never thin', () => {
+  for (const [key, card] of Object.entries(CARDS)) {
+    const m = perform({ ...defaults(), ...card.set }, card.text, 2),
+      reach = [1e9, -1e9, 1e9, -1e9];
+    for (let i = 0; i < m.verts.length; i += 4) {
+      reach[0] = Math.min(reach[0], m.verts[i]);
+      reach[1] = Math.max(reach[1], m.verts[i]);
+      reach[2] = Math.min(reach[2], m.verts[i + 1]);
+      reach[3] = Math.max(reach[3], m.verts[i + 1]);
+    }
+    const gaps = [reach[0] - m.x0, m.x1 - reach[1], reach[2] - m.y0, m.y1 - reach[3]];
+    assert.ok(Math.max(...gaps) - Math.min(...gaps) < 1e-3, `${key}: ${gaps}`);
+    assert.ok(gaps[0] > 0.05 * Math.min(m.x1 - m.x0, m.y1 - m.y0), key);
   }
 });

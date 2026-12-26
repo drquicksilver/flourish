@@ -1,7 +1,7 @@
 // Sheet: runs the ink simulation on a canvas and draws it.
-import { inkGrid } from './grid.js';
+import { inkGrid, stepOf } from './grid.js';
 import { frame } from './camera.js';
-import { countUpTo, nibAngle, nibCorners } from './geometry.js';
+import { STEP as LONG, countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { TILE, paperTile } from './paper.js';
 import { penAt } from './performance.js';
 import { INKS, PAPERS, palette } from './settings.js';
@@ -169,7 +169,7 @@ export class Sheet {
     g.activeTexture(g.TEXTURE0);
     g.disable(g.BLEND);
     while (t - this.simT >= 0.002 && left-- > 0) {
-      const dt = Math.min(1 / 30, t - this.simT),
+      const dt = stepOf(m.times, this.simT, t, LONG),
         n0 = countUpTo(m.times.length, (i) => m.times[i], this.simT),
         n1 = countUpTo(m.times.length, (i) => m.times[i], this.simT + dt);
       // only the part of the sheet that can still be wet needs work
@@ -294,7 +294,7 @@ export class Sheet {
     }
     let lag = 0;
     const sim = show === 'ink' && this.canSim;
-    if (sim) lag = busy ? 1 : this.advance(t, 28);
+    if (sim) lag = busy ? 1 : this.advance(t, 60);
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.viewport(0, 0, this.cv.width, this.cv.height);
     const { x: cx, y: cy, scale: S } = frame(m, t, cam, w, h);

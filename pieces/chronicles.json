@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 1,
+  "drawing": 2,
   "name": "The Chronicles of Time",
   "words": { "lines": ["The", "Chronicles", "of", "Time"], "mayBreak": false },
   "letters": {
