@@ -1,5 +1,5 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
-import { PLANS, THEMES } from './compose.js';
+import { PLANS, THEMES, suggest } from './compose.js';
 import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
 import { $, choices, setPressed, sliders, menu } from './controls.js';
 import { perform } from './performance.js';
@@ -411,7 +411,7 @@ function wire() {
     const before = `${settings().plan} ${settings().theme}`;
     set('ornament', 'composed');
     do {
-      set('plan', any(Object.keys(PLANS).filter((plan) => plan !== 'surprise')));
+      set('plan', suggest(settings().hand, Math.random));
       set('theme', any(Object.keys(THEMES)));
     } while (before === `${settings().plan} ${settings().theme}`);
     set('lavish', any([0.35, 0.55, 0.75, 0.95]));

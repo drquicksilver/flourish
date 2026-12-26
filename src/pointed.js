@@ -50,6 +50,15 @@ export function sketch(put, k, bold = 1) {
       { pull },
     );
   };
+  // and one whose widths are given
+  pen.raw = (ink, points, widths, when) => {
+    add(
+      ink,
+      when,
+      points.map((q, i) => [...put(q), 0, 1, widths[i] * k]),
+      { flick: false },
+    );
+  };
   const dot = (ink, x, y, r, when = stage) => {
     const [a, b] = put([x, y]),
       R = Math.max(r * k, 0.13);

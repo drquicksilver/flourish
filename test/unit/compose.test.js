@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PLANS, THEMES, composePlan } from '../../src/compose.js';
+import { PLANS, THEMES, composePlan, suggest } from '../../src/compose.js';
 import { setLines } from '../../src/layout.js';
 import { perform } from '../../src/performance.js';
 import { palette } from '../../src/settings.js';
@@ -91,7 +91,7 @@ test('being lavish means more of it', () => {
 
 test('the surprise is one of the plans, and they all come up', () => {
   const seen = new Set();
-  for (let arrange = 1; arrange < 20; arrange++) seen.add(composePlan({ plan: 'surprise', arrange }));
+  for (let arrange = 1; arrange < 60; arrange++) seen.add(composePlan({ plan: 'surprise', arrange }));
   assert.deepEqual([...seen].sort(), [...plans].sort());
 });
 
@@ -122,4 +122,33 @@ test('a saved plan or theme is only kept if it exists', () => {
   assert.equal(back({ plan: 'toString' }).plan, 'surprise');
   assert.equal(back({ theme: 'sky' }).theme, 'sky');
   assert.equal(back({ theme: 'nonsense' }).theme, 'garden');
+});
+
+test('a surprise leans towards what the hand was used to, without ever being sure', () => {
+  let n = 0;
+  const count = (hand) => {
+    const seen = {};
+    for (let i = 0; i < 2000; i++) {
+      const plan = suggest(hand, () => (n = (n * 16807 + 11) % 2147483647) / 2147483647);
+      seen[plan] = (seen[plan] || 0) + 1;
+    }
+    return seen;
+  };
+  for (const [hand, usual] of [
+    ['uncial', 'panel'],
+    ['black', 'filigree'],
+    ['script', 'looped'],
+    ['deco', 'ruled'],
+  ]) {
+    const seen = count(hand);
+    assert.equal(Object.keys(seen).length, plans.length, hand);
+    assert.ok(seen[usual] > 1.8 * seen.meadow && seen[usual] < 1200, `${hand}: ${seen[usual]}`);
+  }
+  assert.equal(Object.keys(count('toString')).length, plans.length);
+});
+
+test('knotwork in an arrangement is woven, in gold and the second ink', () => {
+  const sheet = setLines(settings({ plan: 'panel', hand: 'uncial', arrange: 3 }), 'Jo', 2);
+  assert.ok(sheet.ornaments.some((o) => o.name === 'knotwork'));
+  assert.ok(sheet.ornaments.some((o) => o.name === 'vine'));
 });
