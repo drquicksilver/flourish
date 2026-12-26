@@ -1,0 +1,16 @@
+{
+ "01":{},
+ "02":{"site":"None","flow":"Split","align":-1,"lead":"roman","hand":"script","colour":"Greeting","focus":1.65,"space":0.96},
+ "03":{"site":"Crown","lead":"book","hand":"uncial","palette":1,"flower":"daisy","focus":1.3},
+ "04":{"site":"Margin","lead":"italic","hand":"chancery","align":-1,"flower":"blossom","palette":3,"focus":1.22},
+ "05":{"site":"Border","lead":"roman","hand":"roman","flower":"blossom","colour":"None","focus":2.25,"palette":2},
+ "06":{"site":"Foot","hand":"script","lead":"script","flow":"Stair","align":1,"colour":"Greeting","flower":"berries","palette":2,"focus":1.3},
+ "07":{"site":"Sides","lead":"deco","hand":"deco","flower":"daisy","flow":"Split","gap":22,"focus":1.1},
+ "08":{"site":"None","hand":"uncial","lead":"uncial","colour":"Greeting","palette":3,"focus":0.61,"align":1,"space":1},
+ "09":{"site":"Garden","hand":"book","lead":"italic","flower":"rose","density":5,"palette":1,"focus":1.8},
+ "10":{"site":"None","flow":"Stair","lead":"chancery","hand":"black","align":-1,"focus":1.1,"space":0.92,"palette":3},
+ "11":{"site":"Margin","flow":"Split","lead":"book","hand":"roman","align":1,"flower":"berries","density":2,"focus":1.45,"colour":"None","palette":1},
+ "12":{"site":"Foot","flow":"Inline","lead":"chancery","hand":"chancery","focus":1.3,"gap":52,"space":1,"flower":"blossom"},
+ "13":{"space":0.56},"14":{"focus":0.63,"align":1},"15":{"focus":0.63},"16":{"colour":"Greeting"},"17":{"site":"Border"},"18":{"density":1},
+ "19":{"name":"Jo"},"20":{"name":"Alexandria"},"21":{"name":"Jo","focus":2.2},"23":{"colour":"None"},"24":{"hand":"book"},"25":{"site":"Corners","align":1},"22":{"name":"Alexandria","site":"None","focus":1.1,"space":1}
+}
