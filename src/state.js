@@ -42,17 +42,30 @@ export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
 const RATES = ['1', '.5', '.25'];
 
+// Words without their line breaks, to tell what they are
+export const bare = (text) => text.replace(/[ /]+/g, ' ').trim();
+export const LONGEST = 60; // letters and spaces. A stroke that breaks a line stands in for a space, and one at the end is free
+const strokes = (text) => text.length - text.replace(/ *\/[ /]*/g, (_, i, all) => (/^[ /]*$/.test(all.slice(i)) ? '' : ' ')).length; // prettier-ignore
+const limited = (text) => {
+  if (Object.hasOwn(WORDS, bare(text))) return text; // ours may be longer
+  let end = text.length;
+  while (end - strokes(text.slice(0, end)) > LONGEST) end--;
+  return end < text.length ? text.slice(0, end).replace(/[ /]+$/, '') : text;
+};
 export const clean = (v) =>
-  compose(v)
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[^ /]/gu, (ch) => (canWrite(ch) ? ch : /\s/.test(ch) ? ' ' : ''))
-    .replace(/^[ /]+/, '')
-    .replace(/ +/g, ' ')
-    .trim()
-    .slice(0, 60);
+  limited(
+    compose(v)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[^ /]/gu, (ch) => (canWrite(ch) ? ch : /\s/.test(ch) ? ' ' : ''))
+      .replace(/^[ /]+/, '')
+      .replace(/ +/g, ' ')
+      .trim(),
+  );
 // what was typed, as whichever of the two it is meant to be
 export const cleanFor = (hand, v) => (hand === 'music' ? asTune(v) : clean(v));
-export const lengthFor = (hand) => (hand === 'music' ? TUNE_LENGTH : 60);
+// how long the text box may let it get, given what is in it already
+export const lengthFor = (hand, v = '') =>
+  hand === 'music' ? TUNE_LENGTH - (isTune(v) ? 0 : 'treble: '.length) : LONGEST + strokes(v);
 // the characters the pen can't write yet, each once
 export const unwritable = (v) => [
   ...new Set([...compose(v)].filter((ch) => !/[\s/\u2018\u2019]/.test(ch) && !canWrite(ch))),
