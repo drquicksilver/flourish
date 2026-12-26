@@ -33,6 +33,7 @@ const initial = (s) => s.L === 0;
 export function dedicate(p, out) {
   const mode = p.ornament;
   if (!out.length || !(quiet(p) || Object.hasOwn(studies, mode))) return;
+  if (mode === 'briar' && p.ink2 !== 'none') for (const s of out) s.slot = 0;
   const rows = [...new Set(out.map((s) => s.row))].map((i) => out.filter((s) => s.row === i));
   const H = p.xh;
   if (mode === 'jewel' && !p.join) {
@@ -42,7 +43,7 @@ export function dedicate(p, out) {
     const a = bounds(cap),
       z = rest.length ? bounds(rest) : a;
     const k = Math.max(1.65, Math.min(2.5, (2.9 * H) / a.h));
-    move(cap, a, z.l - H * 1.05 - (a.w * k) / 2, z.y, k);
+    move(cap, a, z.l - H * 0.48 - (a.w * k) / 2, z.y + H * 0.23, k);
     return;
   }
   let top = bounds(out).t;
@@ -77,12 +78,12 @@ export function study(p, out) {
       H = h + 27;
     for (const m of [-1, 1]) {
       line('gold', 7, [-W, m * H], [W, m * H]);
-      line('gold', 7, [m * W, -H], [m * W, H]);
+      if (m === -1) line('gold', 7, [m * W, -H], [m * W, H]);
       for (const n of [-1, 1]) {
         star('first', m * W, n * H, 13);
         dot('second', m * (W - 12), n * (H - 12), 5);
       }
-      dot('first', m * W, 0, 6);
+      if (m === -1) dot('first', m * W, 0, 6);
     }
   } else if (mode === 'folio') {
     const head = bounds(out.filter((s) => s.row === 0));
@@ -91,7 +92,7 @@ export function study(p, out) {
       for (const m of [-1, 1]) line('gold', 3, [m * inset, (head.y - d.y) / k], [m * w, (head.y - d.y) / k]);
     line('second', 5, [-24, -h - 30], [24, -h - 30]);
   } else if (mode === 'briar') {
-    const stem = curve([-w - 51, h + 42], [-w - 201, -h - 61], [-w, -h - 112], [w * 0.67, -h - 36]);
+    const stem = curve([-w - 51, h + 42], [-w - 258, -h - 108], [-w, -h - 145], [w - 14, -h - 45]);
     pen('first', (u) => 6 * Math.sin(Math.PI * u), stem, true);
     const node = along(stem);
     for (let i = 1; i <= 13; i++) {
@@ -105,8 +106,8 @@ export function study(p, out) {
     }
     for (const [x, y, r] of [
       [-w - 54, h + 45, 37],
-      [w - 12, -h - 31, 23],
-      [w + 15, -h - 66, 13],
+      [w - 14, -h - 45, 28],
+      [w + 24, -h - 78, 15],
     ]) {
       for (let i = 0; i < 5; i++) {
         const a = i * Math.PI * 0.4;
@@ -117,7 +118,7 @@ export function study(p, out) {
     }
   } else {
     const W = w + 44;
-    const rope = curve([-W, h + 89], [-W * 0.4, h + 11], [W * 0.5, h + 11], [W, h + 89]);
+    const rope = curve([-W, h + 108], [-W * 0.4, h + 38], [W * 0.5, h + 38], [W, h + 108]);
     pen('first', always(3), rope, true);
     const node = along(rope);
     for (let i = 1; i <= 9; i++) {

@@ -21,7 +21,7 @@ export const WORDS = {
 export const CARDS = {
   jewel: {
     label: 'Jewel',
-    text: 'Alice',
+    text: 'Rose',
     set: {
       hand: 'uncial',
       ink: 'navy',
@@ -58,7 +58,7 @@ export const CARDS = {
     text: 'With love',
     set: {
       hand: 'script',
-      ink: 'green',
+      ink: 'teal',
       ink2: 'claret',
       ornament: 'briar',
       lines: 0,
