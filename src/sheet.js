@@ -1,4 +1,5 @@
 // Sheet: runs the ink simulation on a canvas and draws it.
+import { inkGrid } from './grid.js';
 import { frame } from './camera.js';
 import { countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { TILE, paperTile } from './paper.js';
@@ -14,6 +15,12 @@ export class Sheet {
     const g = (this.g = cv.getContext('webgl2', { antialias: true, alpha: false }));
     if (!g) return;
     this.canSim = !!(g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float'));
+    this.gridLimit = Math.min(
+      4096,
+      g.getParameter(g.MAX_TEXTURE_SIZE),
+      g.getParameter(g.MAX_RENDERBUFFER_SIZE),
+      ...g.getParameter(g.MAX_VIEWPORT_DIMS),
+    );
     const mk = (v, f) => {
       const p = g.createProgram();
       for (const [t, s] of [
@@ -74,9 +81,8 @@ export class Sheet {
       m = this.m,
       org = [m.x0 - 1, m.y0 - 0.8],
       ext = [m.x1 - m.x0 + 2, m.y1 - m.y0 + 1.6];
-    this.dens = Math.min(64 - 32 * this.p.bleed, Math.sqrt(this.budget / (ext[0] * ext[1])));
-    const W = Math.min(4096, Math.round(ext[0] * this.dens)),
-      H = Math.round(ext[1] * this.dens);
+    const { W, H, dens } = inkGrid(ext, this.p.bleed, this.budget, this.gridLimit);
+    this.dens = dens;
     this.org = org;
     this.ext = ext;
     if (this.W !== W || this.H !== H) {
@@ -182,15 +188,17 @@ export class Sheet {
       }
       this.simT += dt;
       if (a > c) continue;
-      const pad = 1.6 + 1.6 * p.bleed,
-        X = Math.max(0, Math.floor((a - pad - org[0]) * dens)),
-        Y = Math.max(0, Math.floor((b - pad - org[1]) * dens));
+      const dx = W / ext[0],
+        dy = H / ext[1],
+        pad = 1.6 + 1.6 * p.bleed,
+        X = Math.max(0, Math.floor((a - pad - org[0]) * dx)),
+        Y = Math.max(0, Math.floor((b - pad - org[1]) * dy));
       g.enable(g.SCISSOR_TEST);
       g.scissor(
         X,
         Y,
-        Math.min(W, Math.ceil((c + pad - org[0]) * dens)) - X,
-        Math.min(H, Math.ceil((d + pad - org[1]) * dens)) - Y,
+        Math.min(W, Math.ceil((c + pad - org[0]) * dx)) - X,
+        Math.min(H, Math.ceil((d + pad - org[1]) * dy)) - Y,
       );
       g.bindFramebuffer(g.FRAMEBUFFER, this.ms.f);
       g.clearColor(0, 0, 0, 0);

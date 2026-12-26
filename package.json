@@ -9,6 +9,7 @@
     "start": "node tools/serve.js",
     "test": "node --test \"test/unit/*.test.js\"",
     "test:browser": "node --test \"test/browser/*.test.js\"",
+    "pieces": "node tools/pieces.js",
     "format": "prettier --write ."
   },
   "prettier": {

@@ -1,0 +1,54 @@
+{
+  "format": "flourish-piece",
+  "version": 1,
+  "drawing": 1,
+  "name": "Whispers in the Archive",
+  "words": { "lines": ["Whispers", "in the", "Archive"], "mayBreak": false },
+  "letters": {
+    "hand": "chancery",
+    "height": 4.6,
+    "capitals": 1.42,
+    "ascenders": 0.78,
+    "width": 0.54,
+    "spacing": 1.02,
+    "nibAngle": 45,
+    "slant": 7,
+    "archFrom": 0.45,
+    "joined": false,
+    "unevenness": 0.15,
+    "swashes": null,
+    "scriptSlope": 31,
+    "scriptWeight": 0.76,
+    "decoWeight": 0.14,
+    "decoDropLines": 0.05
+  },
+  "ink": {
+    "first": "slate",
+    "second": "russet",
+    "third": "olive",
+    "together": "apart",
+    "wash": 0.7,
+    "strength": 0.8,
+    "wetness": 1,
+    "perDip": 130,
+    "dryingTime": 4
+  },
+  "paper": {
+    "kind": "smooth",
+    "thirst": 0.25,
+    "feathering": 0.06,
+    "roughness": 0.25,
+    "pencilLines": 0,
+    "lightFrom": 125
+  },
+  "ornament": {
+    "kind": "archive",
+    "plan": "surprise",
+    "theme": "garden",
+    "lavishness": 0.6,
+    "knots": "panels",
+    "flourishes": 0.5,
+    "seed": 1
+  },
+  "pen": { "speed": 45, "slowOnCurves": 0.33, "ease": 1.6, "upstrokes": 1.2, "settle": 0.08, "inTheAir": 3 }
+}

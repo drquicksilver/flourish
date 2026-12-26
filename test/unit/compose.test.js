@@ -152,3 +152,20 @@ test('knotwork in an arrangement is woven, in gold and the second ink', () => {
   assert.ok(sheet.ornaments.some((o) => o.name === 'knotwork'));
   assert.ok(sheet.ornaments.some((o) => o.name === 'vine'));
 });
+
+test('a snail sits on the letters, and nowhere else touches them', () => {
+  let n = 0;
+  for (let arrange = 1; arrange < 60; arrange++) {
+    const { strokes, ornaments } = setLines(settings({ hand: 'book', plan: 'border', arrange }), 'Happy / Birthday', 2);
+    const snail = ornaments.find((o) => o.name === 'snail');
+    if (!snail) continue;
+    n++;
+    const under = strokes
+      .filter((s) => !s.inOrder)
+      .flatMap((s) => s.pts)
+      .filter(([x]) => Math.abs(x - snail.x) < 2);
+    const top = Math.max(...under.filter(([, y]) => y < snail.y + 0.5).map(([, y]) => y));
+    assert.ok(snail.y - top < 3, `no. ${arrange}: ${snail.y - top} above the letters`);
+  }
+  assert.ok(n > 4, `${n} snails`);
+});

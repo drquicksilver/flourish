@@ -2,7 +2,10 @@
 import { PLANS, THEMES, suggest } from './compose.js';
 import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
 import { $, choices, setPressed, sliders, menu } from './controls.js';
+import { DRAWING } from './drawing.js';
 import { perform } from './performance.js';
+import { picture } from './picture.js';
+import { readPiece, toPiece } from './piece.js';
 import {
   BLENDS,
   COMPOSE,
@@ -33,8 +36,10 @@ import {
   clean,
   initial,
   merge,
+  unwritable,
 } from './state.js';
 import { SWASHES } from './swashes.js';
+import { shelf } from './shelf.js';
 import { speedTrace } from './trace.js';
 
 const KEY = 'rhythm-bench-1';
@@ -43,6 +48,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const st = initial(innerWidth < 620);
 const settings = () => st[st.slot];
+// some ready-made texts are there to show plain letters, whatever the settings
+const plain = () => (SPECIMENS.includes(st.text) ? { flourish: 0, swash: 'none', ornament: 'none' } : {});
 
 let sheets = [];
 let models = []; // one performance per visible sheet
@@ -87,8 +94,9 @@ function rebuild() {
   builtFor = (clientWidth || 700) / (clientHeight || 300);
   const p = settings();
   const using = shown();
-  const plain = SPECIMENS.includes(st.text) ? { flourish: 0, swash: 'none', ornament: 'none' } : {};
-  models = using.map((q, i) => perform({ ...q, ...plain }, st.text, builtFor, st.view === 'blind' && i !== test.truth));
+  models = using.map((q, i) =>
+    perform({ ...q, ...plain() }, st.text, builtFor, st.view === 'blind' && i !== test.truth),
+  );
   models.forEach((m, i) => {
     sheets[i].budget = budget();
     sheets[i].set(m, using[i]);
@@ -207,6 +215,7 @@ function sync() {
     over = !playing && t >= end();
   show.words(st.text);
   show.cards(cardOf(st.text, p));
+  show.saved();
   show.shows(st.show);
   show.views(st.view);
   show.inks(p.ink);
@@ -216,7 +225,7 @@ function sync() {
   show.blends(p.blend);
   $('blends').hidden = p.ink2 === 'none';
   show.swashes(p.swash);
-  $('swashes').hidden = p.hand === 'deco'; // its letters are all capitals
+  $('swashes').hidden = ['deco', 'roman'].includes(p.hand); // their letters are all capitals
   show.ornaments(p.ornament);
   show.plans(p.plan);
   show.themes(p.theme);
@@ -227,10 +236,12 @@ function sync() {
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
   $('decoonly').hidden = p.hand !== 'deco';
-  $('uncialonly').hidden = !['uncial', 'black', 'book', 'chancery'].includes(p.hand);
+  $('uncialonly').hidden = !['uncial', 'black', 'book', 'chancery', 'roman'].includes(p.hand);
   $('join').hidden = p.hand !== 'italic';
   for (const column of show.sliders) column(p);
-  if (document.activeElement !== $('own')) $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
+  // what was typed stays as it was typed, even if the pen can't write all of it
+  if (!typing && document.activeElement !== $('own') && clean($('own').value) !== st.text)
+    $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
   $('pause').textContent = playing ? 'Pause' : 'Resume';
   $('pause').disabled = $('skip').disabled = over;
   $('cam').value = st.cam;
@@ -251,6 +262,7 @@ function sync() {
   $('copyover').textContent = st.slot === 'A' ? 'Copy A to B' : 'Copy B to A';
 }
 
+let typing; // waiting for a pause before writing what was typed
 // a word of explanation under the text box
 const tell = (message) => {
   $('hint').textContent = message;
@@ -258,8 +270,10 @@ const tell = (message) => {
 };
 
 function wire() {
-  // a finished piece sets everything at once
+  let open = null; // the saved piece on the sheet: its id, and what it said when it was opened or saved
+  // a set piece sets everything at once
   const deal = (key) => {
+    open = null;
     const { text, set } = CARDS[key];
     Object.assign(settings(), defaults(), set);
     st.text = text;
@@ -276,17 +290,158 @@ function wire() {
     tell('');
     replay();
   });
-  let typing;
   $('own').oninput = ({ target: { value } }) => {
     const text = clean(value);
-    $('hint').textContent = 'Letters and spaces only for now. A / starts a new line.';
-    $('hint').hidden = !/[^a-zA-Z /'\u2018\u2019]/.test(value);
+    const missing = unwritable(value),
+      list = missing.length > 1 ? `${missing.slice(0, -1).join(' ')} or ${missing.at(-1)}` : missing[0];
+    tell(
+      missing.length
+        ? `The pen can’t write ${list} yet, so ${missing.length > 1 ? 'they are' : 'it is'} left out. A / starts a new line.`
+        : text
+          ? ''
+          : 'The sheet keeps the last words until you type some more.',
+    );
     clearTimeout(typing);
+    typing = null;
     if (text && text !== st.text)
       typing = setTimeout(() => {
+        typing = null;
         st.text = text;
         replay();
       }, 500);
+  };
+  // puts words on the sheet that were only just typed, for anything that can't wait
+  const settle = () => {
+    if (!typing) return;
+    clearTimeout(typing);
+    typing = null;
+    const text = clean($('own').value);
+    if (!text || text === st.text) return;
+    st.text = text;
+    replay();
+  };
+
+  // ---- Pieces kept in this browser, or in a file
+  let storage;
+  try {
+    storage = localStorage;
+  } catch {
+    /* switched off */
+  }
+  const kept = shelf(storage);
+  const say = (message, back) => {
+    $('saysaved').textContent = message;
+    if (!back) return;
+    const button = document.createElement('button');
+    button.textContent = 'Undo';
+    button.onclick = back;
+    $('saysaved').append(' ', button);
+  };
+  const current = (name) => {
+    const { lines } = models[st.view === 'two' && st.slot === 'B' ? 1 : 0].lay;
+    return toPiece({ name: name || lines.join(' '), lines, settings: { ...settings(), ...plain() } });
+  };
+  const same = (a, b) =>
+    JSON.stringify({ ...a, name: 0, drawing: 0 }) === JSON.stringify({ ...b, name: 0, drawing: 0 });
+  // a piece that was called after its words goes on being called after them
+  const nameOf = (id) => {
+    const piece = kept.get(id)?.piece;
+    return piece && piece.name !== piece.words.lines.join(' ') ? piece.name : '';
+  };
+  // tries something that may go wrong, and says so if it does
+  const attempt = (what) => {
+    try {
+      return what();
+    } catch (e) {
+      say(e.message);
+    }
+  };
+  const put = (from, id) => {
+    const { name, text, settings: chosen, drawing, notes } = readPiece(from);
+    Object.assign(settings(), chosen);
+    st.text = Object.hasOwn(WORDS, text.replace(/ \/$/, '')) ? text.replace(/ \/$/, '') : text;
+    tell('');
+    replay();
+    open = id ? { id, was: current(name) } : null;
+    const older =
+      drawing < DRAWING && 'It was written with an earlier version of the drawing, so it may look a little different.';
+    say([`Opened ${name}.`, ...notes, older].filter(Boolean).join(' '));
+    sync();
+  };
+  const keep = (id) =>
+    attempt(() => {
+      settle();
+      const piece = current(id && nameOf(id)),
+        model = models[st.view === 'two' && st.slot === 'B' ? 1 : 0];
+      open = { id: kept.keep(piece, { id, picture: picture(model, settings()) }), was: piece };
+      say(`Saved ${piece.name} in this browser.`);
+      sync();
+    });
+  let drawnFor = '';
+  show.saved = () => {
+    const all = kept.all();
+    if (open && !all.some((o) => o.id === open.id)) open = null;
+    if (!open) {
+      // after a reload, or by chance, it may be one of them
+      const now = current(),
+        found = all.find((o) => same(o.piece, now));
+      if (found) open = { id: found.id, was: now };
+    }
+    const changed = open && !same(open.was, current());
+    $('keep').textContent = open ? (changed ? 'Save the changes' : 'Saved') : 'Save this piece';
+    $('keep').disabled = !!open && !changed;
+    $('keepcopy').hidden = !changed;
+    $('forget').hidden = !open;
+    const key = all.map((o) => o.id + o.saved).join() + open?.id;
+    if (key === drawnFor) return;
+    drawnFor = key;
+    $('shelf').replaceChildren(
+      ...all.map((o) => {
+        const button = document.createElement('button'),
+          name = document.createElement('span');
+        name.textContent = o.piece.name;
+        if (/^data:image\//.test(o.picture)) {
+          const image = new Image();
+          Object.assign(image, { src: o.picture, alt: '' });
+          button.append(image);
+        }
+        button.append(name);
+        button.onclick = () => attempt(() => put(o.piece, o.id));
+        button.setAttribute('aria-pressed', String(o.id === open?.id));
+        return button;
+      }),
+    );
+  };
+  $('keep').onclick = () => keep(open?.id);
+  $('keepcopy').onclick = () => keep();
+  $('forget').onclick = () =>
+    attempt(() => {
+      const gone = kept.get(open.id);
+      kept.remove(gone.id);
+      open = null;
+      say(`Removed ${gone.piece.name}.`, () =>
+        attempt(() => {
+          kept.keep(gone.piece, gone);
+          say(`${gone.piece.name} is back.`);
+          sync();
+        }),
+      );
+      sync();
+    });
+  $('tofile').onclick = () => {
+    settle();
+    const piece = current(open && nameOf(open.id)),
+      link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(piece, null, 2) + '\n'], { type: 'application/json' }));
+    link.download = `${piece.name}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  $('fromfile').onclick = () => $('file').click();
+  $('file').onchange = async ({ target }) => {
+    const text = await target.files[0]?.text();
+    target.value = ''; // so that the same file can be opened again
+    if (text) attempt(() => put(text));
   };
 
   show.hands = choices('hands', HANDS, (key) => {

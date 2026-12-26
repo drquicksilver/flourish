@@ -136,6 +136,7 @@ const USUAL = {
   italic: ['border', 'crest'],
   script: ['looped', 'plumes'],
   deco: ['ruled', 'arrows'],
+  roman: ['arrows', 'looped'],
 };
 // `chance` gives a number from 0 to 1 each time it is called
 export function suggest(hand, chance) {
@@ -628,9 +629,27 @@ export function compose(p, letters) {
   else PLAN[plan]();
 
   // Now and then somebody turns up. They keep to the open places near the words
-  if (roll(21) > 0.45) {
+  if (roll(21) > 0.62) {
     const who = pick(kit.visitors, 22),
-      ink = all.map(unit);
+      ink = who === 'snail' ? all.map(unit).sort((a, b) => a[0] - b[0]) : [];
+    // Only the snail can sit inside a letter's margin. Search its horizontal strip,
+    // retaining the original distance and strictness at the strip boundaries.
+    const first = (x, d, r) => {
+      let lo = 0,
+        hi = ink.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (ink[mid][0] - x - d < -r) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    const clearOfLetters = (a, b) => {
+      for (let i = first(a, 0, 11); i < ink.length && ink[i][0] - a <= 11; i++) {
+        if (Math.hypot(ink[i][0] - a, ink[i][1] - b) <= 11) return false;
+      }
+      return true;
+    };
     let best = null;
     for (let j = 0; j < 60; j++) {
       const m = roll(600 + j) > 0.5 ? 1 : -1;
@@ -639,9 +658,15 @@ export function compose(p, letters) {
         rough = 0;
       if (who === 'snail') {
         // a snail needs something to sit on, and the flatter the better
-        const tops = [-30, -15, 0, 15, 30].map((d) =>
-          Math.min(...ink.filter(([a]) => Math.abs(a - x - d) < 9).map((q) => q[1]), h),
-        );
+        const tops = [-30, -15, 0, 15, 30].map((d) => {
+          let top = h;
+          for (let i = first(x, d, 9); i < ink.length; i++) {
+            const dx = ink[i][0] - x - d;
+            if (dx >= 9) break;
+            if (dx > -9) top = Math.min(top, ink[i][1]);
+          }
+          return top;
+        });
         y = Math.min(...tops) - 18;
         rough = Math.max(...tops) - Math.min(...tops);
       }
@@ -652,8 +677,7 @@ export function compose(p, letters) {
           .flatMap((s) => s.pts.map(unit))
           .every(
             ([a, b]) =>
-              !taken.has(key(a, b)) ||
-              (who === 'snail' && letterCells.has(key(a, b)) && ink.every(([u, v]) => Math.hypot(u - a, v - b) > 11)),
+              !taken.has(key(a, b)) || (who === 'snail' && letterCells.has(key(a, b)) && clearOfLetters(a, b)),
           );
       if (clear && (!best || rough < best.rough)) best = { list, x, y, rough };
       if (best && who !== 'snail') break;

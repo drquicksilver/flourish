@@ -7,6 +7,7 @@ import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
 import { growsFrom } from './offhand.js';
 import { ornament } from './ornament.js';
+import * as roman from './roman.js';
 import * as script from './script.js';
 import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
@@ -159,6 +160,15 @@ HANDS.chancery = {
   centred: true,
   inkByLine: true, // each line has an ink of its own
 };
+HANDS.roman = {
+  setWord: roman.setWord,
+  wordGap: roman.wordGap,
+  flourish: () => [],
+  lean: () => 0,
+  pitch: (p) => p.xh * (1.36 + 0.4 * (p.cap - 1)),
+  centred: true,
+  level: true,
+};
 export const handOf = (p) => HANDS[p.hand] || HANDS.italic;
 
 // How far apart lines must be for each to sit in the gaps of the one above, when every line may slide a little
@@ -263,7 +273,8 @@ const isInitial = (text, i) => i === 0 || (/\p{Lu}/u.test(text[i]) && /\p{Ll}/u.
 export function setLines(p, text, aspect) {
   const hand = handOf(p);
   let n = 0;
-  // a stroke, /, starts a new line; without any, the best breaks are worked out below
+  // a stroke, /, starts a new line, and one at the end keeps a single line whole. Without any, the best breaks are
+  // worked out below
   const asked = text
     .split('/')
     .map((line) =>
@@ -284,9 +295,10 @@ export function setLines(p, text, aspect) {
   words.forEach((o, i) => (o.space = i + 1 < words.length ? hand.wordGap(p, o.text, words[i + 1].text) : 0));
   let pitch = hand.pitch(p);
   // try every sensible line break and keep the one that shows the letters largest
-  let best = asked.length > 1 ? { rows: asked } : null;
+  const fixed = asked.length > 1 || /\/\s*$/.test(text);
+  let best = fixed ? { rows: asked } : null;
   const wide = words.reduce((a, o) => a + o.w + o.space, 1); // never nothing, though a lone i has no width
-  for (let lim = wide; asked.length < 2 && lim > wide / 8; lim *= 0.96) {
+  for (let lim = wide; !fixed && lim > wide / 8; lim *= 0.96) {
     const rows = [[]];
     let w = 0,
       mx = 0;
@@ -431,6 +443,7 @@ export function setLines(p, text, aspect) {
     flourishes,
     ornaments: extra.placed,
     rows: best.rows.length,
+    lines: best.rows.map((row) => row.map((o) => o.text).join(' ')), // the words, as they were broken into lines
     pitch,
     // how far the letters of one line reach, flourishes aside
     lo,
