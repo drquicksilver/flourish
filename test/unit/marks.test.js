@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setLines as layOut } from '../../src/layout.js';
+import { underside } from '../../src/marks.js';
 import { perform } from '../../src/performance.js';
 import { HANDS, clean, unwritable } from '../../src/state.js';
 import { EXTREMES, steady } from './helpers.js';
@@ -126,6 +127,20 @@ test('accents sit above their letter, and tails hang below it', () => {
       assert.ok(Math.min(...marks.map((q) => q[1])) < -0.6, `${hand} ${ch}`);
     }
   }
+});
+
+test('tails start inside the ink of their letter, so they neither show above it nor hang free', () => {
+  for (const hand of hands)
+    for (const ch of [...'çşąęįųÇŞĄĘĮŲ']) {
+      const p = steady({ hand }),
+        strokes = setLines(p, ch, 2).strokes.map((s) => ({ ...s, pts: s.upright })),
+        [x, y] = strokes.find((s) => s.mark).pts[0],
+        ink = underside(strokes.filter((s) => !s.mark), p.angle).filter((c) => Math.abs(c.x - x) < 0.16); // prettier-ignore
+      assert.ok(
+        ink.some((c) => y > c.low - 0.05 && y < c.low + 0.6 * c.thick + 0.05),
+        `${hand} ${ch}`,
+      );
+    }
 });
 
 test('lines make room for each other when there are marks between them', () => {

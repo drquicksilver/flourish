@@ -137,14 +137,48 @@ const SHAPES = {
   beside: () => [line([0.12, 0], [-0.22, -1.25], [0.68, 0.14])],
   turned: () => [line([-0.2, 0.1], [0.22, 1.25], [0.75, 0.16])],
   comma: () => [line([0.18, 0], [-0.26, -1.15], [0.75, 0.14])],
-  cedilla: () => [
-    { ...curve([[0.08, 0.3], [-0.06, -0.22], [0.36, -0.42], [0.46, -0.82], [0.08, -1.14], [-0.5, -1.0]], [0.24, 0.26, 0.4, 0.62, 0.42, 0.12]), corner: true }, // prettier-ignore
+  // these two hang from the ink itself, starting `inside` it
+  cedilla: ({ inside = 0.15 }) => [
+    { ...curve([[0.04, inside], [0, -0.2], [0.26, -0.44], [0.42, -0.78], [0.1, -1.1], [-0.48, -0.98]], [0.26, 0.26, 0.36, 0.5, 0.38, 0.12]), corner: true }, // prettier-ignore
   ],
-  ogonek: () => [
-    { ...curve([[0.1, 0.25], [-0.38, -0.3], [-0.46, -0.8], [-0.1, -1.18], [0.42, -1.02]], [0.2, 0.42, 0.6, 0.42, 0.12]), corner: true }, // prettier-ignore
+  ogonek: ({ inside = 0.15 }) => [
+    { ...curve([[0.06, inside], [-0.24, -0.26], [-0.4, -0.7], [-0.12, -1.08], [0.42, -0.98]], [0.24, 0.32, 0.46, 0.38, 0.12]), corner: true }, // prettier-ignore
   ],
 };
 const BELOW = ['comma', 'cedilla', 'ogonek'];
+
+// The underside of some ink: for each narrow column, how low it goes and how thick it is there.
+// Each stroke is a list of points, made by a nib held at an angle or, if `pointed`, by one that follows the line
+const COLUMN = 0.1;
+export function underside(strokes, angle) {
+  const columns = new Map();
+  for (const { pts, pointed, turn } of strokes)
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1], pts[i]],
+        long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (!long) continue;
+      const n = Math.ceil(long / 0.06);
+      for (let k = 0; k <= n; k++) {
+        const f = k / n,
+          mix = (j, other) => (a[j] ?? other) + ((b[j] ?? other) - (a[j] ?? other)) * f,
+          at = ((angle + mix(2, turn || 0)) * Math.PI) / 180,
+          [dx, dy] = pointed ? [(a[1] - b[1]) / long, (b[0] - a[0]) / long] : [Math.cos(at), Math.sin(at)],
+          half = (mix(4, 1) || 1) / 2;
+        for (let t = -1; t <= 1; t += 0.1) {
+          const key = Math.round((mix(0) + dx * half * t) / COLUMN);
+          if (!columns.has(key)) columns.set(key, []);
+          columns.get(key).push(mix(1) + dy * half * t);
+        }
+      }
+    }
+  return [...columns]
+    .map(([key, ys]) => {
+      ys.sort((a, b) => a - b);
+      const gap = ys.findIndex((y, i) => i && y - ys[i - 1] > 0.15);
+      return { x: key * COLUMN, low: ys[0], thick: (gap < 0 ? ys.at(-1) : ys[gap - 1]) - ys[0] };
+    })
+    .sort((a, b) => a.x - b.x);
+}
 
 const along = (list, f) => {
   const k = f * (list.length - 1),
@@ -305,9 +339,27 @@ export function mark(p, word, extras) {
       added.push(...SHAPES.beside().map((s) => lay(s, [right, up])));
     } else if (BELOW.includes(name)) {
       const hang = Math.min(0, ...pts.filter((q) => Math.abs(q[0] - cx) < 0.6 * U).map((q) => q[1] - 0.4));
-      const x = name === 'ogonek' ? (/[aAeEiIuU]/.test(ch) ? x1 - (/[iI]/.test(ch) ? 0 : 0.2 * U) : cx) : cx;
-      const y = name === 'comma' ? hang - 0.75 * U : thick;
-      added.push(...SHAPES[name]({}).map((s) => lay(s, [x, y])));
+      if (name === 'comma') added.push(...SHAPES.comma().map((s) => lay(s, [cx, hang - 0.75 * U])));
+      else {
+        // joined letters share their strokes, so there it is the ink that lies along this one. It is all hairline at
+        // the foot, though how hard the pen is pressed has not been settled yet
+        const joined = word.bodies && pressed,
+          fine = (s) => ({ ...s, pointed: true, pts: s.pts.map(([x, y]) => [x, y, 0, 0, 0.14]) }),
+          along = (c) => pts.some(([x, y]) => Math.abs(x - c.x) < 0.3 && Math.abs(y - c.low) < 0.4),
+          ink = joined ? underside(strokes.map(fine), p.angle).filter(along) : underside(mine, p.angle);
+        const under = ink.filter((c) => c.x > w0 - 0.6 && c.x < w1 + 0.6 && c.low < 0.3 * X),
+          floor = (list) => Math.min(...list.map((c) => c.low));
+        let spot;
+        if (name === 'ogonek' && /[aAeEiIuU]/.test(ch)) {
+          // from the last place where the letter stands on the line
+          const right = under.filter((c) => c.x >= (big || /[au]/.test(ch) ? cx : w0)),
+            stands = (right.length ? right : under).filter((c, _, all) => c.low < floor(all) + 0.3);
+          spot = stands.findLast((c) => c.x <= stands.at(-1).x - 0.3 * U) || stands.at(-1);
+        } else if (joined) spot = under.reduce((a, b) => (b.low < a.low ? b : a));
+        else spot = under.reduce((a, b) => (Math.abs(b.x - cx) < Math.abs(a.x - cx) ? b : a));
+        const inside = Math.min(0.2, (0.5 * spot.thick) / U);
+        added.push(...SHAPES[name]({ inside }).map((s) => lay(s, [spot.x, spot.low])));
+      }
     } else {
       // over the letter, as near as it can go without touching anything next to it
       const others = [...strokes, ...added].filter((s) => s.L !== L).flatMap((s) => s.pts),
