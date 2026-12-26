@@ -52,6 +52,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
 | `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |
 | `src/frames.js` | The more formal arrangements: a knotwork panel, a ruled frame, a looped wreath, filigree | sprigs, knotwork, plait |
+| `src/swashes.js` | Strokes of the letters that carry on: the bar of Th, long ascenders, tails | script |
 | `src/nooks.js` | Arrangements that follow the outline of the words: tucked leaves, arrow rules, a briar, plumes | strokes |
 | `src/knotwork.js` | Woven loops as pen strokes | knot |
 | `src/sprigs.js` | What arrangements are made of: flowers, a vine for any path, meadow plants, visitors | plants, strokes |

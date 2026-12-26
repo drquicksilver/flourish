@@ -34,6 +34,7 @@ import {
   initial,
   merge,
 } from './state.js';
+import { SWASHES } from './swashes.js';
 import { speedTrace } from './trace.js';
 
 const KEY = 'rhythm-bench-1';
@@ -86,7 +87,7 @@ function rebuild() {
   builtFor = (clientWidth || 700) / (clientHeight || 300);
   const p = settings();
   const using = shown();
-  const plain = SPECIMENS.includes(st.text) ? { flourish: 0, ornament: 'none' } : {};
+  const plain = SPECIMENS.includes(st.text) ? { flourish: 0, swash: 'none', ornament: 'none' } : {};
   models = using.map((q, i) => perform({ ...q, ...plain }, st.text, builtFor, st.view === 'blind' && i !== test.truth));
   models.forEach((m, i) => {
     sheets[i].budget = budget();
@@ -214,6 +215,8 @@ function sync() {
   $('inks3').hidden = p.ink2 === 'none';
   show.blends(p.blend);
   $('blends').hidden = p.ink2 === 'none';
+  show.swashes(p.swash);
+  $('swashes').hidden = p.hand === 'deco'; // its letters are all capitals
   show.ornaments(p.ornament);
   show.plans(p.plan);
   show.themes(p.theme);
@@ -359,6 +362,7 @@ function wire() {
   for (const [row, key, names] of [
     ['plans', 'plan', PLANS],
     ['themes', 'theme', THEMES],
+    ['swashes', 'swash', SWASHES],
   ])
     show[row] = choices(row, names, (value) => {
       set(key, value);
@@ -414,6 +418,7 @@ function wire() {
       set('plan', suggest(settings().hand, Math.random));
       set('theme', any(Object.keys(THEMES)));
     } while (before === `${settings().plan} ${settings().theme}`);
+    set('swash', any(['none', 'some', 'some', 'many']));
     set('lavish', any([0.35, 0.55, 0.75, 0.95]));
     set('arrange', 1 + Math.floor(Math.random() * FLOURISH.arrange.max));
     replay();

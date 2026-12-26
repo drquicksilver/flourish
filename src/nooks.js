@@ -204,36 +204,40 @@ export function tucked(c) {
 
 // ---- Rules that run out from the short lines, each with a thinner one for company and a diamond at the end
 export function arrows(c) {
-  const { rows, w, h, lavish, roll, pick, tools, head, tryLine, keep, kit, motif, free, sheetPoints } = c,
+  const { rows, w, h, lavish, roll, pick, tools, head, clearLine, keep, kit, motif, free, sheetPoints } = c,
     t = tools(),
-    barbs = Math.floor(roll(181) * 3);
+    style = Math.floor(roll(181) * 3), // every rule in a piece ends the same way
+    APART = 7; // half the distance between the two rules
   const diamond = (ink, x, y, rx, ry) =>
     t.mark(
       ink,
       step(-1, 1, 24).map((f) => [x + rx * f, y, Math.max(0.8, 2 * ry * (1 - Math.abs(f)) ** 0.85)]),
       stageOf[ink],
     );
-  const point = (x, y, m, style) => {
-    diamond('first', x + 13 * m, y, 15, 7);
+  // the end of a rule. Whatever it is, the tip of it is at x
+  const point = (x, y, m) => {
+    diamond('first', x - 15 * m, y, 15, 7);
     if (style === 1)
-      for (const n of [1, -1]) shaped(t, 'second', [x - 2 * m, y + 6 * n], [x - 17 * m, y + 14 * n], 6, spindle, 5);
-    if (style === 2) t.dot('gold', x + 38 * m, y, 3.6, 9);
+      for (const n of [1, -1]) shaped(t, 'second', [x - 30 * m, y + 6 * n], [x - 45 * m, y + 14 * n], 6, spindle, 5);
+    if (style === 2) diamond('gold', x - 44 * m, y, 6, 9);
   };
+  const reach = style === 2 ? 58 : 28; // how much of the rule the end takes up
   let sides = 0;
+  const wide = Math.max(...rows.map((r) => r.x1 - r.x0));
   rows.forEach((row, r) => {
-    const above = r < rows.length / 2 ? -1 : 1; // which side the thinner one is on
+    // the last line of several has the rule underneath it instead
+    if (row.x1 - row.x0 > 0.93 * wide || (rows.length > 2 && r === rows.length - 1)) return;
+    const over = r < rows.length / 2 ? -1 : 1, // which side the thinner one is on
+      y = row.middle; // the pair of them is level with the middle of the letters
     for (const m of [1, -1]) {
-      const from = m * row[m > 0 ? 'x1' : 'x0'] + 26,
-        to = w - 14;
-      if (to - from < 54) continue;
-      const y = tryLine(m * from, m * (to + 30), row.foot - 0.16 * (row.foot - row.top), row);
-      if (y === null) continue;
+      // clear of the letters at that height, and of anything that hangs over above or below it
+      const from = Math.max(m * row.at(y, 22)[m > 0 ? 1 : 0] + 32, m * row[m > 0 ? 'x1' : 'x0'] + 20);
+      if (w - from < 84 || !clearLine(m * from, m * w, y)) continue;
       sides++;
-      shaped(t, 'first', [m * from, y], [m * to, y], 6.4, nail, 1);
-      shaped(t, 'second', [m * from, y + 14 * above], [m * (from + 0.72 * (to - from)), y + 14 * above], 4.6, nail, 5);
-      if (lavish > 0.7)
-        shaped(t, 'gold', [m * from, y - 14 * above], [m * (from + 0.44 * (to - from)), y - 14 * above], 4, nail, 9);
-      point(m * to, y, m, (barbs + r) % 3);
+      const [near, far] = [y - over * APART, y + over * APART];
+      shaped(t, 'first', [m * from, near], [m * (w - reach), near], 6.4, nail, 1);
+      shaped(t, 'second', [m * from, far], [m * (from + 0.66 * (w - from)), far], 4.6, nail, 5);
+      point(m * w, near, m);
     }
   });
   // one under the words, and one over them when there was nowhere else to put any
@@ -242,29 +246,34 @@ export function arrows(c) {
     if (flower) {
       head(pick(c.open, 190), 0, y, 22, 0.3);
       for (const m of [1, -1]) {
-        shaped(t, 'first', [m * 38, y], [m * half, y], 6.4, nail, 1);
+        shaped(t, 'first', [m * 38, y], [m * (half - reach), y], 6.4, nail, 1);
         shaped(t, 'second', [m * 48, y + 14 * way], [m * (0.68 * half), y + 14 * way], 4.6, nail, 5);
       }
     } else {
-      shaped(t, 'first', [-half, y], [half, y], 6.6, spindle, 1);
-      shaped(t, 'second', [-0.55 * half, y + 14 * way], [0.6 * half, y + 14 * way], 4.6, spindle, 5);
+      shaped(t, 'first', [reach - half, y], [half - reach, y], 6.6, spindle, 1);
+      shaped(t, 'second', [-0.6 * half, y + 14 * way], [0.6 * half, y + 14 * way], 4.6, spindle, 5);
     }
-    for (const m of [1, -1]) point(m * half, y, m, (barbs + 1) % 3);
+    for (const m of [1, -1]) point(m * half, y, m);
   };
-  const half = Math.max(120, Math.min(0.62 * w, 330));
-  across(h + 46, 1, half, 0);
+  // as far from the last line as the lines are from each other, and as wide as that line or a little wider
+  const last = rows.at(-1),
+    gaps = rows.slice(1).map((row, i) => row.y0 - rows[i].y1),
+    gap = Math.max(34, Math.min(60, gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 46)),
+    span = Math.max(-last.x0, last.x1),
+    half = span > 0.9 * w ? Math.max(120, 0.62 * w) : Math.max(120, Math.min(w, span + 34));
+  across(h + gap, 1, half, 0);
   if (!sides || lavish > 0.8) {
     const name = lavish > 0.5 && roll(195) > 0.3 ? pick(kit.crest, 196) : null;
     if (name) {
       const { list } = motif(name, 0, -h - 88, 220, 80 + 40 * lavish);
       if (free(sheetPoints(list))) {
-        keep(list, name, [0, -h - 96]);
+        keep(list, name, [0, -h - 88]);
         if (!sides) {
           keep(t.done(), 'rules', [0, h + 46], 8);
           return;
         }
       }
-    } else across(-h - 46, -1, half * 0.8, 1);
+    } else across(-h - gap, -1, half * 0.8, 1);
   }
   keep(t.done(), 'rules', [0, h + 46], 8);
 }

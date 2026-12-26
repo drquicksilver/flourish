@@ -67,6 +67,7 @@ test('every mode, view, ink and paper can be chosen', { timeout: 300_000 }, asyn
     'blends',
     'knots',
     'papers',
+    'swashes',
     'views',
   ]) {
     // the styles of knot are only offered once knots are chosen

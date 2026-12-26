@@ -176,6 +176,7 @@ export const defaults = () => ({
   blend: 'apart',
   ink2: 'none', // every other word can have an ink of its own
   ink3: 'none', // and so can a third
+  swash: 'none', // how many letters have strokes that run on
   ornament: 'none',
   plan: 'surprise', // how an arrangement is laid out
   theme: 'garden', // and what is in it
