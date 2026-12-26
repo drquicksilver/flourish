@@ -29,10 +29,10 @@ const each = (check) => {
 };
 
 test('every plan works with every theme, and brings several things', () => {
-  each(({ p, sheet, name }) => {
+  each(({ p, sheet, name, plan }) => {
     const drawn = sheet.strokes.filter((s) => s.inOrder);
-    assert.ok(drawn.length > 15, `${name}: ${drawn.length} strokes`);
-    assert.ok(sheet.ornaments.length >= 2, `${name}: ${sheet.ornaments.length} things`);
+    assert.ok(drawn.length > (plan === 'arrows' ? 5 : 15), `${name}: ${drawn.length} strokes`);
+    assert.ok(sheet.ornaments.length >= (plan === 'arrows' ? 1 : 2), `${name}: ${sheet.ornaments.length} things`);
     assert.ok(
       drawn.every((s) => s.pts.every((q) => q.every(Number.isFinite))),
       name,

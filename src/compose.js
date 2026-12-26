@@ -5,6 +5,7 @@ import { heart, nautilus, windrose } from './curios.js';
 import { filigree, looped, panel, ruled } from './frames.js';
 import { wander } from './geometry.js';
 import { strands } from './knotwork.js';
+import { arrows, briar, plumes, tucked } from './nooks.js';
 import { DRAWINGS, exit } from './offhand.js';
 import { barley, blossom, fern, grapes } from './plants.js';
 import { sketch } from './pointed.js';
@@ -22,12 +23,17 @@ export const PLANS = {
   ruled: 'Ruled frame',
   looped: 'Looped wreath',
   filigree: 'Filigree',
+  tucked: 'Tucked-in leaves',
+  arrows: 'Arrow rules',
+  briar: 'Briar',
+  plumes: 'Plumes',
 };
 export const THEMES = {
   garden: 'Garden',
   water: 'Water',
   harvest: 'Harvest',
   sky: 'Sky',
+  autumn: 'Autumn',
 };
 // the creatures, plants and flowers of each theme. The small ones still read when they are tiny, and `flying` are
 // the ones that belong in the air
@@ -73,6 +79,16 @@ const KITS = {
     crest: ['windrose', 'swift', 'butterfly'],
     visitors: ['bee'],
   },
+  autumn: {
+    animals: ['swift', 'hummingbird', 'butterfly'],
+    small: ['butterfly', 'hummingbird'],
+    flying: ['swift', 'butterfly'],
+    plants: ['fern', 'grapes', 'barley'],
+    heads: ['berries', 'daisy', 'berries', 'bud'],
+    stalks: ['wheat', 'clock', 'berries', 'fern'],
+    crest: ['swift', 'grapes', 'windrose'],
+    visitors: ['snail'],
+  },
 };
 
 const ART = {
@@ -114,12 +130,12 @@ function roomOf(name) {
 // What each hand was used to having around it. Left to chance, about half of its pieces are like that
 const USUAL = {
   uncial: ['panel'],
-  black: ['filigree', 'panel'],
-  book: ['panel', 'border'],
-  chancery: ['filigree', 'crest'],
+  black: ['filigree', 'briar'],
+  book: ['tucked', 'panel'],
+  chancery: ['filigree', 'tucked'],
   italic: ['border', 'crest'],
-  script: ['looped', 'sprout'],
-  deco: ['ruled'],
+  script: ['looped', 'plumes'],
+  deco: ['ruled', 'arrows'],
 };
 // `chance` gives a number from 0 to 1 each time it is called
 export function suggest(hand, chance) {
@@ -553,10 +569,53 @@ export function compose(p, letters) {
         );
     },
   };
-  const formal = { panel, ruled, looped, filigree }[plan];
+  // ---- What the arrangements that follow the outline of the words need as well
+  const sheetPoints = (list) => list.flatMap((s) => s.pts.map(unit)),
+    freeOfWords = (pts) => pts.every(([x, y]) => !letterCells.has(key(x, y)));
+  // how far each line of the words reaches. The top and foot are those of its small letters or thereabouts
+  const lines = [];
+  for (const s of letters) (lines[s.row || 0] ||= []).push(s);
+  const rows = lines.filter(Boolean).map((row) => {
+    const pts = row.flatMap((s) => s.pts.map(unit)),
+      ys = pts.map((q) => q[1]).sort((a, b) => a - b),
+      at = (f) => ys[Math.floor(f * (ys.length - 1))];
+    return {
+      x0: Math.min(...pts.map((q) => q[0])),
+      x1: Math.max(...pts.map((q) => q[0])),
+      top: at(0.06),
+      foot: at(0.94),
+    };
+  });
+  // the biggest of a drawing that fits at one of some places. It starts at the place and heads outwards, and may not
+  // go further from the words than `reach`
+  const fit = (name, drawing, spots, { face = 1, flip = 1, scales, angles, reach, apart = 10 }) => {
+    for (const z of scales)
+      for (const [x, y] of spots)
+        for (const a of angles) {
+          const [cos, sin] = [Math.cos(a), Math.sin(a)],
+            t = tools(([u, v]) => [x + face * z * (u * cos - v * sin), y + flip * z * (u * sin + v * cos)], z);
+          drawing(t, z);
+          const list = t.done(),
+            pts = sheetPoints(list);
+          if (pts.some(([u, v]) => Math.abs(u) > w + reach || Math.abs(v) > h + reach) || !free(pts)) continue;
+          keep(list, name, [x, y], apart);
+          return true;
+        }
+    return false;
+  };
+  // the height nearest to `y`, within a line of the words, where a rule could run from one place to another
+  const tryLine = (from, to, y, { top, foot }) => {
+    for (let d = 0; d < 60; d += 5)
+      for (const v of [y - d, y + d]) {
+        const pts = Array.from({ length: 80 }, (_, i) => from + ((to - from) * i) / 79);
+        if (v > top && v < foot && [-14, 0, 14].every((off) => free(pts.map((x) => [x, v + off])))) return v;
+      }
+    return null;
+  };
+  const formal = { panel, ruled, looped, filigree, tucked, arrows, briar, plumes }[plan];
   // prettier-ignore
   if (formal)
-    formal({ w, h, kit, open, lavish, arrange: p.arrange, roll, pick, vary, tools, keep, motif, tryEach, head, vineOn, weave, block, free, claim });
+    formal({ w, h, kit, open, lavish, arrange: p.arrange, roll, pick, vary, tools, keep, motif, tryEach, head, vineOn, weave, block, free, claim, rows, fit, tryLine, freeOfWords, sheetPoints, heads: HEADS });
   else PLAN[plan]();
 
   // Now and then somebody turns up. They keep to the open places near the words

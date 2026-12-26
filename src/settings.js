@@ -90,6 +90,7 @@ export const INKS = {
   navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.1 },
   olive: { label: 'Olive', absorb: [3.55, 3.1, 4.5], pale: 0.1 },
   ochre: { label: 'Ochre', absorb: [0.72, 1.6, 3.6], pale: 0.1 },
+  fawn: { label: 'Fawn', absorb: [1.05, 1.5, 2.9], pale: 0.1 },
   russet: { label: 'Russet', absorb: [1.35, 3.5, 4.6], pale: 0.1 },
   rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.1 },
   slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
@@ -144,7 +145,7 @@ export const SECOND = {
 };
 
 // and the one that comes with each theme, when the ornament is a whole arrangement
-export const THEME_INK = { garden: 'claret', water: 'teal', harvest: 'claret', sky: 'teal' };
+export const THEME_INK = { garden: 'claret', water: 'teal', harvest: 'claret', sky: 'teal', autumn: 'fawn' };
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {
   const keys = [p.ink];
@@ -157,7 +158,7 @@ export function palette(p) {
   if ((p.ornament && !['none', 'knots', 'candle', 'archive'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0))
     more.push('gold');
   if (p.ornament === 'roses' || p.ornament === 'grapes') more.push('green');
-  if (p.ornament === 'composed') more.push('green');
+  if (p.ornament === 'composed' && p.theme !== 'autumn') more.push('green'); // autumn leaves have turned
   if (p.ornament === 'candle') more.push('ochre');
   if (p.ornament === 'archive') more.push('olive');
   if (p.ornament === 'holly') more.push('green', 'crimson');
