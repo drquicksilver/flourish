@@ -1,0 +1,17 @@
+{"texture":8192,"renderbuffer":8192,"viewport":[8192,8192],"samples":4,"limit":4096}
+{"name":"wide","budget":80000,"cap":256,"W":256,"H":19,"steps":5674,"miss":0,"worst":0,"area":147.4,"gl":0}
+{"name":"wide","budget":80000,"cap":1024,"W":1024,"H":76,"steps":5674,"miss":0,"worst":0,"area":149.98,"gl":0}
+{"name":"wide","budget":220000,"cap":1024,"W":1024,"H":76,"steps":5674,"miss":0,"worst":0,"area":149.98,"gl":0}
+{"name":"wide","budget":220000,"cap":4096,"W":1721,"H":128,"steps":5674,"miss":0,"worst":0,"area":149.96,"gl":0}
+{"name":"tall","budget":80000,"cap":256,"W":7,"H":256,"steps":2016,"miss":0,"worst":0,"area":56.89,"gl":0}
+{"name":"tall","budget":80000,"cap":1024,"W":30,"H":1024,"steps":2016,"miss":0,"worst":0,"area":59.68,"gl":0}
+{"name":"tall","budget":220000,"cap":1024,"W":30,"H":1024,"steps":2016,"miss":0,"worst":0,"area":59.68,"gl":0}
+{"name":"tall","budget":220000,"cap":4096,"W":80,"H":2762,"steps":2016,"miss":0,"worst":0,"area":59.99,"gl":0}
+{"name":"name","budget":80000,"cap":256,"W":256,"H":198,"steps":5336,"miss":0,"worst":0,"area":91.27,"gl":0}
+{"name":"name","budget":80000,"cap":1024,"W":321,"H":249,"steps":5336,"miss":0,"worst":0,"area":90.88,"gl":0}
+{"name":"name","budget":220000,"cap":1024,"W":533,"H":413,"steps":5336,"miss":0,"worst":0,"area":90.93,"gl":0}
+{"name":"name","budget":220000,"cap":4096,"W":533,"H":413,"steps":5336,"miss":0,"worst":0,"area":90.93,"gl":0}
+{"name":"book","budget":80000,"cap":256,"W":256,"H":206,"steps":2273,"miss":0,"worst":0,"area":78.33,"gl":0}
+{"name":"book","budget":80000,"cap":1024,"W":316,"H":253,"steps":2273,"miss":0,"worst":0,"area":78.35,"gl":0}
+{"name":"book","budget":220000,"cap":1024,"W":523,"H":420,"steps":2273,"miss":0,"worst":0,"area":78.34,"gl":0}
+{"name":"book","budget":220000,"cap":4096,"W":523,"H":420,"steps":2273,"miss":0,"worst":0,"area":78.34,"gl":0}
