@@ -1,0 +1,59 @@
+diff --git a/src/sheet.js b/src/sheet.js
+index 95cbbf5..a3bc698 100644
+--- a/src/sheet.js
++++ b/src/sheet.js
+@@ -192,13 +192,13 @@ export class Sheet {
+         Math.min(W, Math.ceil((c + pad - org[0]) * dens)) - X,
+         Math.min(H, Math.ceil((d + pad - org[1]) * dens)) - Y,
+       );
+-      g.bindFramebuffer(g.FRAMEBUFFER, this.ms.f);
+-      g.clearColor(0, 0, 0, 0);
+-      g.clear(g.COLOR_BUFFER_BIT);
+-      // start a couple of steps back within the stroke, so no seam shows where one frame's ink meets the next
+-      let nb = n0;
+-      while (nb > 0 && n0 - nb < 3 && m.times[nb] - m.times[nb - 1] < 0.05) nb--;
+       if (n1 > n0) {
++        g.bindFramebuffer(g.FRAMEBUFFER, this.ms.f);
++        g.clearColor(0, 0, 0, 0);
++        g.clear(g.COLOR_BUFFER_BIT);
++        // start a couple of steps back within the stroke, so no seam shows where one frame's ink meets the next
++        let nb = n0;
++        while (nb > 0 && n0 - nb < 3 && m.times[nb] - m.times[nb - 1] < 0.05) nb--;
+         g.useProgram(this.film.p);
+         g.uniform4f(this.film.u.v, org[0] + ext[0] / 2, org[1] + ext[1] / 2, 2 / ext[0], 2 / ext[1]);
+         g.uniform1f(this.film.u.wet, p.wet);
+@@ -213,18 +213,27 @@ export class Sheet {
+         g.disableVertexAttribArray(1);
+         g.blendEquation(g.FUNC_ADD);
+         g.disable(g.BLEND);
++        g.bindFramebuffer(g.READ_FRAMEBUFFER, this.ms.f);
++        g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.T[2].f);
++        g.blitFramebuffer(0, 0, W, H, 0, 0, W, H, g.COLOR_BUFFER_BIT, g.NEAREST);
++      } else if (!this.emptyNib) {
++        // During a lift, every fetch from N should return zero. at() clamps to the
++        // bound texture, so a single transparent texel replaces an empty MSAA resolve.
++        this.emptyNib = g.createTexture();
++        g.bindTexture(g.TEXTURE_2D, this.emptyNib);
++        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4));
++        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
+       }
+-      g.bindFramebuffer(g.READ_FRAMEBUFFER, this.ms.f);
+-      g.bindFramebuffer(g.DRAW_FRAMEBUFFER, this.T[2].f);
+-      g.blitFramebuffer(0, 0, W, H, 0, 0, W, H, g.COLOR_BUFFER_BIT, g.NEAREST);
+       const u = this.step.u,
+         sc = (dens / 40) ** 2;
+       g.useProgram(this.step.p);
+       g.bindFramebuffer(g.FRAMEBUFFER, this.T[1 - this.k].f);
+-      [this.T[this.k].t, this.T[2].t, this.P, this.T[this.k].c, this.T[this.k].i].forEach((x, i) => {
+-        g.activeTexture(g.TEXTURE0 + i);
+-        g.bindTexture(g.TEXTURE_2D, x);
+-      });
++      [this.T[this.k].t, n1 > n0 ? this.T[2].t : this.emptyNib, this.P, this.T[this.k].c, this.T[this.k].i].forEach(
++        (x, i) => {
++          g.activeTexture(g.TEXTURE0 + i);
++          g.bindTexture(g.TEXTURE_2D, x);
++        },
++      );
+       g.uniform1i(u.S, 0);
+       g.uniform1i(u.N, 1);
+       g.uniform1i(u.P, 2);

@@ -1,0 +1,5 @@
+{"text":"Hi","changes":0,"lifts":6,"checks":12,"coverage":2215,"passes":372,"blits":[372,80],"clears":[378,86],"uniqueBounds":63}
+{"text":"i i","time":4.079771901854157,"pngEqual":false,"diff":[{"count":34,"peak":0.0224609375,"total":0.2169189453125},{"count":0,"peak":0,"total":0},{"count":21,"peak":0.0224609375,"total":0.14892578125}]}
+{"text":"i i","time":7.8797719018541565,"pngEqual":false,"diff":[{"count":34,"peak":0.0224609375,"total":0.2169189453125},{"count":0,"peak":0,"total":0},{"count":21,"peak":0.0224609375,"total":0.14892578125}]}
+{"text":"i i","changes":1,"lifts":3,"checks":12,"coverage":1450,"passes":401,"blits":[401,43],"clears":[407,49],"uniqueBounds":22}
+{"text":"Jo","changes":0,"lifts":1,"checks":9,"coverage":963,"passes":378,"blits":[378,110],"clears":[384,116],"uniqueBounds":67}
