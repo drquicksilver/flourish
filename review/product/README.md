@@ -8,7 +8,40 @@ Independent product review · 25 December 2026 · baseline `ad6dbe62e4118dcb807f
 |---|---|---|
 | ![Opening pangram and bench](start390.png) | ![Card with words, three designs and save](gift390.png) | ![Nib writing with simulation enabled](watch.png) |
 
-## Try the isolated experiment
+## Round two | Save the ink · 26 December 2026
+
+**Recommendation for the gift flow.** Keep the flat frame exclusively for composing. Spend the time to simulate once when the sender chooses **Finish in ink**. Let them cancel or edit, then review the actual dried sheet before **Save dry PNG** or **Print**. Never silently substitute the layout preview. This costs a second action, a real wait and a narrower supported-device set. Those are better trade-offs than sending somebody a different piece from the one the maker approved.
+
+Run `npm start` and open [the dry export experiment](http://127.0.0.1:8000/review/product/finish.html). The [first prototype](index.html) remains available for comparison only. Its instant PNG and its 180 ppi output are superseded here. The bench, production entry page, settings, shaders, letters and simulation are unchanged.
+
+| Layout only | Saved simulated ink |
+|---|---|
+| ![Before, flat layout for June](layout.png) | ![After, finished card for June](June.png) |
+
+### What the sender does
+
+1. Enter For and June on separate lines. Choose Harvest. The editor keeps the wording when applying a recipe. Surprise changes design and seed, and undo restores the previous design. [Unsupported example](unsupported.png) preserves “Happy 30th, Zoë!” and lists the missing characters. There are no new glyphs. Curly apostrophes map to straight ones and repeated spaces collapse under the existing cleaner.
+2. Select **Finish in ink** to skip the performance. Progress measures simulated time, so it does not predict wall time. Cancel returns to the layout. Edits immediately invalidate the previous result. **Watch it written** is a separate path that reuses the simulation grid when it reaches the last stroke.
+3. Inspect the [phone proof](ready.png) or [desktop proof](desktop.png). The save action downloads only the framed sheet. The 2100 × 1500 file has enough pixels for 7 × 5 inches at 300 pixels per inch. Set the physical size explicitly. The browser PNG does not promise 300 dpi metadata. Physical print quality remains unverified.
+
+### How the experiment earns the word dry
+
+- `finish.html:185–204,246–258` uses the original unjoined recipes and perform, then calls Sheet.draw in busy mode for layout. The fixed frame reserves 112 pixels at each side and 80 top and bottom. The inner area is 1876 × 1340 at the tested 2× device scale. The warm inset is intentional. It is not bleed.
+- `finish.html:313–357` advances the original Sheet at its 1/30 s step limit to performance duration plus the active wet window plus 0.1 s. The window comes from `src/sheet.js:159–170`. Batches of 12 steps yield to the browser and wait for a WebGL fence before submitting more work. The usual benchmark endpoint in `src/app.js:104–108` is shorter. Simply taking a screenshot at the requested time could capture a flat stand-in while lag is high (`src/sheet.js:288–305,360–364`).
+- `finish.html:357–394` reads the active floating-point simulation texture, following `test/browser/page.test.js:263–270,285–299`. It requires zero summed film and paper water, finite positive pigment and no GL error. It then uses the existing whole-sheet ink display shader, immediately copies the frame into a 2D canvas and enables export after catch-up. That readback is a deliberate diagnostic cost, about 8 MB for half a million cells. A production implementation should put the gate behind a public Sheet method and avoid coupling the editor to framebuffer internals.
+- A 2 million-cell unsynchronized trial made no observable progress in my automation after the initial status for over a minute on software WebGL. I stopped it. I reduced the budget to 500,000 cells and limited queued work. Both variables changed, so this does not isolate their individual effects. The simulation grid sets ink detail separately from the output pixel count. A larger PNG cannot restore fine lines lost on that grid.
+
+### Verification and decision
+
+**Passed on Chromium with software WebGL.** The 390 × 844 CSS viewport at 2× produced a clean 2100 × 1500 Harvest card for June. A grid of 842 × 594 cells reached exactly 74.025215 s of simulated time. Measured water was zero, total pigment 39338.80. Wall time was **362.21 s** including final draw. That rules out instant finishing on this machine. The PDF raster showed the card alone. I inspected the varied blue density across June at native size and the fine stems along the lower edge. A real phone GPU and a physical print are still untested. The layout/export path passed, including cancellation and edit invalidation. The full Watch-to-save path remains untested. SHA-256 of June.png is `20c2808590716678e0abace9455c3a92161cedfcc887b24f4ae299812740f7ba`.
+
+Reproduce after starting the server. From review/product run `python finish.py` and `python fallback.py` with Python Playwright and system Chromium. The first test extracts the flat comparison directly for diagnostics. Users cannot download it through the new controls. It also captures a PDF at /tmp/june.pdf. The second forces the missing float-buffer path and checks blank, over-limit, unsupported and apostrophe cases plus print suppression. Tests write local artifacts.
+
+Before release, benchmark three real phones and two desktop GPUs, compare fine stems and small visitors at 500k and 2M cells on actual stock, and set a quality floor for each recipe. Keep the sender free to cancel. If the initial trial cannot deliver a dry card in 15 seconds on the target phone, offer a simpler tested recipe or move finishing to a faster device. Do not ship a hidden quality downgrade. The 60-second first-use target below must include time to receive the file.
+
+---
+
+## First round | Try the isolated experiment
 
 Run `npm start` from the checkout root. Visit [the bench](http://127.0.0.1:8000/) and [the prototype](http://127.0.0.1:8000/review/product/index.html). Include index.html because tools/serve.js only resolves the root automatically. The branch adds files in this folder only.
 
