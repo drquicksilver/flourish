@@ -3,7 +3,7 @@
 import { composePlan } from './compose.js';
 import { DRAWING } from './drawing.js';
 import { defaults } from './settings.js';
-import { adopt, clean, unwritable } from './state.js';
+import { LONGEST, adopt, bare, clean, unwritable } from './state.js';
 import { asTune } from './tune.js';
 
 export const FORMAT = 'flourish-piece';
@@ -109,6 +109,10 @@ export function readPiece(from) {
       : lines.map((line) => clean(line.replaceAll('/', ' '))).filter(Boolean);
   if (!kept.length && music) throw new Error('That piece has no notes in it.');
   if (!kept.length) throw new Error('That piece has no words in it.');
+  // a stroke at the end keeps one line whole
+  const joined = kept.join(' / ') + (kept.length === 1 && !mayBreak && !music ? ' /' : ''),
+    text = music ? joined : clean(joined);
+  if (bare(text) !== bare(joined)) notes.push(`Only the first ${LONGEST} letters fit.`);
   if (missing.length) notes.push(`The pen can’t write ${missing.join(' ')} yet.`);
   const raw = {},
     settings = defaults();
@@ -123,8 +127,7 @@ export function readPiece(from) {
       if (own in raw && raw[own] !== settings[own]) notes.push(`${part}: ${key} can’t be ${JSON.stringify(raw[own])}.`);
   return {
     name: (typeof doc.name === 'string' && doc.name.trim().slice(0, 80)) || kept.join(' '),
-    // a stroke at the end keeps one line whole
-    text: kept.join(' / ') + (kept.length === 1 && !mayBreak && !music ? ' /' : ''),
+    text,
     settings,
     drawing: Number.isInteger(doc.drawing) ? doc.drawing : 0,
     notes,

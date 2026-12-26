@@ -33,6 +33,7 @@ import {
   VIEWS,
   WORDS,
   WRITING,
+  bare,
   cardOf,
   cleanFor,
   initial,
@@ -53,7 +54,8 @@ const st = initial(innerWidth < 620);
 const settings = () => st[st.slot];
 const musical = () => settings().hand === 'music';
 // some ready-made texts are there to show plain letters, whatever the settings
-const plain = () => (SPECIMENS.includes(st.text) ? { flourish: 0, swash: 'none', ornament: 'none' } : {});
+const specimen = () => SPECIMENS.includes(bare(st.text));
+const plain = () => (specimen() ? { flourish: 0, swash: 'none', ornament: 'none' } : {});
 
 // both sheets show the same text, so if one is music the other is too
 const handFor = (q) => (musical() ? 'music' : q.hand === 'music' ? 'italic' : q.hand);
@@ -68,6 +70,7 @@ const save = () => {
   } catch {
     /* storage is a convenience */
   }
+  show.changed?.(); // everything that alters the piece comes through here
 };
 
 // ---- Blind test: one sheet has your speeds, the other a constant one
@@ -220,7 +223,7 @@ const show = {}; // filled in by wire(): each shows one row's current value
 function sync() {
   const p = settings(),
     over = !playing && t >= end();
-  show.words(st.text);
+  show.words(bare(st.text));
   show.cards(cardOf(st.text, p));
   show.saved();
   show.shows(st.show);
@@ -231,7 +234,6 @@ function sync() {
   $('inks3').hidden = p.ink2 === 'none' || musical();
   $('inks2').firstElementChild.textContent = musical() ? 'Staves' : '2nd ink';
   $('ornaments').hidden = $('surprise').parentElement.hidden = $('kV').hidden = musical();
-  $('own').maxLength = lengthFor(p.hand);
   $('own').placeholder = musical() ? 'Or type a tune' : 'Or type your own';
   $('tunehelp').hidden = !musical();
   for (const key of ['angle', 'slant', 'width', 'arch', 'cap', 'asc']) $(`k-${key}`).parentElement.hidden = musical();
@@ -256,6 +258,7 @@ function sync() {
   // what was typed stays as it was typed, even if the pen can't write all of it
   if (!typing && document.activeElement !== $('own') && cleanFor(p.hand, $('own').value) !== st.text)
     $('own').value = Object.hasOwn(WORDS, st.text) ? '' : st.text;
+  $('own').maxLength = lengthFor(p.hand, $('own').value);
   $('pause').textContent = playing ? 'Pause' : 'Resume';
   $('pause').disabled = $('skip').disabled = over;
   $('cam').value = st.cam;
@@ -269,7 +272,7 @@ function sync() {
   $('test').hidden = st.view !== 'blind';
   $('g0').hidden = $('g1').hidden = test.answered;
   $('next').hidden = !test.answered;
-  $('another').disabled = SPECIMENS.includes(st.text);
+  $('another').disabled = specimen();
   setPressed('sA', st.slot === 'A');
   setPressed('sB', st.slot === 'B');
   setPressed('join', p.join);
@@ -285,8 +288,22 @@ const tell = (message) => {
 
 function wire() {
   let open = null; // the saved piece on the sheet: its id, and what it said when it was opened or saved
+  // Whatever chooses the text must first deal with what is still being typed: `forget` it, or `take` it as it is
+  const forget = () => {
+    clearTimeout(typing);
+    typing = null;
+  };
+  const take = () => {
+    if (!typing) return false;
+    forget();
+    const text = cleanFor(settings().hand, $('own').value);
+    if (!text || text === st.text) return false;
+    st.text = text;
+    return true;
+  };
   // a set piece sets everything at once
   const deal = (key) => {
+    forget();
     open = null;
     const { text, set } = CARDS[key];
     Object.assign(settings(), defaults(), set);
@@ -301,6 +318,7 @@ function wire() {
   let words = FOX, // what was there before the music, and in which hand
     hand = 'italic';
   show.words = choices('words', WORDS, (text) => {
+    forget();
     if (musical()) settings().hand = hand;
     st.text = text;
     $('own').value = '';
@@ -308,6 +326,7 @@ function wire() {
     replay();
   });
   $('own').oninput = ({ target: { value } }) => {
+    $('own').maxLength = lengthFor(settings().hand, value);
     const text = cleanFor(settings().hand, value);
     const missing = musical() ? [] : unwritable(value),
       list = missing.length > 1 ? `${missing.slice(0, -1).join(' ')} or ${missing.at(-1)}` : missing[0];
@@ -318,8 +337,7 @@ function wire() {
           ? ''
           : `The sheet keeps the last ${musical() ? 'tune' : 'words'} until you type some more.`,
     );
-    clearTimeout(typing);
-    typing = null;
+    forget();
     if (text && text !== st.text)
       typing = setTimeout(() => {
         typing = null;
@@ -329,13 +347,7 @@ function wire() {
   };
   // puts words on the sheet that were only just typed, for anything that can't wait
   const settle = () => {
-    if (!typing) return;
-    clearTimeout(typing);
-    typing = null;
-    const text = cleanFor(settings().hand, $('own').value);
-    if (!text || text === st.text) return;
-    st.text = text;
-    replay();
+    if (take()) replay();
   };
 
   // ---- Pieces kept in this browser, or in a file
@@ -384,8 +396,10 @@ function wire() {
   };
   const put = (from, id) => {
     const { name, text, settings: chosen, drawing, notes } = readPiece(from);
+    forget();
     Object.assign(settings(), chosen);
-    st.text = Object.hasOwn(WORDS, text.replace(/ \/$/, '')) ? text.replace(/ \/$/, '') : text;
+    st.text = text; // with its line breaks, whatever the words are
+    $('own').value = Object.hasOwn(WORDS, text) ? '' : text;
     tell('');
     replay();
     open = id ? { id, was: current(name) } : null;
@@ -403,6 +417,14 @@ function wire() {
       say(`Saved ${piece.name} in this browser.`);
       sync();
     });
+  // says whether there is anything to save. It is asked at every movement of a slider, so it leaves the shelf alone
+  show.changed = () => {
+    if (!models.length) return;
+    const changed = open && !same(open.was, current());
+    $('keep').textContent = open ? (changed ? 'Save the changes' : 'Saved') : 'Save this piece';
+    $('keep').disabled = !!open && !changed;
+    $('keepcopy').hidden = !changed;
+  };
   let drawnFor = '';
   show.saved = () => {
     const all = kept.all();
@@ -413,10 +435,7 @@ function wire() {
         found = all.find((o) => same(o.piece, now));
       if (found) open = { id: found.id, was: now };
     }
-    const changed = open && !same(open.was, current());
-    $('keep').textContent = open ? (changed ? 'Save the changes' : 'Saved') : 'Save this piece';
-    $('keep').disabled = !!open && !changed;
-    $('keepcopy').hidden = !changed;
+    show.changed();
     $('forget').hidden = !open;
     const key = all.map((o) => o.id + o.saved).join() + open?.id;
     if (key === drawnFor) return;
@@ -471,6 +490,7 @@ function wire() {
   };
 
   show.hands = choices('hands', WRITING, (key) => {
+    take();
     if (key === 'music' && !musical()) {
       [words, hand] = [st.text, settings().hand];
       st.text = ODE;
@@ -600,7 +620,7 @@ function wire() {
   const any = (choices) => choices[Math.floor(Math.random() * choices.length)];
   // the words, the hand and the ink stay as they are, and everything round them is new
   $('surprise').onclick = () => {
-    if (SPECIMENS.includes(st.text)) st.text = 'Grace';
+    if (specimen()) st.text = 'Grace';
     const before = `${settings().plan} ${settings().theme}`;
     set('ornament', 'composed');
     do {
@@ -625,6 +645,7 @@ function wire() {
   };
   for (const slot of ['A', 'B'])
     $(`s${slot}`).onclick = () => {
+      take();
       st.slot = slot;
       if (st.view !== 'two') return replay();
       rebuild();
@@ -636,7 +657,11 @@ function wire() {
     replay();
   };
   $('reset').onclick = () => {
-    if (musical()) st.text = FOX;
+    take();
+    if (musical()) {
+      st.text = FOX;
+      $('own').value = '';
+    }
     st[st.slot] = defaults();
     replay();
   };

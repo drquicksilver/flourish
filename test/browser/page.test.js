@@ -527,3 +527,106 @@ test('music takes the place of the words, and gives them back', { timeout: 240_0
   assert.equal((await saved()).A.hand, 'chancery');
   assert.deepEqual(errors, []);
 });
+
+const working = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')));
+const slide = (page, key, value) =>
+  page.$eval(
+    `#k-${key}`,
+    (input, v) => {
+      input.value = v;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    value,
+  );
+
+test('moving any slider means there is something to save', { timeout: 240_000 }, async () => {
+  const { page, errors } = await open({ text: 'Kate', show: 'flat', A: { hand: 'book' } });
+  await button(page, 'Skip to the end').click();
+  await button(page, 'Save this piece').click();
+  // one from each column: ink and paper, look, speed, letter shape, wash, flourishes
+  for (const key of ['wet', 'dark', 'light', 'tempo', 'xh', 'wash', 'arrange']) {
+    assert.equal(await page.textContent('#keep'), 'Saved', key);
+    assert.ok(await page.isDisabled('#keep'), key);
+    const was = await page.inputValue(`#k-${key}`),
+      { min, max } = await page.$eval(`#k-${key}`, ({ min, max }) => ({ min, max }));
+    await slide(page, key, was === max ? min : max);
+    assert.equal(await page.textContent('#keep'), 'Save the changes', key);
+    assert.ok(await page.isVisible('#keepcopy'), key);
+    // and putting it back means there isn't
+    await slide(page, key, was);
+  }
+  await slide(page, 'dark', 1.3);
+  await button(page, 'Save the changes').click();
+  const [one] = await page.evaluate(() => JSON.parse(localStorage.getItem('flourish-pieces-1')));
+  assert.equal(one.piece.ink.strength, 1.3);
+  assert.deepEqual(errors, []);
+});
+
+test('what was being typed never lands on a piece opened since', { timeout: 240_000 }, async () => {
+  const { page, errors } = await open({ text: 'To', show: 'flat', A: { hand: 'book', ornament: 'none' } });
+  await button(page, 'Save this piece').click();
+  const pick = (selector) => page.$eval(selector, (o) => o.click()); // without waiting, as a quick finger would
+  const type = async (text) => page.fill('#own', text);
+  for (const [what, selector, expected] of [
+    ['a saved piece', '#shelf button', 'To /'],
+    ['a set piece', '#arrangements-0', null],
+    ['a ready-made text', '#words-1', 'minimum'],
+  ]) {
+    await type('Daisy');
+    await pick(selector);
+    const { text } = await working(page);
+    if (expected) assert.equal(text, expected, what);
+    await page.waitForTimeout(700);
+    assert.equal((await working(page)).text, text, what);
+    assert.notEqual(await page.inputValue('#own'), 'Daisy', what);
+  }
+  // but changing the hand keeps the words, and starts with them
+  await type('Daisy');
+  await page.locator('#hands button', { hasText: 'Uncial' }).evaluate((o) => o.click());
+  assert.equal((await working(page)).text, 'Daisy');
+  // and they are what comes back after some music
+  await type('Poppy');
+  await page.locator('#hands button', { hasText: 'Music' }).evaluate((o) => o.click());
+  await page.waitForTimeout(700);
+  assert.match((await working(page)).text, /^treble/);
+  await type('AB c2');
+  await page.locator('#hands button', { hasText: 'Uncial' }).evaluate((o) => o.click());
+  await page.waitForTimeout(700);
+  assert.equal((await working(page)).text, 'Poppy');
+  // a tune that was half typed has no place in words
+  await button(page, 'Music').click();
+  await type('AB c2');
+  await pick('#reset');
+  await page.waitForTimeout(700);
+  assert.match((await working(page)).text, /^The quick/);
+  assert.deepEqual(errors, []);
+});
+
+test('a long message and a single line both come back as they were saved', { timeout: 240_000 }, async () => {
+  const long = 'An invitation to the wedding of Elizabeth and Alexander Rose';
+  const { page, errors } = await open({ text: long, show: 'flat', A: { hand: 'book', ornament: 'none' } });
+  const letters = (text) => text.replaceAll('/', ' ').replace(/ +/g, ' ').trim();
+  await button(page, 'Save this piece').click();
+  await page.locator('#shelf button').first().click();
+  assert.match((await working(page)).text, /\//);
+  assert.equal(letters((await working(page)).text), long);
+  await page.reload();
+  assert.equal(letters((await working(page)).text), long);
+  assert.equal(letters(await page.inputValue('#own')), long);
+  assert.equal(await page.textContent('#keep'), 'Saved');
+  // a ready-made text on one line, which this narrow sheet would rather have on two
+  await page.locator('#words button', { hasText: /^Merry Christmas$/ }).click();
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Save to a file').click()]);
+  const piece = JSON.parse(readFileSync(await file.path(), 'utf8'));
+  assert.equal(piece.words.lines.length, 2);
+  piece.words = { lines: ['Merry Christmas'], mayBreak: false };
+  const put = () => page.setInputFiles('#file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(piece)) }); // prettier-ignore
+  await put();
+  await page.waitForFunction(() => /Opened/.test(document.getElementById('saysaved').textContent));
+  assert.equal((await working(page)).text, 'Merry Christmas /');
+  assert.equal(await page.locator('#words button', { hasText: /^Merry Christmas$/ }).getAttribute('aria-pressed'), 'true'); // prettier-ignore
+  await button(page, 'Save this piece').click();
+  const pieces = await page.evaluate(() => JSON.parse(localStorage.getItem('flourish-pieces-1')));
+  assert.ok(pieces.some((o) => o.piece.words.lines.join('|') === 'Merry Christmas'));
+  assert.deepEqual(errors, []);
+});

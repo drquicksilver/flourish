@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { INKS, PAPERS, SLIDERS, defaults } from '../../src/settings.js';
-import { FOX, WORDS, clean, initial, merge, unwritable } from '../../src/state.js';
+import { FOX, LONGEST, WORDS, clean, initial, lengthFor, merge, unwritable } from '../../src/state.js';
 
 test('every default, and every paper, is within its slider', () => {
   const within = (key, value) => value >= SLIDERS[key].min && value <= SLIDERS[key].max;
@@ -49,4 +49,18 @@ test('nonsense is ignored', () => {
 
 test('settings saved before there were capitals get the capital', () => {
   assert.equal(merge(initial(false), { text: FOX.toLowerCase() }).text, FOX);
+});
+
+test('line breaks do not count towards the length of a message', () => {
+  const words = 'An invitation to the wedding of Elizabeth and Alexander Rose';
+  assert.equal(words.length, LONGEST);
+  for (const text of [words, words.replaceAll(' ', ' / '), `${words} /`, words.replace(' the ', ' / the ')]) {
+    assert.equal(clean(text), text);
+    assert.equal(clean(`${text} & so on`).replace(/[ /]+/g, ' ').trim(), words);
+    assert.equal(merge(initial(false), { text }).text, text);
+    assert.equal(lengthFor('book', text), text.length);
+  }
+  assert.equal(clean('a / '.repeat(60)).length, 30 * 4 - 3);
+  // the ready-made texts are as long as they are, on however many lines
+  for (const text of Object.keys(WORDS)) assert.equal(clean(text.replaceAll(' ', ' / ')), text.replaceAll(' ', ' / '));
 });

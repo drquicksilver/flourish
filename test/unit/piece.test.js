@@ -126,3 +126,12 @@ test('the shelf copes with storage that is broken, full or switched off', () => 
   assert.throws(() => shelf(full).keep({ name: 'a' }), /no room/);
   assert.deepEqual(shelf(undefined).all(), []);
 });
+
+test('a long piece keeps every letter, however its lines were broken', () => {
+  const lines = ['An invitation to', 'the wedding of', 'Elizabeth and', 'Alexander Rose'],
+    read = (l) => readPiece({ ...fromCard(CARDS.secret), words: { lines: l, mayBreak: false } });
+  assert.equal(read(lines).text, lines.join(' / '));
+  assert.deepEqual(read(lines).notes, []);
+  assert.match(read([...lines, 'at noon']).notes.join(), /first 60/);
+  assert.equal(read(['Merry Christmas']).text, 'Merry Christmas /');
+});
