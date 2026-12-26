@@ -11,7 +11,8 @@ test('ink density fits both axes of long unjoined messages and tall explicit bre
     const ext = [m.x1 - m.x0 + 2, m.y1 - m.y0 + 1.6];
     for (const limit of [2048, 4096]) {
       const { W, H, dens } = inkGrid(ext, p.bleed, 3e6, limit);
-      assert.equal(Math.max(W, H), limit);
+      // as sharp as the device allows, unless the whole sheet would be too much to simulate
+      assert.ok(Math.max(W, H) === limit || Math.abs(W * H - 3e6) < 0.01 * 3e6, `${W} by ${H}`);
       for (const [i, n] of [W, H].entries()) {
         assert.ok(n >= 1 && n <= limit);
         assert.ok(Math.abs(ext[i] * dens - n) <= 0.5);

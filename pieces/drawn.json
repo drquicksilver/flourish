@@ -418,6 +418,39 @@
       "bottom": -45.11,
       "top": 20.2,
       "centre": [33.81, -12.66]
+    },
+    "slainte": {
+      "lines": ["Sláinte"],
+      "strokes": 219,
+      "length": 742.15,
+      "seconds": 77.67,
+      "left": -16.21,
+      "right": 46.46,
+      "bottom": -17.87,
+      "top": 26.53,
+      "centre": [15.11, 4.25]
+    },
+    "koln": {
+      "lines": ["Grüße", "aus Köln"],
+      "strokes": 400,
+      "length": 1021.12,
+      "seconds": 108.23,
+      "left": -17.18,
+      "right": 44.8,
+      "bottom": -25.72,
+      "top": 25.8,
+      "centre": [12.95, 3.59]
+    },
+    "milosc": {
+      "lines": ["Miłość"],
+      "strokes": 211,
+      "length": 843.52,
+      "seconds": 68.71,
+      "left": -32.67,
+      "right": 60.92,
+      "bottom": -17.05,
+      "top": 25.9,
+      "centre": [14.76, 2.32]
     }
   }
 }

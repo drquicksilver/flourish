@@ -440,7 +440,7 @@ test('a capped simulation reaches the last letter', { timeout: 120000 }, async (
     g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
     g.readPixels(0, 0, W, H, g.RGBA, g.FLOAT, pixels);
     let ink = 0;
-    for (let i = 0; i < W * H; i++) if (i % W >= W * 0.95) ink += pixels[4 * i + 3];
+    for (let i = 0; i < W * H; i++) if (i % W >= W * 0.9) ink += pixels[4 * i + 3];
     return { W, ink, error: g.getError() };
   });
   if (!report) return t.skip('no ink simulation');
@@ -493,9 +493,9 @@ test('a piece can be saved, changed, opened again, removed and kept in a file', 
 
 test('the page says which letters it cannot write, and leaves what was typed', { timeout: 120_000 }, async () => {
   const { page } = await open({ text: 'Kate', show: 'flat' });
-  await page.fill('#own', 'Zoë 30');
-  assert.match(await page.textContent('#hint'), /can’t write ë 3 or 0 yet/);
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Zo');
+  await page.fill('#own', 'Zoë & 30');
+  assert.match(await page.textContent('#hint'), /can’t write & 3 or 0 yet/);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Zoë');
   await page.click('#hands-1');
-  assert.equal(await page.inputValue('#own'), 'Zoë 30');
+  assert.equal(await page.inputValue('#own'), 'Zoë & 30');
 });

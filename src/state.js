@@ -1,6 +1,7 @@
 // State: what is on the bench, and how saved settings are read back. Nothing here touches the page.
 export { CARDS, CARD_ROWS, cardOf } from './cards.js';
 import { PLANS, THEMES } from './compose.js';
+import { canWrite, compose } from './marks.js';
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 import { SWASHES } from './swashes.js';
@@ -37,20 +38,16 @@ export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
 const RATES = ['1', '.5', '.25'];
 
 export const clean = (v) =>
-  String(v)
+  compose(v)
     .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[^a-zA-Z /']/g, '')
+    .replace(/[^ /]/gu, (ch) => (canWrite(ch) ? ch : /\s/.test(ch) ? ' ' : ''))
     .replace(/^[ /]+/, '')
     .replace(/ +/g, ' ')
     .trim()
     .slice(0, 60);
 // the characters the pen can't write yet, each once
 export const unwritable = (v) => [
-  ...new Set(
-    String(v)
-      .normalize('NFC')
-      .replace(/[a-zA-Z\s/'\u2018\u2019]/g, ''),
-  ),
+  ...new Set([...compose(v)].filter((ch) => !/[\s/\u2018\u2019]/.test(ch) && !canWrite(ch))),
 ];
 
 export const initial = (narrow) => ({

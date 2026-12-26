@@ -72,18 +72,18 @@ test('an older piece without a newer setting gets the default for it', () => {
 
 test('what cannot be used is left out, with a note', () => {
   const piece = fromCard(CARDS.secret);
-  piece.words.lines = ['For', 'Zoë 30'];
+  piece.words.lines = ['For', 'Zoë & 30'];
   piece.letters.hand = 'toString';
   piece.pen.speed = 1e9;
   piece.ink.first = null;
   piece.ink.colourOfMyOwn = 'puce';
   const { text, settings, notes } = readPiece(piece);
-  assert.equal(text, 'For / Zo');
+  assert.equal(text, 'For / Zoë');
   assert.equal(settings.hand, defaults().hand);
   assert.ok(settings.tempo <= 90);
   assert.equal(settings.ink, defaults().ink);
   assert.equal(notes.length, 4, notes.join(' '));
-  assert.match(notes[0], /ë 3 0/);
+  assert.match(notes[0], /& 3 0/);
 });
 
 test('something that is not a piece is refused, with a reason', () => {

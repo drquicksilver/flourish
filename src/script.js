@@ -132,7 +132,11 @@ export function setWord(p, text, first = 0) {
     cur = null;
   };
   const at = () => cur.pts.at(-1);
-  const add = (list, weight) => cur.pts.push(...list.map(([x, y]) => point(x, y, weight)));
+  let own = []; // where the pen has been in this letter
+  const add = (list, weight) => {
+    cur.pts.push(...list.map(([x, y]) => point(x, y, weight)));
+    own.push(...list);
+  };
   const cub = (x1, y1, x2, y2, x3, y3, weight) => add(bezier(at(), [x1, y1, x2, y2, x3, y3]), weight);
   const line = (x, y, weight) => {
     const [u, v] = at();
@@ -558,10 +562,17 @@ export function setWord(p, text, first = 0) {
   };
   for (const ch in CAPITALS) G[ch] = () => capital(CAPITALS[ch]);
 
+  const bodies = [];
   [...text].forEach((ch, i, all) => {
     if (!Object.hasOwn(G, ch)) throw new RangeError(`No script form for "${ch}"`);
     L = first + i;
+    own = [];
     G[ch]();
+    // a letter begins once the hairline up to it has arrived, and ends where the one away from it sets off
+    const high = Math.max(...own.map(([, y]) => y)),
+      from = own.findIndex(([, y]) => y > 0.84 * Math.min(high, X)),
+      foot = own.findLastIndex(([, y]) => y < 0.06 * X);
+    bodies.push(CAPITALS[ch] ? own : own.slice(Math.max(0, from), foot > from ? foot + 1 : undefined));
     if (i === all.length - 1 && cur) {
       // the last letter runs out in a hairline, which a flourish can take over
       const [u, v] = at();
@@ -592,7 +603,7 @@ export function setWord(p, text, first = 0) {
     }
     cur = null;
   }
-  return { strokes, w: a + 0.4 * W, text, first };
+  return { strokes, w: a + 0.4 * W, text, first, bodies };
 }
 
 // Capitals start well to the left of their first stem, so they need more room after another word
