@@ -1,0 +1,10 @@
+hi-play hi-dry RMSE 0.0 ink MAE 0.0 pixels >8 0
+wet-hi-play wet-hi-dry RMSE 18.083 ink MAE 23.987 pixels >8 70782
+wet-hi-aged wet-hi-dry RMSE 12.316 ink MAE 23.763 pixels >8 68011
+jo-play jo-dry RMSE 0.0 ink MAE 0.0 pixels >8 0
+wet-jo-play wet-jo-dry RMSE 0.553 ink MAE 0.1 pixels >8 83
+wet-jo-aged wet-jo-dry RMSE 0.162 ink MAE 0.038 pixels >8 47
+repeat-hi-dry hi-dry RMSE 0.0 ink MAE 0.0 pixels >8 0
+proof-hi wet-hi-aged RMSE 0.0 ink MAE 0.0 pixels >8 0
+jo-print darkest channel by column, percentiles 0 / 50 / 90 / 95 / 100 [ 47.    69.   101.4  135.45 172.  ]
+fine-jo-print darkest channel by column, percentiles 0 / 50 / 90 / 95 / 100 [59. 68. 69. 70. 71.]

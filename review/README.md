@@ -1,5 +1,9 @@
 # Flourish · graphics and algorithms review
 
+## Second round · 26 December 2026
+
+**Follow-up** — [Deterministic dry output and print-size experiments](finish/README.md) with a standalone WebGL2 renderer and sample cards.
+
 Baseline ad6dbe62e4118dcb807f8b5f2d0bb70dde057a50, fresh checkout. All source references below use baseline lines. Prototype 86fe8591c9bee6deddacc3000dd80e2ed5f0eec7. Unjoined throughout.
 
 **Decision** — Keep the physical pen and multichannel paper. Give the finished card a repeatable render independent of playback speed, especially before adding print output. The branch only changes placement search. It preserves the render inputs and saved arrangements tested, cutting median CPU time for two snail-bearing cards by 25% and 48%. This speeds up rebuilding the scene. The many thousands of subsequent simulation steps are a separate cost.
