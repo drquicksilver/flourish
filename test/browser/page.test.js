@@ -2,6 +2,7 @@
 //   npx playwright install chromium    once
 //   CHROME_PATH=/usr/bin/google-chrome to use a browser you already have
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, afterEach, before, test } from 'node:test';
 import { chromium } from 'playwright';
 import { serve } from '../../tools/serve.js';
@@ -447,4 +448,54 @@ test('a capped simulation reaches the last letter', { timeout: 120000 }, async (
   assert.equal(report.error, 0);
   assert.ok(report.ink > 0, JSON.stringify(report));
   assert.deepEqual(errors, []);
+});
+
+test('a piece can be saved, changed, opened again, removed and kept in a file', { timeout: 180_000 }, async () => {
+  const { page, errors } = await open({ text: 'Kate', show: 'flat', A: { hand: 'book', ink: 'olive' } });
+  const shelf = () => page.locator('#shelf button');
+  await button(page, 'Save this piece').click();
+  assert.equal(await shelf().count(), 1);
+  assert.match(await page.textContent('#saysaved'), /Saved Kate/);
+  assert.ok(await page.$eval('#shelf img', (o) => o.src.length > 1000));
+  assert.ok(await page.isDisabled('#keep'));
+  // a change can go into the same one or another
+  await page.fill('#own', 'Kate / Moss');
+  await page.locator('#hands button', { hasText: 'Uncial' }).click();
+  await page.waitForFunction(() => document.getElementById('keep').textContent === 'Save the changes');
+  await button(page, 'Save as another').click();
+  assert.deepEqual(await shelf().allTextContents(), ['Kate Moss', 'Kate']);
+  // it is all still there after a reload, and the one on the sheet is known for what it is
+  await page.reload();
+  assert.equal(await shelf().count(), 2);
+  assert.equal(await shelf().first().getAttribute('aria-pressed'), 'true');
+  await shelf().nth(1).click();
+  assert.equal(await page.inputValue('#own'), 'Kate /');
+  const now = await page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).A);
+  assert.equal(now.hand, 'book');
+  assert.equal(now.ink, 'olive');
+  await button(page, 'Remove').click();
+  assert.equal(await shelf().count(), 1);
+  await button(page, 'Undo').click();
+  assert.equal(await shelf().count(), 2);
+  // out to a file and back in
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Save to a file').click()]);
+  const path = await file.path(),
+    piece = JSON.parse(readFileSync(path, 'utf8'));
+  assert.equal(piece.format, 'flourish-piece');
+  await page.click('#arrangements-0');
+  await page.setInputFiles('#file', path);
+  await page.waitForFunction(() => /Opened/.test(document.getElementById('saysaved').textContent));
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).A.hand), 'book');
+  await page.setInputFiles('#file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await page.waitForFunction(() => /isn’t a Flourish piece/.test(document.getElementById('saysaved').textContent));
+  assert.deepEqual(errors, []);
+});
+
+test('the page says which letters it cannot write, and leaves what was typed', { timeout: 120_000 }, async () => {
+  const { page } = await open({ text: 'Kate', show: 'flat' });
+  await page.fill('#own', 'Zoë 30');
+  assert.match(await page.textContent('#hint'), /can’t write ë 3 or 0 yet/);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('rhythm-bench-1')).text === 'Zo');
+  await page.click('#hands-1');
+  assert.equal(await page.inputValue('#own'), 'Zoë 30');
 });

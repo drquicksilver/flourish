@@ -278,3 +278,33 @@ p {
   max-width: 700px;
   margin: 0 0 14px;
 }
+
+#shelf {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  align-items: stretch;
+  margin-bottom: 18px;
+}
+#shelf:empty {
+  display: none;
+}
+#shelf button {
+  flex: none;
+  width: 148px;
+  padding: 6px 6px 8px;
+  display: grid;
+  gap: 6px;
+}
+#shelf img {
+  width: 100%;
+  border-radius: 3px;
+  display: block;
+}
+#shelf span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#saysaved:empty {
+  display: none;
+}
