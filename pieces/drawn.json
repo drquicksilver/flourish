@@ -1,5 +1,5 @@
 {
-  "drawing": 2,
+  "drawing": 3,
   "pieces": {
     "christmas": {
       "lines": ["Merry", "Christmas"],
@@ -50,11 +50,11 @@
       "strokes": 75,
       "length": 421.78,
       "seconds": 76.19,
-      "left": -6.14,
-      "right": 42.22,
-      "bottom": -22.91,
-      "top": 12.69,
-      "centre": [18.47, -5.54]
+      "left": -6.15,
+      "right": 42.23,
+      "bottom": -23.38,
+      "top": 12.71,
+      "centre": [18.47, -5.82]
     },
     "poe": {
       "lines": ["Edgar", "Allan", "Poe"],

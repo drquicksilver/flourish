@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 2,
+  "drawing": 3,
   "name": "The Music of the Spheres",
   "words": { "lines": ["The", "Music of the", "Spheres"], "mayBreak": false },
   "letters": {

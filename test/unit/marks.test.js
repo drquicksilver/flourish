@@ -138,6 +138,22 @@ test('lines make room for each other when there are marks between them', () => {
   }
 });
 
+test('a tail never lands on a tall letter below it, and lines only move as far as they must', () => {
+  for (const hand of ['book', 'chancery', 'italic', 'roman', 'deco']) {
+    const p = steady({ hand }),
+      { strokes } = setLines(p, 'gyg gyg gyg / flk flk flk / flk flk flk', 2),
+      rows = [0, 1, 2].map((r) => points(strokes.filter((s) => s.row === r)));
+    for (const r of [0, 1]) {
+      const near = Math.min(
+        ...rows[r].map(([x, y]) => Math.min(...rows[r + 1].map(([u, v]) => Math.hypot(u - x, v - y)))),
+      );
+      assert.ok(near > 0.85, `${hand}, line ${r + 1}: ${near.toFixed(2)}`);
+    }
+    const foot = rows.map((q) => q.map(([, y]) => y).sort((a, b) => b - a)[0]);
+    assert.ok(foot[1] - foot[2] <= foot[0] - foot[1] + 0.8 * p.xh, `${hand}: ${foot}`);
+  }
+});
+
 test('a ß begins with a long s where the hand has one, and is ss where it does not', () => {
   for (const hand of hands) {
     const strokes = setLines(steady({ hand }), 'Grüße', 2).strokes.filter((s) => !s.mark),

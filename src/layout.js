@@ -340,12 +340,21 @@ export function setLines(p, text, aspect) {
     );
     for (let r = 1; r < high.length; r++) lifts[r] = lifts[r - 1] + Math.max(...high) - high[r];
   }
-  // Lines move apart where a mark would touch the line above or below. Hands that nest see to that themselves
+  // Lines move apart where a letter would touch one in the line above, or a mark would come near one. Hands that nest see
+  // to that themselves, and the loops of script are meant to cross
   if (!hand.nest && out.length === 0) {
     const shape = (row) => {
       let ox = hand.centred ? (longest - length(row)) / 2 : 0;
       return row.flatMap((o) => {
-        const list = o.strokes.map((s) => ({ mark: !!s.mark, pts: s.pts.map(([x, y]) => [x + ox + y * k, y]) }));
+        const list = o.strokes.map((s) => {
+          const pts = s.pts.map(([x, y]) => [x + ox + y * k, y]);
+          return {
+            mark: !!s.mark,
+            pts,
+            low: Math.min(...pts.map((q) => q[1])),
+            high: Math.max(...pts.map((q) => q[1])),
+          };
+        });
         ox += o.w + o.space;
         return list;
       });
@@ -353,17 +362,17 @@ export function setLines(p, text, aspect) {
     const shapes = best.rows.map(shape);
     let down = 0;
     for (let r = 1; r < shapes.length; r++) {
-      const [one, two] = [shapes[r - 1], shapes[r]];
-      if (one.some((s) => s.mark) || two.some((s) => s.mark)) {
-        let need = 0;
-        for (const a of one)
-          for (const b of two)
-            if (a.mark || b.mark)
-              for (const [x, y] of a.pts)
-                for (const [u, v] of b.pts)
-                  if (Math.abs(x - u) < 1.1) need = Math.max(need, v + 1.35 - (y + pitch + lifts[r - 1] - lifts[r]));
-        down += need;
-      }
+      const apart = pitch + lifts[r - 1] + down - lifts[r]; // the baselines, before either line has moved
+      let need = 0;
+      for (const a of shapes[r - 1])
+        for (const b of shapes[r]) {
+          const marked = a.mark || b.mark,
+            [near, clear] = marked ? [1.1, 1.35] : [0.9, 1.1];
+          if ((!marked && p.hand === 'script') || b.high + clear <= a.low + apart + need) continue;
+          for (const [x, y] of a.pts)
+            for (const [u, v] of b.pts) if (Math.abs(x - u) < near) need = Math.max(need, v + clear - (y + apart));
+        }
+      down += need;
       lifts[r] -= down;
     }
   }
