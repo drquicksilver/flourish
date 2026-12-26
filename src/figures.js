@@ -173,7 +173,7 @@ const between = (path, step = 0.1) =>
   });
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
 
-function draw(p, ch, seed) {
+export function drawSign(p, ch, seed) {
   const pen = penOf(p),
     X = p.xh,
     pointed = pen.weights || pen.pressed,
@@ -335,7 +335,7 @@ export function setMixed(p, text, first, setLetters) {
   runs.forEach(({ text: run, at }) => {
     const sign = isSign(run),
       one = sign
-        ? { strokes: draw(p, run, first + at).map((s) => ({ ...s, L: first + at })) }
+        ? { strokes: drawSign(p, run, first + at).map((s) => ({ ...s, L: first + at })) }
         : setLetters(p, run, first + at),
       shape = outline(p, one.strokes);
     x = before ? x + apart(p, before.shape, shape, [before.run.at(-1), run[0]]) : sign ? -shape.from : 0;

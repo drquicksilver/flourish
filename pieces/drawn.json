@@ -1,5 +1,5 @@
 {
-  "drawing": 3,
+  "drawing": 4,
   "pieces": {
     "christmas": {
       "lines": ["Merry", "Christmas"],
@@ -484,6 +484,56 @@
       "bottom": -23.47,
       "top": 22.49,
       "centre": [21.05, -0.17]
+    },
+    "ode": {
+      "lines": [
+        "treble D 4/4: F2 F2 G2 A2 | A2 G2 F2 E2 | D2 D2 E2 F2 | F3 E E4 & bass: [D,A,]8 | [E,A,]8 | [D,A,]4 [A,,A,]4 | [A,,A,]8"
+      ],
+      "strokes": 117,
+      "length": 1108.72,
+      "seconds": 65.91,
+      "left": -8.27,
+      "right": 91.45,
+      "bottom": -72.61,
+      "top": 16.89,
+      "centre": [17.56, -24.11]
+    },
+    "minuet": {
+      "lines": [
+        "treble G 3/4: d2 GA Bc | d2 G2 G2 | e2 cd ef | g2 G2 G2 | c2 dc BA | B2 cB AG | F2 GA BG | A6 & bass: [G,B,D]4 A,2 | B,6 | C6 | B,6 | A,6 | G,6 | D2 B,2 G,2 | D2 D,C B,A,"
+      ],
+      "strokes": 178,
+      "length": 1671.9,
+      "seconds": 93.24,
+      "left": -9.55,
+      "right": 141.87,
+      "bottom": -67.42,
+      "top": 18.17,
+      "centre": [32.54, -20.25]
+    },
+    "turca": {
+      "lines": ["treble Am 2/4: (B/A/^G/A/) | c z (d/c/B/c/) | e z (f/e/^d/e/) | (b/a/^g/a/) (b/a/^g/a/) | c'4"],
+      "strokes": 116,
+      "length": 949.85,
+      "seconds": 63.92,
+      "left": -4.02,
+      "right": 65.96,
+      "bottom": -49.96,
+      "top": 15.43,
+      "centre": [18.79, -14.95]
+    },
+    "syne": {
+      "lines": [
+        "treble F 4/4: C2 | F3 E F2 A2 | G3 F G2 A2 | F3 F A2 c2 | d6 d2 | c3 A A2 F2 | G3 F G2 A2 | F3 D D2 C2 | F6"
+      ],
+      "strokes": 106,
+      "length": 882.71,
+      "seconds": 56.11,
+      "left": -5.16,
+      "right": 109.27,
+      "bottom": -46.9,
+      "top": 16.57,
+      "centre": [28.04, -15.18]
     }
   }
 }

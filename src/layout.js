@@ -8,6 +8,7 @@ import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
 import { mark, plan } from './marks.js';
 import { growsFrom } from './offhand.js';
+import { setMusic } from './music.js';
 import { ornament } from './ornament.js';
 import * as roman from './roman.js';
 import * as script from './script.js';
@@ -280,6 +281,7 @@ const isInitial = (text, i) =>
 
 // aspect is the sheet's width over its height
 export function setLines(p, text, aspect) {
+  if (p.hand === 'music') return setMusic(p, text, aspect);
   const hand = handOf(p);
   let n = 0;
   // a stroke, /, starts a new line, and one at the end keeps a single line whole. Without any, the best breaks are
@@ -297,6 +299,7 @@ export function setLines(p, text, aspect) {
           return { ...o, shown: t };
         }),
     )
+    .map((line) => line.filter((o) => o.text))
     .filter((line) => line.length);
   const words = asked.flat(),
     two = p.ink2 && p.ink2 !== 'none',

@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "Happy Birthday!",
   "words": { "lines": ["Happy", "Birthday!"], "mayBreak": false },
   "letters": {

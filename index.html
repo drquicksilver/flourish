@@ -21,12 +21,13 @@
 <div class="row" id="shelf"></div>
 <div class="row grp" id="cards"><span>Set pieces</span></div>
 <div class="row grp" id="arrangements"><span>Arranged</span></div>
+<div class="row grp" id="tunes"><span>Music</span></div>
 <div class="row grp" id="creatures"><span>Creatures</span></div>
 <div class="row grp" id="plants"><span>Plants</span></div>
 <div class="row grp" id="shapes"><span>Shapes</span></div>
 <div class="row grp" id="words"><span>Words</span></div>
 <div class="row grp" id="hands"><span>Hand</span></div>
-<div class="row grp"><span></span><input id="own" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Or type your own" aria-label="Your own words"><small id="hint" hidden>Letters and spaces only for now. A / starts a new line.</small></div>
+<div class="row grp"><span></span><input id="own" maxlength="60" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Or type your own" aria-label="Your own words"><small id="tunehelp" hidden>Clef, key and time, then a colon and the notes. A is a quaver, A2 a crotchet, A4 a minim, A/ a semiquaver, z a rest. Notes that touch are beamed: AB cd. Also ^ sharp, _ flat, = natural, [CEG] chord, (AB) slur, A-A tie, (3ABC triplet, | bar, |: :| repeat, and &amp; for a second stave.</small><small id="hint" hidden>Letters and spaces only for now. A / starts a new line.</small></div>
 <div class="row grp"><span>Flourish</span><button id="surprise">Surprise me</button><button id="another">Try another</button></div>
 <div id="kV"></div>
 <div class="row grp" id="shows"><span>Show</span></div>
@@ -44,7 +45,7 @@
 <div id="composeonly" hidden><div id="kC"></div></div>
 <div class="row grp" id="knots" hidden><span>Knots</span></div>
 <div class="row grp" id="papers"><span>Paper</span></div>
-<div id="cols"><section><h2>Ink and paper</h2><p>Changes redraw what’s on the sheet.</p><div id="kI"></div><div id="kL"></div></section><section><h2>Speed</h2><p>Replays when you let go.</p><div id="kS"></div></section><section><h2>Letter shape</h2><p>Shows the finished word as you drag.</p><div id="scriptonly" hidden><div id="kP"></div></div><div id="decoonly" hidden><div id="kD"></div></div><div id="uncialonly" hidden><div id="kU"></div></div><div id="kF"></div><button id="join" aria-pressed="false">Join the letters</button></section></div>
+<div id="cols"><section><h2>Ink and paper</h2><p>Changes redraw what’s on the sheet.</p><div id="kI"></div><div id="kL"></div></section><section><h2>Speed</h2><p>Replays when you let go.</p><div id="kS"></div></section><section><h2 id="shape">Letter shape</h2><p>Shows the finished word as you drag.</p><div id="scriptonly" hidden><div id="kP"></div></div><div id="decoonly" hidden><div id="kD"></div></div><div id="uncialonly" hidden><div id="kU"></div></div><div id="kF"></div><button id="join" aria-pressed="false">Join the letters</button></section></div>
 <div class="row" style="margin-top:26px"><button id="reset">Reset this version</button><button id="copy">Copy settings as JSON</button></div>
 </main>
 <script type="module" src="src/app.js"></script>

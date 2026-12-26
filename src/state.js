@@ -5,6 +5,7 @@ import { canWrite, compose } from './marks.js';
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
 import { SWASHES } from './swashes.js';
+import { TUNE_LENGTH, asTune, isTune } from './tune.js';
 
 export const FOX = 'The quick brown fox jumps over the lazy dog';
 // the pairs that moved most, or needed a letter to change shape
@@ -34,6 +35,8 @@ export const HANDS = {
   chancery: 'Chancery',
   roman: 'Roman capitals',
 };
+// everything the pen can do: the hands, and music, which has notes in place of letters
+export const WRITING = { ...HANDS, music: 'Music' };
 export const SHOWS = { ink: 'Ink', flat: 'Flat black', dot: 'Dot only', speed: 'Speed as colour' };
 export const CAMS = { whole: 'Whole sheet', follow: 'Follow nib', macro: 'Close-up' };
 export const VIEWS = { one: 'One', two: 'A and B', blind: 'Blind test' };
@@ -47,6 +50,9 @@ export const clean = (v) =>
     .replace(/ +/g, ' ')
     .trim()
     .slice(0, 60);
+// what was typed, as whichever of the two it is meant to be
+export const cleanFor = (hand, v) => (hand === 'music' ? asTune(v) : clean(v));
+export const lengthFor = (hand) => (hand === 'music' ? TUNE_LENGTH : 60);
 // the characters the pen can't write yet, each once
 export const unwritable = (v) => [
   ...new Set([...compose(v)].filter((ch) => !/[\s/\u2018\u2019]/.test(ch) && !canWrite(ch))),
@@ -69,7 +75,7 @@ export const adopt = (into, from) => {
   for (const [k, s] of Object.entries(SLIDERS))
     if (Number.isFinite(from[k])) into[k] = Math.min(s.max, Math.max(s.min, from[k]));
   into.join = !!from.join;
-  if (Object.hasOwn(HANDS, from.hand)) into.hand = from.hand;
+  if (Object.hasOwn(WRITING, from.hand)) into.hand = from.hand;
   if (Object.hasOwn(INKS, from.ink)) into.ink = from.ink;
   if (from.ink2 === 'none' || Object.hasOwn(INKS, from.ink2)) into.ink2 = from.ink2;
   if (from.ink3 === 'none' || Object.hasOwn(INKS, from.ink3)) into.ink3 = from.ink3;
@@ -88,7 +94,11 @@ export function merge(state, saved) {
   adopt(state.A, saved.A);
   adopt(state.B, saved.B);
   if (saved.slot === 'A' || saved.slot === 'B') state.slot = saved.slot;
-  if (Object.hasOwn(WORDS, saved.text)) state.text = saved.text;
+  const { hand } = state[state.slot];
+  if (hand === 'music') {
+    if (typeof saved.text === 'string' && isTune(saved.text)) state.text = asTune(saved.text);
+    else state[state.slot].hand = 'italic';
+  } else if (Object.hasOwn(WORDS, saved.text)) state.text = saved.text;
   else if (typeof saved.text === 'string' && clean(saved.text)) state.text = clean(saved.text);
   if (state.text === FOX.toLowerCase()) state.text = FOX; // saved before there were capitals
   for (const [key, set] of [

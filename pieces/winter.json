@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 3,
+  "drawing": 4,
   "name": "Winter’s Tale",
   "words": { "lines": ["The", "Winter's", "Tale"], "mayBreak": false },
   "letters": {
