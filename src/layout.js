@@ -11,6 +11,7 @@ import * as script from './script.js';
 import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
+import { adorn } from './swashes.js';
 import * as uncial from './uncial.js';
 
 const TALL = 'bdfhijklt'; // letters an f must duck under
@@ -90,6 +91,7 @@ HANDS.deco = {
   pitch: (p) => p.xh * (p.cap * 0.96 + 0.34),
   centred: true,
   inkByLine: true,
+  level: true,
   // a drop line is gold, except that the first ink's later lines take the second ink's
   trim: (p, strokes, pitch) =>
     deco.dropLines(p, strokes, pitch).map((s) => ({
@@ -308,7 +310,16 @@ export function setLines(p, text, aspect) {
   best.rows.forEach((row, r) =>
     row.forEach((o) => (o.slot = two ? (hand.inkByLine ? r : turn++) % (three ? 3 : 2) : 0)),
   );
-  const slides = best.rows.map(() => 0);
+  const slides = best.rows.map(() => 0),
+    lifts = best.rows.map(() => 0);
+  // A line of small capitals alone is shorter than the rest, so it moves up, and so does everything after it, to keep
+  // the same space between all the lines
+  if (hand.level) {
+    const high = best.rows.map((row) =>
+      Math.max(...row.flatMap((o) => o.strokes.flatMap((s) => s.pts.map((q) => q[1])))),
+    );
+    for (let r = 1; r < high.length; r++) lifts[r] = lifts[r - 1] + Math.max(...high) - high[r];
+  }
   best.rows.forEach((row, r) => {
     let ox = hand.centred ? (longest - length(row)) / 2 : 0;
     row.forEach((o, i) => {
@@ -321,7 +332,7 @@ export function setLines(p, text, aspect) {
         // from upright letter coordinates to the sheet; anything else a point carries is left alone
         const put = ([a, b, ...rest]) => [
           at + a + b * k + (b - p.xh / 2) * (kk - k) + slides[r],
-          b + by - r * pitch,
+          b + by - r * pitch + lifts[r],
           ...rest,
         ];
         const heights = s.pts.map(([, b]) => b);
@@ -331,6 +342,8 @@ export function setLines(p, text, aspect) {
           pts: s.pts.map(put),
           put,
           row: r,
+          word: words.indexOf(o),
+          ch: o.text[s.L - o.first],
           merged, // both inks go into it
           slot: merged ? 0 : two && hand.slot ? hand.slot(o.text[s.L - o.first]) : o.slot, // which ink it is written in
           initial: isInitial(o.text, s.L - o.first),
@@ -359,6 +372,7 @@ export function setLines(p, text, aspect) {
     fit.slides.forEach((x, r) => (slides[r] = x + centres[0] - centres[r]));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
+  adorn(p, out);
   const flourishes = hand.flourish(
     growsFrom(p.ornament) || p.ornament === 'composed' ? { ...p, flourish: 0 } : p, // the drawing is the flourish
     out,

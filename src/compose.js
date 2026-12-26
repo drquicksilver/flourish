@@ -579,11 +579,24 @@ export function compose(p, letters) {
     const pts = row.flatMap((s) => s.pts.map(unit)),
       ys = pts.map((q) => q[1]).sort((a, b) => a - b),
       at = (f) => ys[Math.floor(f * (ys.length - 1))];
+    // the middle of the small letters. The top of each letter, from the shortest to the tallest
+    const tops = new Map();
+    for (const s of row) tops.set(s.L, Math.min(tops.get(s.L) ?? Infinity, ...s.pts.map((q) => unit(q)[1])));
+    const sizes = [...tops.values()].sort((a, b) => b - a),
+      foot = at(0.94);
     return {
       x0: Math.min(...pts.map((q) => q[0])),
       x1: Math.max(...pts.map((q) => q[0])),
+      y0: ys[0],
+      y1: ys.at(-1),
       top: at(0.06),
-      foot: at(0.94),
+      foot,
+      middle: (sizes[sizes.length >> 1] + foot) / 2,
+      // how far to either side the letters reach at one height
+      at: (y, about) => {
+        const near = pts.filter((q) => Math.abs(q[1] - y) < about).map((q) => q[0]);
+        return near.length ? [Math.min(...near), Math.max(...near)] : [0, 0];
+      },
     };
   });
   // the biggest of a drawing that fits at one of some places. It starts at the place and heads outwards, and may not
@@ -603,19 +616,15 @@ export function compose(p, letters) {
         }
     return false;
   };
-  // the height nearest to `y`, within a line of the words, where a rule could run from one place to another
-  const tryLine = (from, to, y, { top, foot }) => {
-    for (let d = 0; d < 60; d += 5)
-      for (const v of [y - d, y + d]) {
-        const pts = Array.from({ length: 80 }, (_, i) => from + ((to - from) * i) / 79);
-        if (v > top && v < foot && [-14, 0, 14].every((off) => free(pts.map((x) => [x, v + off])))) return v;
-      }
-    return null;
-  };
+  // whether a pair of rules could run from one place to another at this height
+  const clearLine = (from, to, y) =>
+    Array.from({ length: 80 }, (_, i) => from + ((to - from) * i) / 79).every(
+      (x) => Math.abs(x - from) < 20 || freeOfWords([[x, y - 7], [x, y + 7]]), // prettier-ignore
+    );
   const formal = { panel, ruled, looped, filigree, tucked, arrows, briar, plumes }[plan];
   // prettier-ignore
   if (formal)
-    formal({ w, h, kit, open, lavish, arrange: p.arrange, roll, pick, vary, tools, keep, motif, tryEach, head, vineOn, weave, block, free, claim, rows, fit, tryLine, freeOfWords, sheetPoints, heads: HEADS });
+    formal({ w, h, kit, open, lavish, arrange: p.arrange, roll, pick, vary, tools, keep, motif, tryEach, head, vineOn, weave, block, free, claim, rows, fit, clearLine, freeOfWords, sheetPoints, heads: HEADS });
   else PLAN[plan]();
 
   // Now and then somebody turns up. They keep to the open places near the words

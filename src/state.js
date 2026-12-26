@@ -2,6 +2,7 @@
 import { PLANS, THEMES } from './compose.js';
 import { KNOTS, ORNAMENTS } from './ornament.js';
 import { BLENDS, INKS, PAPERS, SLIDERS, defaults } from './settings.js';
+import { SWASHES } from './swashes.js';
 
 export const FOX = 'The quick brown fox jumps over the lazy dog';
 // the pairs that moved most, or needed a letter to change shape
@@ -573,6 +574,7 @@ export const CARDS = {
       hand: 'book',
       ink: 'olive',
       ink2: 'none',
+      swash: 'some',
       ornament: 'composed',
       plan: 'tucked',
       theme: 'autumn',
@@ -614,6 +616,7 @@ export const CARDS = {
       ink: 'navy',
       ink2: 'claret',
       blend: 'split',
+      swash: 'some',
       ornament: 'composed',
       plan: 'briar',
       theme: 'garden',
@@ -634,6 +637,7 @@ export const CARDS = {
       hand: 'script',
       ink: 'navy',
       ink2: 'none',
+      swash: 'some',
       ornament: 'composed',
       plan: 'plumes',
       theme: 'autumn',
@@ -723,6 +727,7 @@ const mergeSettings = (into, from) => {
   if (Object.hasOwn(ORNAMENTS, from.ornament)) into.ornament = from.ornament;
   if (Object.hasOwn(PLANS, from.plan)) into.plan = from.plan;
   if (Object.hasOwn(THEMES, from.theme)) into.theme = from.theme;
+  if (Object.hasOwn(SWASHES, from.swash)) into.swash = from.swash;
   if (Object.hasOwn(KNOTS, from.knots)) into.knots = from.knots;
   if (Object.hasOwn(BLENDS, from.blend)) into.blend = from.blend;
   if (Object.hasOwn(PAPERS, from.paper)) into.paper = from.paper;
