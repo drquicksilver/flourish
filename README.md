@@ -59,7 +59,10 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/bands.js` | The lines those shapes are drawn with, any of which can follow any path: three inks, a ribbon, a braid, beads, a key pattern | knot |
 | `src/engraving.js` | The engraver's vocabulary: engine turning and rosettes, scallops, shells, swelled rules and hatched shadows | |
 | `src/girih.js` | Star patterns, constructed from polygons by Hankin's method, ready for weaving | |
-| `src/whiplash.js` | Art Nouveau: stems that travel together, part and whip back, and a lily | script, engraving |
+| `src/whiplash.js` | Art Nouveau: stems that travel together, part and whip back, and the flowers they lead to | script, engraving |
+| `src/carry.js` | Carrying a letter's own stroke on into a flourish: where to leave it, steering, and easing the breadth of the line | geometry |
+| `src/grown.js` | Letters that go on growing: a tail that becomes the border and a capital that flowers | whiplash |
+| `src/another.js` | The next arrangement that can be told from this one | layout |
 | `src/emblem.js` | Shields, coronets, laurels and scrolls, and cyphers of two or three letters laced together | script, engraving |
 | `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |
 | `src/frames.js` | The more formal arrangements: a knotwork panel, a ruled frame, a looped wreath, filigree | sprigs, knotwork, plait |

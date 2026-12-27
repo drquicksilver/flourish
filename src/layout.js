@@ -3,6 +3,7 @@ import * as black from './black.js';
 import { book, chancery } from './book.js';
 import * as deco from './deco.js';
 import { isPoint, isSign, roomBeside, setMixed } from './figures.js';
+import { joined } from './carry.js';
 import { cypher } from './emblem.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
@@ -17,7 +18,7 @@ import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 import { adorn } from './swashes.js';
-import { shapeOf } from './shapes.js';
+import { dice, shapeOf } from './shapes.js';
 import * as uncial from './uncial.js';
 
 const TALL = 'bdfhijklt'; // letters an f must duck under
@@ -449,13 +450,13 @@ export function setLines(p, text, aspect) {
     middles.forEach((x, r) => (slides[r] = Math.max(...middles) - x));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
-  // initials in a shield are laced together
+  // initials in a shield are laced together, but not a short name or a number
   const laced =
     p.ornament === 'geometric' &&
     shapeOf(p) === 'shield' &&
     words.length === 1 &&
-    [2, 3].includes(new Set(out.map((s) => s.L)).size);
-  if (laced) out.splice(0, out.length, ...cypher(out, p.xh));
+    /^\p{Lu}{2,3}$/u.test(words[0].shown.normalize('NFC'));
+  if (laced) out.splice(0, out.length, ...cypher(out, p.xh, Math.floor(dice(p.arrange)(71) * 4)));
   adorn(p, out);
   const flourishes = hand.flourish(
     growsFrom(p.ornament) || ['composed', 'geometric'].includes(p.ornament) ? { ...p, flourish: 0 } : p, // the drawing is the flourish
@@ -504,6 +505,11 @@ export function setLines(p, text, aspect) {
     ...s,
     slot: slotOf(s.ink),
   }));
+  // some letters carry on into the ornament, in the same stroke
+  for (const s of new Set((extra.extend || []).map((e) => e.s))) {
+    s.pts = joined(s, extra.extend.filter((e) => e.s === s)); // prettier-ignore
+    s.swashed = true;
+  }
   // finish with one ink before starting the next, gold first
   const turnOf = (s) =>
     s.inOrder ? 9 : s.last ? 8 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;

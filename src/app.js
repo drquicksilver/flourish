@@ -1,4 +1,5 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
+import { another } from './another.js';
 import { RULES } from './bands.js';
 import { PLANS, THEMES, suggest } from './compose.js';
 import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
@@ -26,7 +27,7 @@ import {
   defaults,
   palette,
 } from './settings.js';
-import { SHAPES, SQUARE, suggestShape } from './shapes.js';
+import { SHAPES, SQUARE, suggestShape, takesLine } from './shapes.js';
 import { Sheet } from './sheet.js';
 import {
   CAMS,
@@ -259,7 +260,7 @@ function sync() {
     geometric = p.ornament === 'geometric' && !musical();
   for (const id of ['plans', 'themes']) $(id).hidden = !composed;
   $('outlines').hidden = !geometric;
-  $('rules').hidden = !geometric || p.shape === 'whiplash'; // which has lines of its own
+  $('rules').hidden = !geometric || !takesLine(p);
   $('composeonly').hidden = !composed && !geometric;
   show.knots(p.knots);
   $('knots').hidden = p.ornament !== 'knots' || musical();
@@ -692,10 +693,12 @@ function wire() {
     replay();
   };
   $('another').onclick = () => {
-    const { min, max } = FLOURISH.arrange;
-    set('arrange', settings().arrange < max ? settings().arrange + 1 : min);
     if (!settings().flourish && !['composed', 'geometric'].includes(settings().ornament))
       set('flourish', FLOURISH.flourish.value);
+    const next = another({ ...settings(), ...plain() }, st.text, builtFor, FLOURISH.arrange);
+    if (next === null) return tell('There is only one arrangement of this. Another ornament or shape has more.');
+    tell('');
+    set('arrange', next);
     hold();
     showFinished();
   };

@@ -75,3 +75,15 @@ test('following shows the whole of each ornament while it is drawn', () => {
       }
   }
 });
+
+test('one of a pair of rosettes is seen close to, and the rest from where they show their symmetry', () => {
+  const m = card('hundred'),
+    whole = frame(m, 0, 'whole', W, H).scale,
+    middle = (which) => {
+      const own = m.spans.filter((s) => s.part?.kind === 'rosette' && s.part.which === which),
+        longest = own.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+      return frame(m, (longest.from + longest.to) / 2, 'follow', W, H).scale / whole;
+    };
+  assert.ok(middle(-1) > 1.6, `${middle(-1)}`);
+  assert.ok(middle(1) < 1.1, `${middle(1)}`);
+});

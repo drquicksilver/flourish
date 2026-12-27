@@ -12,8 +12,22 @@ const KINDS = Object.keys(ORNAMENTS).filter(growsFrom);
 const TEXTS = ['Grace', 'Jo', 'Congratulations', 'Happy / Birthday', 'gypsy'];
 const sheet = (ornament, text, changes) => {
   const p = steady({ ornament, ink: 'navy', ...changes }),
-    { strokes } = setLines(p, text, 2);
-  return { p, letters: strokes.filter((s) => !s.inOrder), drawn: strokes.filter((s) => s.inOrder) };
+    { strokes } = setLines(p, text, 2),
+    letters = strokes.filter((s) => !s.inOrder),
+    drawn = strokes.filter((s) => s.inOrder),
+    joined = letters.find((s) => s.swashed);
+  if (!joined) return { p, letters, drawn };
+  // the first line of the drawing is the rest of a letter's stroke. Here they are told apart again
+  const own = joined.upright.map(joined.put),
+    key = ([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`,
+    letter = new Set(own.map(key)),
+    added = joined.pts.filter((q) => !letter.has(key(q)));
+  if (letter.has(key(joined.pts.at(-1)))) added.reverse(); // an s is led into, not out of
+  return {
+    p,
+    letters: letters.map((s) => (s === joined ? { ...s, pts: own } : s)),
+    drawn: [{ ...joined, pts: added, sites: [], first: true }, ...drawn],
+  };
 };
 const each = (check) => {
   for (const kind of KINDS) {
@@ -33,10 +47,11 @@ test('there are nineteen drawings, and only the olive branches and the borders s
 test('each drawing grows out of the last letter, whatever the hand', () => {
   for (const hand of Object.keys(HANDS))
     for (const kind of KINDS.filter(joins)) {
-      const { letters, drawn } = sheet(kind, 'Grace', { hand }),
-        off = exit(letters),
+      const { p, letters, drawn } = sheet(kind, 'Grace', { hand }),
+        off = exit(letters, p.xh),
         [x, y] = drawn[0].pts[0];
-      assert.ok(Math.hypot(x - off.x, y - off.y) < 1e-6, `${kind} in ${hand}`);
+      assert.ok(drawn[0].first, `${kind} in ${hand} is a separate stroke`);
+      assert.ok(Math.hypot(x - off.x, y - off.y) < 0.15 * p.xh, `${kind} in ${hand}`);
       const [u, v] = drawn[0].pts[3];
       assert.ok((u - x) * off.dx + (v - y) * off.dy > 0, 'it carries on the way the letter was going');
     }
@@ -50,13 +65,13 @@ test('in script the drawing leaves from the last letter, not from a dot or a bar
         right = Math.max(
           ...letters.filter((s) => s.row === low && s.sites.some((q) => q.kind === 'end')).map((s) => s.pts.at(-1)[0]),
         );
-      assert.ok(Math.abs(drawn[0].pts[0][0] - right) < 0.01, `${text}: ${drawn[0].pts[0][0]} against ${right}`);
+      assert.ok(Math.abs(drawn[0].pts[0][0] - right) < 0.4 * 4.7, `${text}: ${drawn[0].pts[0][0]} against ${right}`);
     }
 });
 
 test('the nib only opens where it is pulled', () => {
   each((kind, text, { drawn }) => {
-    for (const s of drawn.filter((q) => !q.dot)) {
+    for (const s of drawn.filter((q) => !q.dot && !q.first)) {
       const fine = Math.min(...s.pts.map((q) => q[4]));
       assert.ok(fine > 0.07, `${kind}: a hairline of ${fine}`);
       s.pts.forEach((q, i) => {

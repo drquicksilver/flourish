@@ -1,7 +1,7 @@
 {
   "format": "flourish-piece",
   "version": 1,
-  "drawing": 4,
+  "drawing": 5,
   "name": "Once Upon a Time",
   "words": { "lines": ["Once Upon", "a Time"], "mayBreak": false },
   "letters": {
