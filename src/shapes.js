@@ -38,6 +38,10 @@ const some = (names, f) => {
 export const shapeOf = (p) => (Object.hasOwn(SHAPES, p.shape) && p.shape !== 'surprise' ? p.shape : some(SHAPES, dice(p.arrange)(901))); // prettier-ignore
 export const ruleOf = (p) => (Object.hasOwn(RULES, p.rule) && p.rule !== 'surprise' ? p.rule : some(RULES, dice(p.arrange)(902))); // prettier-ignore
 
+// some shapes have lines of their own, and nowhere for another
+export const takesLine = (p) => p.shape !== 'whiplash' && !(p.shape === 'stars' && p.lavish > ALL_ROUND);
+const ALL_ROUND = 0.5; // a lattice goes the whole way round if it is more lavish than this
+
 const arc = (x, y, r, a, b, n = Math.max(8, Math.ceil((Math.abs(b - a) * r) / 0.05))) =>
   Array.from({ length: n + 1 }, (_, i) => {
     const t = a + ((b - a) * i) / n;
@@ -217,7 +221,15 @@ export function geometric(p, strokes) {
     pick = (list, i) => list[Math.min(list.length - 1, Math.floor(roll(i) * list.length))],
     out = [],
     placed = [];
-  const add = (...list) => out.push(...list.flat());
+  // what is being drawn, for the camera: its name, which others of its kind share, and which of them it is
+  let part = null;
+  const add = (...list) => out.push(...list.flat().map((s) => (part && !s.part ? { ...s, part } : s)));
+  const as = (kind, which, draw) => {
+    const before = part;
+    part = { kind, which };
+    draw();
+    part = before;
+  };
   // everything drawn by `f`, moved, turned over or made smaller
   const put = (f, x, y, k = 1, up = 1) => {
     const list = [];
@@ -227,7 +239,7 @@ export function geometric(p, strokes) {
   // scallops and engine turning belong with a shell, and the rest with rays and steps
   const suits = ['guilloche', 'scallops'].includes(rule) ? ['shell'] : ['rays', 'fan', 'steps', 'peaks'];
   const crown = (x, y, R, up = 1, kind = pick(suits, 21)) => {
-    put((c) => CROWN[kind](c, R), x, y, 1, up);
+    as('crown', Math.sign(y), () => put((c) => CROWN[kind](c, R), x, y, 1, up));
     placed.push({ name: kind, x, y });
   };
   // small solid things where a corner turns. (x, y) is the corner itself, and sx and sy point out of the frame
@@ -384,6 +396,7 @@ export function geometric(p, strokes) {
         knot = mitred(loops).map((l) => l.map(([x, y]) => [(x - n / 2) * S, (y - n / 2) * S]));
       for (const [sx, sy] of DIRECTIONS) {
         const [x, y] = [sx * W, sy * H];
+        part = { kind: 'knot', which: `${sx},${sy}` };
         add(line('gold', [[x - box, y - box], [x + box, y - box], [x + box, y + box], [x - box, y + box], [x - box, y - box]], 0.034)); // prettier-ignore
         add(
           woven(
@@ -393,6 +406,7 @@ export function geometric(p, strokes) {
             edged,
           ),
         );
+        part = null;
         placed.push({ name: 'knot', x, y });
       }
       const gap = box + 0.12,
@@ -440,7 +454,7 @@ export function geometric(p, strokes) {
 
     // stars of eight points in a lattice two deep, all the way round or only at the corners
     stars() {
-      const all = lavish > 0.5,
+      const all = lavish > ALL_ROUND,
         [inW, inH] = [2 * (w + 0.34), 2 * (h + 0.3)];
       // the size of star that comes nearest to fitting a whole number of times both ways
       let S = 0.6,
@@ -492,7 +506,7 @@ export function geometric(p, strokes) {
         x = w + 0.42 + 1.17 * R,
         y = h + 0.36 + wide;
       for (const m of [-1, 1]) {
-        add(rosette(m * x, 0, R, { roll, lavish }));
+        as('rosette', m, () => add(rosette(m * x, 0, R, { roll, lavish })));
         placed.push({ name: 'rosette', x: m * x, y: 0 });
       }
       const half = y - wide > 0.72 * R + 0.2 ? x : w + 0.3;
@@ -552,7 +566,7 @@ export function geometric(p, strokes) {
         for (const x of [-0.3, 0, 0.3]) add(pearl(x ? 'gold' : 'second', x, top + (x ? 0.36 : 0.44), x ? 0.06 : 0.09));
       if (lavish > 0.25) {
         const R = Math.min(1.1, 0.62 * a + 0.2);
-        put((c) => coronet(c, R), 0, top + 0.26);
+        as('crown', 1, () => put((c) => coronet(c, R), 0, top + 0.26));
         placed.push({ name: 'coronet', x: 0, y: top + 0.26 });
       }
       if (lavish > 0.45) add(laurels(a, top, foot, lavish));
@@ -573,9 +587,29 @@ export function geometric(p, strokes) {
     },
   };
   DRAW[shape]();
+  // A border made of many small marks is done a quarter at a time, from the top left, so that there is a corner to watch
+  // instead of a pen that is everywhere at once
+  const quartered = ['frame', 'cartouche'].includes(shape)
+    ? ['scallops', 'key', 'beads', 'braid'].includes(rule)
+    : shape === 'stars' && takesLine({ shape, lavish }) === false;
+  if (quartered) {
+    const wideOf = (s) => {
+        const [a, b] = reach(s.pts, 0),
+          [c, d] = reach(s.pts, 1);
+        return Math.max((b - a) / w, (d - c) / h);
+      },
+      turn = (s) => {
+        if (s.part || wideOf(s) > 0.5) return 0;
+        const [[a, b], [c, d]] = [reach(s.pts, 0), reach(s.pts, 1)];
+        return c + d > 0 ? (a + b < 0 ? 1 : 2) : a + b > 0 ? 3 : 4;
+      };
+    const list = out.map((s) => [turn(s), s]).sort(([a], [b]) => a - b); // which leaves the rest in order
+    out.splice(0, out.length, ...list.map(([n, s]) => (n ? { ...s, part: { kind: 'quarter', which: n } } : s)));
+  }
   return {
-    strokes: out.map(({ ink, pts, last, swift }) => ({
+    strokes: out.map(({ ink, pts, last, swift, part: what }) => ({
       ink,
+      part: what,
       last,
       swift,
       // straight to a stop at each corner, and firmly pressed. What an engine would have turned goes faster

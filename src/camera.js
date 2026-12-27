@@ -60,6 +60,52 @@ function things(spans) {
   return spans.map((_, i) => area[root(i)]);
 }
 
+// Views of ornaments that don't say what their parts are: each thing whole, and several together if they are quickly done
+function gathered(late, stay, size) {
+  const whole = things(late),
+    added = [];
+  let shot;
+  late.forEach((s, i) => {
+    const both = shot && union(shot, whole[i]);
+    if (shot && (shot.to - shot.from < stay || size(both) <= size(shot) * GROW))
+      Object.assign(shot, both, { to: s.to });
+    else added.push((shot = { ...whole[i], from: s.from, to: s.to }));
+  });
+  // nor does it move for the sake of a last moment
+  if (added.length > 1 && added.at(-1).to - added.at(-1).from < stay) {
+    const last = added.pop();
+    Object.assign(added.at(-1), union(added.at(-1), last), { to: last.to });
+  }
+  return added;
+}
+
+// Views of ornaments that do. It stays wide, which shows how they stand together, and moves in on one of them only for a
+// long stretch of work on it alone. Of several of a kind only one gets that: the first that takes about as long as any
+const LONG = 5; // seconds
+function directed(late, m, size) {
+  const areas = new Map(),
+    name = (s) => s.part && `${s.part.kind} ${s.part.which}`,
+    page = { x0: m.x0, x1: m.x1, y0: m.y0, y1: m.y1 },
+    runs = [];
+  for (const s of late) {
+    const n = name(s);
+    if (n) areas.set(n, areas.has(n) ? union(areas.get(n), s) : s);
+    if (n && runs.at(-1)?.name === n) runs.at(-1).to = s.to;
+    else runs.push({ name: n, kind: s.part?.kind, from: s.from, to: s.to });
+  }
+  const fits = ({ name, from, to }) => name && to - from >= LONG && size(areas.get(name)) * 1.3 < size(page),
+    chosen = {};
+  for (const { kind } of runs) {
+    const alike = runs.filter((r) => r.kind === kind && fits(r)),
+      longest = Math.max(...alike.map((r) => r.to - r.from));
+    chosen[kind] = alike.find((r) => r.to - r.from > 0.75 * longest)?.name;
+  }
+  return runs.map((run) => {
+    const { x0, x1, y0, y1 } = fits(run) && chosen[run.kind] === run.name ? areas.get(run.name) : page;
+    return { x0, x1, y0, y1, from: run.from, to: run.to };
+  });
+}
+
 // Shots: stretches of time, each with the area that ought to be in view, one after another without gaps
 function shots(m, mode, size) {
   const { lay, spans } = m,
@@ -95,20 +141,7 @@ function shots(m, mode, size) {
     out.push({ ...box, from: s.from, to: s.to });
   }
   const late = spans.filter((s) => s.row === undefined),
-    whole = things(late);
-  let shot;
-  const added = [];
-  late.forEach((s, i) => {
-    const both = shot && union(shot, whole[i]);
-    if (shot && (shot.to - shot.from < stay || size(both) <= size(shot) * GROW))
-      Object.assign(shot, both, { to: s.to });
-    else added.push((shot = { ...whole[i], from: s.from, to: s.to }));
-  });
-  // nor does it move for the sake of a last moment
-  if (added.length > 1 && added.at(-1).to - added.at(-1).from < stay) {
-    const last = added.pop();
-    Object.assign(added.at(-1), union(added.at(-1), last), { to: last.to });
-  }
+    added = late.some((s) => s.part) ? directed(late, m, size) : gathered(late, stay, size);
   return [...out, ...added].sort((a, b) => a.from - b.from);
 }
 

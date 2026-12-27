@@ -58,7 +58,7 @@ const draws = (sample) => STEP * sample[4];
 // Returns a performance:
 //   path   rows of [x, y, height above the paper, time, speed (-1 in the air), nib turn]
 //   cam    the same without trips to the inkwell, for the camera to follow
-//   spans  when each stroke is written, the letter and row it belongs to, and the area it covers
+//   spans  when each stroke is written, the letter and row or the part of an ornament it belongs to, and the area it covers
 //   verts  triangles for each ink step; times is when each is laid, and slots which ink it is. quick marks hairlines drawn at speed
 //   lay    the layout; x0..y1 is the area it covers; dur is its length in seconds
 // flat moves the pen at one constant speed over the same total writing time
@@ -226,6 +226,7 @@ export function perform(p, text, aspect, flat = false) {
       to: t,
       L: s.L,
       row: s.row,
+      part: s.part,
       line: s.put?.([0, 0])[1], // the height of its baseline
       pts: s.q,
       x0: Math.min(...s.q.map((q) => q[0])) - 0.5,

@@ -449,12 +449,12 @@ export function setLines(p, text, aspect) {
     middles.forEach((x, r) => (slides[r] = Math.max(...middles) - x));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
-  // initials in a shield are laced together
+  // initials in a shield are laced together, but not a short name or a number
   const laced =
     p.ornament === 'geometric' &&
     shapeOf(p) === 'shield' &&
     words.length === 1 &&
-    [2, 3].includes(new Set(out.map((s) => s.L)).size);
+    /^\p{Lu}{2,3}$/u.test(words[0].shown.normalize('NFC'));
   if (laced) out.splice(0, out.length, ...cypher(out, p.xh));
   adorn(p, out);
   const flourishes = hand.flourish(

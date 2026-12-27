@@ -1,5 +1,5 @@
 {
-  "drawing": 4,
+  "drawing": 5,
   "pieces": {
     "christmas": {
       "lines": ["Merry", "Christmas"],
@@ -544,7 +544,7 @@
       "lines": ["Museum of", "Antiquities"],
       "strokes": 179,
       "length": 1007.77,
-      "seconds": 74.61,
+      "seconds": 74.71,
       "left": -7.49,
       "right": 48.15,
       "bottom": -17.71,
@@ -566,7 +566,7 @@
       "lines": ["The", "Alhambra"],
       "strokes": 487,
       "length": 2172.94,
-      "seconds": 110.4,
+      "seconds": 108.95,
       "left": -12.76,
       "right": 52.84,
       "bottom": -21.79,
@@ -577,7 +577,7 @@
       "lines": ["Quill", "& Daughters"],
       "strokes": 486,
       "length": 1205.74,
-      "seconds": 113.25,
+      "seconds": 113.71,
       "left": -8.08,
       "right": 53.35,
       "bottom": -18.3,
