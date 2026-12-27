@@ -53,6 +53,10 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/ornament.js` | Sprigs, holly, deco corners, a knotted frame and filigree, and finding room for them | script, geometry |
 | `src/shapes.js` | Geometric ornament: a shape round the words, such as a frame, a sunburst or a ring, and small solid things where lines meet | bands, plait |
 | `src/bands.js` | The lines those shapes are drawn with, any of which can follow any path: three inks, a ribbon, a braid, beads, a key pattern | knot |
+| `src/engraving.js` | The engraver's vocabulary: engine turning and rosettes, scallops, shells, swelled rules and hatched shadows | |
+| `src/girih.js` | Star patterns, constructed from polygons by Hankin's method, ready for weaving | |
+| `src/whiplash.js` | Art Nouveau: stems that travel together, part and whip back, and a lily | script, engraving |
+| `src/emblem.js` | Shields, coronets, laurels and scrolls, and cyphers of two or three letters laced together | script, engraving |
 | `src/compose.js` | Whole arrangements: a plan, a theme, and chance decided by the arrangement number | everything that draws |
 | `src/frames.js` | The more formal arrangements: a knotwork panel, a ruled frame, a looped wreath, filigree | sprigs, knotwork, plait |
 | `src/figures.js` | Figures, punctuation and the ampersand, for every hand, and how they stand beside its letters | geometry, script |

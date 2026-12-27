@@ -551,6 +551,72 @@
       "top": 18.4,
       "centre": [20.95, -0.28]
     },
+    "hundred": {
+      "lines": ["One", "Hundred"],
+      "strokes": 111,
+      "length": 3326.49,
+      "seconds": 105.13,
+      "left": -21.59,
+      "right": 52.3,
+      "bottom": -15.63,
+      "top": 17.91,
+      "centre": [15.41, -0.88]
+    },
+    "alhambra": {
+      "lines": ["The", "Alhambra"],
+      "strokes": 487,
+      "length": 2172.94,
+      "seconds": 110.4,
+      "left": -12.76,
+      "right": 52.84,
+      "bottom": -21.79,
+      "top": 20.18,
+      "centre": [20.07, -1.15]
+    },
+    "quill": {
+      "lines": ["Quill", "& Daughters"],
+      "strokes": 486,
+      "length": 1205.74,
+      "seconds": 113.25,
+      "left": -8.08,
+      "right": 53.35,
+      "bottom": -18.3,
+      "top": 18.51,
+      "centre": [22.52, -1.65]
+    },
+    "bennet": {
+      "lines": ["Miss Eliza", "Bennet"],
+      "strokes": 26,
+      "length": 2696.49,
+      "seconds": 63.6,
+      "left": -13.3,
+      "right": 56.7,
+      "bottom": -21.96,
+      "top": 19.59,
+      "centre": [22.1, -1.38]
+    },
+    "lily": {
+      "lines": ["Wild", "Lily"],
+      "strokes": 43,
+      "length": 477.41,
+      "seconds": 26.79,
+      "left": -9.02,
+      "right": 31.01,
+      "bottom": -20.88,
+      "top": 20.8,
+      "centre": [10.32, 0.31]
+    },
+    "cypher": {
+      "lines": ["VR"],
+      "strokes": 103,
+      "length": 430.98,
+      "seconds": 32.23,
+      "left": -12.3,
+      "right": 12.04,
+      "bottom": -16.46,
+      "top": 15.64,
+      "centre": [-0.11, -1.55]
+    },
     "ode": {
       "lines": [
         "treble D 4/4: F2 F2 G2 A2 | A2 G2 F2 E2 | D2 D2 E2 F2 | F3 E E4 & bass: [D,A,]8 | [E,A,]8 | [D,A,]4 [A,,A,]4 | [A,,A,]8"

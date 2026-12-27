@@ -3,6 +3,7 @@ import * as black from './black.js';
 import { book, chancery } from './book.js';
 import * as deco from './deco.js';
 import { isPoint, isSign, roomBeside, setMixed } from './figures.js';
+import { cypher } from './emblem.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
 import { scribe } from './letters.js';
@@ -16,6 +17,7 @@ import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 import { adorn } from './swashes.js';
+import { shapeOf } from './shapes.js';
 import * as uncial from './uncial.js';
 
 const TALL = 'bdfhijklt'; // letters an f must duck under
@@ -447,6 +449,13 @@ export function setLines(p, text, aspect) {
     middles.forEach((x, r) => (slides[r] = Math.max(...middles) - x));
     for (const s of out) s.pts = s.upright.map((q) => s.put(q));
   }
+  // initials in a shield are laced together
+  const laced =
+    p.ornament === 'geometric' &&
+    shapeOf(p) === 'shield' &&
+    words.length === 1 &&
+    [2, 3].includes(new Set(out.map((s) => s.L)).size);
+  if (laced) out.splice(0, out.length, ...cypher(out, p.xh));
   adorn(p, out);
   const flourishes = hand.flourish(
     growsFrom(p.ornament) || ['composed', 'geometric'].includes(p.ornament) ? { ...p, flourish: 0 } : p, // the drawing is the flourish
@@ -460,6 +469,8 @@ export function setLines(p, text, aspect) {
   // ornaments come last, once everything they must fit around is in place
   const extra = ornament(p, out),
     inks = palette(p);
+  // every other letter of a cypher is in gold, to tell them apart
+  if (laced && !merged && inks.includes('gold')) for (const s of out) if (s.L % 2) s.slot = inks.indexOf('gold');
   // 'first' and 'second' are whatever inks the words are in
   const slotOf = (name) => {
     if (p.ornament === 'geometric' && name !== 'gold') {
@@ -482,7 +493,9 @@ export function setLines(p, text, aspect) {
           : Math.max(0, inks.indexOf(inks.includes(ink) ? ink : 'gold'));
   };
   const late = [
-    ...(hand.trim && !growsFrom(p.ornament) && p.ornament !== 'composed' ? hand.trim(p, [...out], pitch) : []),
+    ...(!laced && hand.trim && !growsFrom(p.ornament) && p.ornament !== 'composed'
+      ? hand.trim(p, [...out], pitch)
+      : []),
     ...extra.strokes,
   ].map((s) => ({
     pointed: true,

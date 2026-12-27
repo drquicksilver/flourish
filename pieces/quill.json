@@ -1,0 +1,56 @@
+{
+  "format": "flourish-piece",
+  "version": 1,
+  "drawing": 4,
+  "name": "Quill & Daughters",
+  "words": { "lines": ["Quill", "& Daughters"], "mayBreak": false },
+  "letters": {
+    "hand": "roman",
+    "height": 5,
+    "capitals": 1.42,
+    "ascenders": 0.78,
+    "width": 0.54,
+    "spacing": 1.02,
+    "nibAngle": 45,
+    "slant": 7,
+    "archFrom": 0.45,
+    "joined": false,
+    "unevenness": 0.1,
+    "swashes": null,
+    "scriptSlope": 31,
+    "scriptWeight": 0.76,
+    "decoWeight": 0.14,
+    "decoDropLines": 0.05
+  },
+  "ink": {
+    "first": "gall",
+    "second": null,
+    "third": null,
+    "together": "apart",
+    "wash": 0.5,
+    "strength": 0.8,
+    "wetness": 1,
+    "perDip": 130,
+    "dryingTime": 4
+  },
+  "paper": {
+    "kind": "smooth",
+    "thirst": 0.25,
+    "feathering": 0.06,
+    "roughness": 0.25,
+    "pencilLines": 0,
+    "lightFrom": 125
+  },
+  "ornament": {
+    "kind": "geometric",
+    "plan": "surprise",
+    "theme": "garden",
+    "shape": "cartouche",
+    "rule": "scallops",
+    "lavishness": 0.8,
+    "knots": "panels",
+    "flourishes": 0,
+    "seed": 2
+  },
+  "pen": { "speed": 90, "slowOnCurves": 0.33, "ease": 1.6, "upstrokes": 1.2, "settle": 0.02, "inTheAir": 5 }
+}

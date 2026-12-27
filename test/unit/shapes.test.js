@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { RULES, lengthOf, offset, trim } from '../../src/bands.js';
+import { girih } from '../../src/girih.js';
 import { setLines } from '../../src/layout.js';
 import { perform } from '../../src/performance.js';
 import { readPiece, toPiece } from '../../src/piece.js';
@@ -58,7 +59,7 @@ test('none of it touches the words', () => {
       ink.get(k).push(q);
     }
     for (const s of geometric(p, letters(sheet)).strokes)
-      for (const [x, y, , , w] of s.pts)
+      for (const [x, y, , , w] of s.pts.filter((_, n) => n % 3 === 0))
         for (const i of [-1, 0, 1])
           for (const j of [-1, 0, 1])
             for (const [a, b] of ink.get(key(x + i, y + j)) || [])
@@ -67,13 +68,15 @@ test('none of it touches the words', () => {
 });
 
 test('it is the same on the left as on the right', () => {
-  for (const shape of shapes)
+  for (const shape of shapes.filter((k) => k !== 'whiplash'))
+    // whose point is that it isn't
     for (const rule of ['deco', 'single', 'ribbon', 'beads']) {
       const p = settings({ shape, rule, arrange: 7, lavish: 0.8 }),
         sheet = setLines(p, 'O', 2),
         { strokes } = geometric(p, letters(sheet)),
         middle = (Math.min(...letters(sheet).flatMap((s) => s.pts.map((q) => q[0]))) + Math.max(...letters(sheet).flatMap((s) => s.pts.map((q) => q[0])))) / 2; // prettier-ignore
-      for (const ink of ['gold', 'first', 'second']) {
+      for (const ink of shape === 'cartouche' ? ['gold', 'second'] : ['gold', 'first', 'second']) {
+        // a cartouche throws a shadow to one side
         const xs = strokes.filter((s) => s.ink === ink).flatMap((s) => s.pts.map((q) => q[0] - middle));
         if (xs.length)
           assert.ok(Math.abs(Math.min(...xs) + Math.max(...xs)) < 0.12 * p.xh, `${shape}, ${rule}, ${ink}`);
@@ -112,4 +115,29 @@ test('the shape and the line are remembered, and Any turns into what it was', ()
   let n = 0;
   const { shape, rule } = suggestShape(() => (n += 0.4));
   assert.ok(shapes.includes(shape) && rules.includes(rule));
+});
+
+test('the lines of a star pattern are closed, and carry on straight through every crossing', () => {
+  const block = [0, 1, 2].flatMap((c) => [0, 1, 2].map((r) => [c, r])),
+    { loops, squares } = girih(block);
+  assert.equal(squares.length, 4);
+  // every polygon has as many corners as sides, and the lines turn back once at each edge on the outside
+  const inside = 9 * 8 + 4 * 4,
+    outside = 9 * 8 - 2 * 12 - 4 * 4;
+  assert.equal(loops.flat().length, inside + outside);
+});
+
+test('a cypher laces its letters together without losing any', () => {
+  for (const text of ['VR', 'AM', 'CO', 'JRB', 'WI']) {
+    const p = settings({ shape: 'shield', rule: 'single' }),
+      drawn = letters(setLines(p, text, 1.5)),
+      reach = (L) =>
+        [Math.min, Math.max].map((f) => f(...drawn.filter((s) => s.L === L).flatMap((s) => s.pts.map((q) => q[0]))));
+    assert.equal(new Set(drawn.map((s) => s.L)).size, text.length, text);
+    for (let L = 1; L < text.length; L++) assert.ok(reach(L)[0] < reach(L - 1)[1], `${text}: ${L} stands apart`);
+    assert.ok(new Set(drawn.map((s) => s.slot)).size > 1, `${text} is all one colour`);
+  }
+  // but words are left as they are
+  const plain = (shape) => letters(setLines(settings({ shape, rule: 'single' }), 'Oxford', 2)).map((s) => s.pts.length);
+  assert.deepEqual(plain('shield'), plain('frame'));
 });

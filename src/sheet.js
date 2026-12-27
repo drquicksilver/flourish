@@ -169,7 +169,7 @@ export class Sheet {
     g.activeTexture(g.TEXTURE0);
     g.disable(g.BLEND);
     while (t - this.simT >= 0.002 && left-- > 0) {
-      const dt = stepOf(m.times, this.simT, t, LONG),
+      const dt = stepOf(m.times, this.simT, t, LONG, m.quick),
         n0 = countUpTo(m.times.length, (i) => m.times[i], this.simT),
         n1 = countUpTo(m.times.length, (i) => m.times[i], this.simT + dt);
       // only the part of the sheet that can still be wet needs work

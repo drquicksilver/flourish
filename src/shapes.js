@@ -3,7 +3,11 @@
 //
 // Everything is in x-heights from the middle of the words, which reach `w` to either side and `h` up and down.
 import { BREADTH, RULES, band, diamond, disc, edged, line, offset, square, trim, window, woven } from './bands.js';
+import { coronet, laurels, scroll, shieldPath } from './emblem.js';
+import { pearl, rosette, shadow, shell, swelled } from './engraving.js';
+import { girih, khatam } from './girih.js';
 import { design, flipX, flipY, mitred, rectangle } from './plait.js';
+import { whiplash } from './whiplash.js';
 
 const TURN = 2 * Math.PI;
 export const SHAPES = {
@@ -14,6 +18,11 @@ export const SHAPES = {
   stripes: 'Speed lines',
   knots: 'Knotted corners',
   ring: 'Ring',
+  stars: 'Star lattice',
+  rosettes: 'Engraved rosettes',
+  cartouche: 'Cartouche',
+  shield: 'Shield',
+  whiplash: 'Whiplash',
 };
 
 const dice = (arrange) => (i) => {
@@ -77,6 +86,8 @@ const SUITS = {
   braid: ['round'],
   beads: ['round', 'cut'],
   key: ['square'],
+  guilloche: ['round'],
+  scallops: ['square'],
 };
 
 // ---- Crowns: what stands in the middle of a line. Drawn standing on (0, 0), `R` tall, and turned over for below
@@ -173,6 +184,8 @@ const CROWN = {
   },
 };
 
+CROWN.shell = shell;
+
 // half a disc standing on the line, filled from the top down
 const half = (ink, r) => ({
   ink,
@@ -211,7 +224,9 @@ export function geometric(p, strokes) {
     f({ add: (...some) => list.push(...some.flat()), roll, lavish });
     add(list.map((s) => ({ ...s, pts: s.pts.map(([a, b, c]) => [x + a * k, y + b * k * up, c]) })));
   };
-  const crown = (x, y, R, up = 1, kind = pick(Object.keys(CROWN), 21)) => {
+  // scallops and engine turning belong with a shell, and the rest with rays and steps
+  const suits = ['guilloche', 'scallops'].includes(rule) ? ['shell'] : ['rays', 'fan', 'steps', 'peaks'];
+  const crown = (x, y, R, up = 1, kind = pick(suits, 21)) => {
     put((c) => CROWN[kind](c, R), x, y, 1, up);
     placed.push({ name: kind, x, y });
   };
@@ -261,7 +276,8 @@ export function geometric(p, strokes) {
       add(band(rule, path, true, { arms: DIRECTIONS.map((_, i) => armAt(i, W, H, style, z)) }));
       for (const [sx, sy] of DIRECTIONS) {
         jewel(sx * W, sy * H, sx, sy, style, z);
-        if (rule === 'key') add(window(sx * (W - wide / 2), sy * (H - wide / 2), 0.13, 'second'));
+        if (rule === 'key' || rule === 'scallops')
+          add(window(sx * (W - wide / 2), sy * (H - wide / 2), 0.13, 'second'));
         if (rule === 'ribbon' && style === 'square') add(diamond('gold', sx * (W - 0.44), sy * (H - 0.44), 0.08));
       }
       placed.push({ name: 'frame', x: 0, y: H });
@@ -287,7 +303,8 @@ export function geometric(p, strokes) {
         const arm = armAt(i, W, H, style, z, rx, ry);
         add(band(rule, arm));
         jewel(sx * W, sy * H, sx, sy, style, z);
-        if (rule === 'key') add(window(sx * (W - wide / 2), sy * (H - wide / 2), 0.13, 'second'));
+        if (rule === 'key' || rule === 'scallops')
+          add(window(sx * (W - wide / 2), sy * (H - wide / 2), 0.13, 'second'));
         // both ends finish with something small
         for (const [x, y] of [arm[0], arm.at(-1)]) {
           const along = Math.abs(Math.abs(y) - H) < 1e-6,
@@ -309,7 +326,7 @@ export function geometric(p, strokes) {
         y = h + 0.34 + wide;
       add(band(rule, [[half, y], [-half, y]])); // prettier-ignore
       for (const m of [-1, 1]) add(diamond('second', m * (half + 0.2), y - (rule === 'deco' ? 0 : wide / 2), 0.09)); // prettier-ignore
-      crown(0, y + 0.03, R, 1, pick(['rays', 'fan', 'rays', 'steps'], 21));
+      crown(0, y + 0.03, R, 1, suits.length > 1 ? pick(['rays', 'fan', 'rays', 'steps'], 21) : 'shell');
       // the same line under the words, turned over and not as long
       const low = 0.62 * half;
       add(band(rule, [[-low, -y], [low, -y]])); // prettier-ignore
@@ -420,14 +437,149 @@ export function geometric(p, strokes) {
       for (const m of [-1, 1]) wing(m * (cx + R + 0.26), 0, m, circle ? 1.1 + 1.3 * lavish : 0.7 + 0.5 * lavish);
       if (lavish > 0.6) for (const m of [-1, 1]) add(diamond('second', 0, m * (R + 0.34), 0.11), [-0.28, 0.28].map((x) => diamond('gold', x, m * (R + 0.28), 0.06))); // prettier-ignore
     },
+
+    // stars of eight points in a lattice two deep, all the way round or only at the corners
+    stars() {
+      const all = lavish > 0.5,
+        [inW, inH] = [2 * (w + 0.34), 2 * (h + 0.3)];
+      // the size of star that comes nearest to fitting a whole number of times both ways
+      let S = 0.6,
+        least = 1e9;
+      for (let size = 0.58; size <= 0.8; size += 0.005) {
+        const spare = [inW, inH].reduce((a, v) => a + (Math.ceil(v / size) * size - v), 0) + Math.abs(size - 0.68);
+        if (spare < least) [least, S] = [spare, size];
+      }
+      const [nx, ny] = [inW, inH].map((v) => Math.max(1, Math.ceil(v / S)) + 4),
+        arm = Math.max(2, Math.min(4, Math.floor((Math.min(nx, ny) - 1) / 2))),
+        out2 = ([c, r]) => [Math.min(c, nx - 1 - c), Math.min(r, ny - 1 - r)],
+        cells = Array.from({ length: nx * ny }, (_, i) => [i % nx, Math.floor(i / nx)]).filter((q) => {
+          const [c, r] = out2(q);
+          return Math.min(c, r) < 2 && (all || Math.max(c, r) < arm);
+        }),
+        at = ([a, b]) => [(a - (nx - 1) / 2) * S, (b - (ny - 1) / 2) * S],
+        { loops, stars, squares } = girih(cells);
+      add(
+        woven(
+          loops.map((l) => ['gold', l.map(at)]),
+          0.085 * S,
+          0.02,
+          (ink, pieces, wide) => pieces.map((pts) => line(ink, pts, wide, { swift: true })),
+        ),
+      );
+      for (const q of stars) {
+        const [c, r] = out2(q);
+        add(khatam((c + r) % 2 ? 'first' : 'second', ...at(q), 0.2 * S));
+      }
+      for (const q of squares) add(diamond('third', ...at(q), 0.075 * S));
+      const [W, H] = [(nx * S) / 2, (ny * S) / 2];
+      placed.push({ name: 'stars', x: 0, y: H });
+      const box = (x, y) => [[-x, -y], [x, -y], [x, y], [-x, y], [-x, -y]]; // prettier-ignore
+      if (all) {
+        add(line('gold', box(W + 0.08, H + 0.08), 0.045), line('first', box(W + 0.16, H + 0.16), FINE));
+        add(line('gold', box(W - 2 * S - 0.07, H - 2 * S - 0.07), 0.03));
+        return;
+      }
+      // the line runs between the corners
+      const [gx, gy] = [W - arm * S - 0.16, H - arm * S - 0.16],
+        [ex, ey] = [W - S + wide / 2, H - S + wide / 2];
+      if (gx > 0.4) add(band(rule, [[-gx, -ey], [gx, -ey]]), band(rule, [[gx, ey], [-gx, ey]])); // prettier-ignore
+      if (gy > 0.4) add(band(rule, [[ex, -gy], [ex, gy]]), band(rule, [[-ex, gy], [-ex, -gy]])); // prettier-ignore
+    },
+
+    // a medallion of engine turning at each side, and a line above and below, as on a banknote
+    rosettes() {
+      const R = Math.min(1.9, Math.max(1, 0.78 * h + 0.25)) * (0.86 + 0.2 * lavish),
+        x = w + 0.42 + 1.17 * R,
+        y = h + 0.36 + wide;
+      for (const m of [-1, 1]) {
+        add(rosette(m * x, 0, R, { roll, lavish }));
+        placed.push({ name: 'rosette', x: m * x, y: 0 });
+      }
+      const half = y - wide > 0.72 * R + 0.2 ? x : w + 0.3;
+      add(band(rule, [[half, y], [-half, y]]), band(rule, [[-half, -y], [half, -y]])); // prettier-ignore
+      for (const [sx, sy] of DIRECTIONS) add(pearl('gold', sx * (half + 0.15), sy * (y - wide / 2), 0.06));
+      if (lavish > 0.7) crown(0, y + 0.04, 0.55 + 0.3 * lavish);
+    },
+
+    // a plate with ears, that stands out from the paper and throws a shadow
+    cartouche() {
+      const round = (W, H) => {
+        // a quarter, from the middle of the right side to the middle of the top
+        const q = [[W + 0.22, 0], [W + 0.2, 0.22 * H], [W + 0.02, 0.5 * H], [W + 0.02, H - 0.34], [W - 0.34, H], [0.62 * W, H], [0.34 * W, H], [0.16 * W, H + 0.14], [0, H + 0.2]]; // prettier-ignore
+        const up = q.slice(1, -1),
+          pts = [q[0], ...up, q.at(-1), ...up.map(([a, b]) => [-a, b]).reverse(), [-q[0][0], 0], ...up.map(([a, b]) => [-a, -b]), [0, -q.at(-1)[1]], ...up.map(([a, b]) => [a, -b]).reverse()]; // prettier-ignore
+        let list = pts;
+        for (let k = 0; k < 3; k++)
+          list = list.flatMap((a, i) => {
+            const b = list[(i + 1) % list.length];
+            return [[0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]]; // prettier-ignore
+          });
+        return [...list, list[0]];
+      };
+      let W = Math.max(1.6, w + 0.36 + wide),
+        H = Math.max(1.2, h + 0.36 + wide),
+        path = round(W, H);
+      for (let i = 0; i < 30 && !offset(path, wide, true).every(([x, y]) => clear(x, y) > 0.3); i++) path = round((W += 0.05), (H += 0.05)); // prettier-ignore
+      add(band(rule, path, true), shadow(path, 0.1, 0.12 + 0.12 * lavish));
+      placed.push({ name: 'cartouche', x: 0, y: H });
+      if (lavish > 0.3) crown(0, H + 0.17, 0.55 + 0.45 * lavish);
+      // the foot answers with a swelled rule and pearls
+      const y = -H - 0.62;
+      add(swelled('first', 0, y, Math.min(1.5, 0.6 * W), 0.09), [-1, 1].map((m) => pearl('gold', m * (Math.min(1.5, 0.6 * W) + 0.12), y, 0.05))); // prettier-ignore
+    },
+
+    shield() {
+      let a = Math.max(1.15, w + 0.34 + wide),
+        top = h + 0.42 + wide,
+        foot = -h - 0.7 - wide,
+        path = shieldPath(a, top, foot);
+      for (let i = 0; i < 60 && !offset(path, wide + 0.14, true).every(([x, y]) => clear(x, y) > 0.3); i++) path = shieldPath((a += 0.03), top, (foot -= 0.05)); // prettier-ignore
+      add(line('second', offset(path, -0.1, true), FINE));
+      if (wide < 0.28) add(band(rule, path, true));
+      else {
+        // a pattern goes down each side and along the top, and leaves the corners empty
+        const n = path.length - 1,
+          ear = path.reduce((best, [x, y], i) => (x > 0 && x + y > path[best][0] + path[best][1] ? i : best), 1),
+          right = trim(path.slice(0, ear + 1), 0.42, 0.42 + wide / 2),
+          over = trim(path.slice(ear, n - ear + 1), 0.4 + wide / 2);
+        add(line('gold', path, 0.03), line('gold', offset(path, wide + 0.14, true), FINE));
+        const inside = (pts) => offset(pts, 0.07);
+        if (right) add(band(rule, inside(right)), band(rule, inside(right.map(([x, y]) => [-x, y]).reverse())));
+        if (over) add(band(rule, inside(over)));
+      }
+      placed.push({ name: 'shield', x: 0, y: top });
+      if (lavish <= 0.25)
+        for (const x of [-0.3, 0, 0.3]) add(pearl(x ? 'gold' : 'second', x, top + (x ? 0.36 : 0.44), x ? 0.06 : 0.09));
+      if (lavish > 0.25) {
+        const R = Math.min(1.1, 0.62 * a + 0.2);
+        put((c) => coronet(c, R), 0, top + 0.26);
+        placed.push({ name: 'coronet', x: 0, y: top + 0.26 });
+      }
+      if (lavish > 0.45) add(laurels(a, top, foot, lavish));
+      if (lavish > 0.7) add(scroll(foot - 0.72, Math.max(1, 0.8 * a)));
+    },
+
+    whiplash() {
+      // it stands back until none of it is in the way of the letters
+      for (let more = 0; more < 1.6; more += 0.08) {
+        const list = [],
+          marks = [];
+        whiplash({ add: (some) => list.push(...some), w: w + more, h: h + more * 0.7, roll, lavish, placed: marks });
+        if (more < 1.5 && !list.every((s) => s.pts.every(([x, y, c]) => clear(x, y) > 0.13 + c / 2))) continue;
+        add(list);
+        placed.push(...marks);
+        return;
+      }
+    },
   };
   DRAW[shape]();
   return {
-    strokes: out.map(({ ink, pts, last }) => ({
+    strokes: out.map(({ ink, pts, last, swift }) => ({
       ink,
       last,
-      // straight to a stop at each corner, and firmly pressed
-      pts: dense(pts).map(([x, y, wd]) => [mx + x * X, my + y * X, 0, 1.2, wd * X]),
+      swift,
+      // straight to a stop at each corner, and firmly pressed. What an engine would have turned goes faster
+      pts: dense(pts).map(([x, y, wd]) => [mx + x * X, my + y * X, 0, swift ? 3 : 1.2, wd * X]),
     })),
     placed: placed.map((o) => ({ ...o, x: mx + o.x * X, y: my + o.y * X })),
   };
