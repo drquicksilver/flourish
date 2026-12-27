@@ -555,7 +555,7 @@ function wire() {
   const named = (key) => INKS[key].label.toLowerCase(),
     faint = () => {
       const { paper, ink, dark } = settings();
-      return contrast(INKS[ink], paper, dark) < 1.8
+      return contrast(INKS[ink], paper, dark) < 1.5
         ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. `
         : '';
     },
