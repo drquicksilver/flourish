@@ -20,6 +20,7 @@ import {
 import { SHIELDS, coronet, laurels, scroll, shieldPath, stars as starCrest } from './emblem.js';
 import { EDGES, ROSETTES, TWISTS, pearl, rosette, shadow, shell, swelled } from './engraving.js';
 import { girih, khatam, starOf } from './girih.js';
+import { carried } from './carry.js';
 import { grown } from './grown.js';
 import { design, flipX, flipY, mitred, rectangle } from './plait.js';
 import { FLOWERS, whiplash } from './whiplash.js';
@@ -256,6 +257,7 @@ export function geometric(p, strokes) {
     band = (name, path, closed, more) =>
       bandOf(name, path, closed, { twist: pick(TWISTS, 104), edge: pick(EDGES, 80), ...more }),
     out = [],
+    extend = [], // letters whose strokes carry on into the ornament
     placed = [];
   // what is being drawn, for the camera: its name, which others of its kind share, and which of them it is
   let part = null;
@@ -659,20 +661,44 @@ export function geometric(p, strokes) {
 
     // stems that begin where the pen left a letter
     grown() {
-      const own = strokes.map(({ L, ch, row, pointed, pts: q }) => ({
-        ...{ L, ch, row: row || 0, pointed },
-        pts: q.map(([x, y, , , c]) => [(x - mx) / X, (y - my) / X, (c || 0) / X]),
+      const own = strokes.map((s) => ({
+        ...s,
+        row: s.row || 0,
+        base: s.put ? (s.put([0, 0])[1] - my) / X : -h,
+        pts: s.pts.map(([x, y, turn, ease, c = 0]) => [(x - mx) / X, (y - my) / X, turn, ease, c / X]),
       }));
+      // nothing further off than this matters, so only the letters nearby need looking at
+      const FAR = 0.5,
+        squares = new Map(),
+        key = (x, y) => Math.floor(x / FAR) * 8192 + Math.floor(y / FAR);
+      for (const [x, y] of words)
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++) {
+            const k = key(x + i * FAR, y + j * FAR);
+            if (!squares.has(k)) squares.set(k, []);
+            squares.get(k).push([x, y]);
+          }
+      const clear = (x, y) => {
+        let d = FAR * FAR;
+        for (const [a, b] of squares.get(key(x, y)) || []) d = Math.min(d, (a - x) ** 2 + (b - y) ** 2);
+        return Math.sqrt(d);
+      };
       const flower = pick(Object.keys(FLOWERS), 86);
-      for (let more = 0; more < 1; more += 0.1) {
+      for (let more = 0; more < 1.3; more += 0.1) {
         const list = [],
           marks = [];
-        const free = grown({ add: (some) => list.push(...some), w: w + more, h: h + 0.6 * more, letters: own, rows, clear, lavish, placed: marks, flower }); // prettier-ignore
-        if (!free && more < 0.9) continue;
+        const carry = grown({ add: (some) => list.push(...some), w: w + more, h: h + 0.7 * more, letters: own, rows, clear, roll, lavish, placed: marks, flower }); // prettier-ignore
+        if (!carry) continue;
         add(list);
         placed.push(...marks);
+        for (const { from, path, width } of carry) {
+          const s = strokes[own.indexOf(from.s)];
+          extend.push({ s, from, pts: carried(p, s, from, path.map(([x, y]) => [mx + x * X, my + y * X]), (t) => width(t) * X) }); // prettier-ignore
+        }
         return;
       }
+      // nothing would grow there, so there are only stems round about
+      DRAW.whiplash();
     },
 
     whiplash() {
@@ -717,11 +743,11 @@ export function geometric(p, strokes) {
     out.splice(0, out.length, ...list.map(([n, s]) => (n ? { ...s, part: { kind: 'quarter', which: n } } : s)));
   }
   return {
-    strokes: out.map(({ ink, pts, last, next, swift, part: what }) => ({
+    extend,
+    strokes: out.map(({ ink, pts, last, swift, part: what }) => ({
       ink,
       part: what,
       last,
-      next,
       swift,
       // straight to a stop at each corner, and firmly pressed. What an engine would have turned goes faster
       pts: dense(pts).map(([x, y, wd]) => [mx + x * X, my + y * X, 0, swift ? 3 : 1.2, wd * X]),

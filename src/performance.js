@@ -74,7 +74,7 @@ export function perform(p, text, aspect, flat = false) {
     let acc = 0;
     for (let i = 1; i < s.pts.length; i++) {
       // points may carry a nib turn of their own, how freely the pen moves there (0 to 1),
-      // for a pointed pen, how wide the line is, and how much extra ink is left there (1 for twice as much)
+      // for a pointed pen, how wide the line is (for a broad one, how far it is lifted), and how much extra ink is left there (1 for twice as much)
       let [ax, ay, at = s.turn || 0, af = 0, aw = 0] = s.pts[i - 1];
       const [bx, by, bt = s.turn || 0, bf = 0, bw = 0, bc = 0] = s.pts[i];
       let d = Math.hypot(bx - ax, by - ay);
@@ -242,8 +242,10 @@ export function perform(p, text, aspect, flat = false) {
   path.push([last[0] + 0.5, last[1] + 0.8, 1, t + 0.3, -1, was]);
   // each step inks the exact area swept by the nib: the convex hull of its two positions
   const nibs = {},
-    nibFor = (turn) => (nibs[Math.round(turn * 4)] ||= nibCorners(nibAngle(p, turn))),
-    verts = new Float32Array(ink.length * 48),
+    // a broad nib that is being lifted touches the paper with less of its edge
+    nibFor = (turn, lift = 0) =>
+      (nibs[`${Math.round(turn * 4)} ${Math.round(lift * 240)}`] ||= nibCorners(nibAngle(p, turn), Math.max(0.08, 1 - Math.round(lift * 240) / 240))); // prettier-ignore
+  const verts = new Float32Array(ink.length * 48),
     times = new Float32Array(ink.length),
     slots = new Uint8Array(ink.length),
     quick = new Uint8Array(ink.length),
@@ -251,14 +253,14 @@ export function perform(p, text, aspect, flat = false) {
   ink.forEach(([a, b, tt, sp, film, tw, outline, slot, since, swift], i) => {
     slots[i] = slot;
     quick[i] = swift;
-    const nib = nibFor(tw);
+    const nib = nibFor(tw, outline ? 0 : b[4]);
     const h = convexHull(
       outline || [...nib.map((n) => [a[0] + n[0], a[1] + n[1]]), ...nib.map((n) => [b[0] + n[0], b[1] + n[1]])],
     );
     // which part of the nib each corner of the outline lies under, from -1 to 1
     const along = outline ? [a[1] - b[1], b[0] - a[0]] : [nib[1][0] - nib[0][0], nib[1][1] - nib[0][1]],
       l = Math.hypot(...along) || 1,
-      half = outline ? Math.max(0.05, b[4] / 2) : 0.5;
+      half = outline ? Math.max(0.05, b[4] / 2) : Math.max(0.05, (1 - b[4]) / 2);
     const across = (v) => ((v[0] - b[0]) * along[0] + (v[1] - b[1]) * along[1]) / l / half;
     let o = i * 48,
       c = i * VERTS;

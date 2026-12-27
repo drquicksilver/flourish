@@ -91,7 +91,8 @@ function poppy(x, y, a, R, add) {
 // Bells that hang from a stem which bows over: each a flared cup with three tips
 function bells(x, y, a, R, add) {
   const side = Math.cos(a) < 0 ? -1 : 1,
-    bow = flow([[x, y], [x + side * 0.4 * R, y + 0.16 * R], [x + side * 0.86 * R, y + 0.02 * R], [x + side * 1.12 * R, y - 0.36 * R]]); // prettier-ignore
+    // it carries on the way the stem was going, and then bows
+    bow = [[x, y], ...smooth([[x, y], [x + side * 0.42 * R, y + (0.15 + 0.1 * Math.sin(a)) * R], [x + side * 0.88 * R, y + 0.02 * R], [x + side * 1.12 * R, y - 0.36 * R]], [Math.cos(a), Math.sin(a)])]; // prettier-ignore
   add(stroke('first', bow, (t) => 0.034 - 0.014 * t));
   for (const [share, size] of [
     [0.42, 0.82],
@@ -102,7 +103,7 @@ function bells(x, y, a, R, add) {
     const [u, v] = bow[Math.min(bow.length - 1, Math.floor(share * bow.length))],
       k = size * R * 0.8,
       go = (dx, dy) => [u + side * dx * k, v - dy * k];
-    add(stroke('second', [go(0, 0.02), go(0.02, 0.3), go(0.03, 0.62)], (t) => 0.02 + 0.5 * k * Math.sin(Math.PI * 0.68 * t) ** 0.62)); // prettier-ignore
+    add(stroke('second', flow([go(0, 0.02), go(0.02, 0.3), go(0.03, 0.62)]), (t) => 0.02 + 0.5 * k * Math.sin(Math.PI * 0.68 * t) ** 0.62)); // prettier-ignore
     for (const m of [-1, 0, 1]) add(stroke('second', flow([go(m * 0.13, 0.42), go(m * 0.24, 0.72), go(m * 0.44, 0.92)]), (t) => 0.018 + 0.15 * k * (1 - t))); // prettier-ignore
     add(pearl('gold', ...go(0.02, 0.98), 0.045));
   }
@@ -141,7 +142,7 @@ export function whiplash({ add, w, h, roll, lavish, placed, flower }) {
   put(stroke('first', near, (t) => 0.026 + 0.16 * bump(t, 0.45, 0.17)));
   put(stroke('gold', beside(part(near, 0.05, 0.86), (t) => 0.09 + 0.13 * Math.sin(Math.PI * t) ** 2), (t) => 0.018 + 0.025 * Math.sin(Math.PI * t))); // prettier-ignore
   const [fx, fy, fa] = [...near.at(-1), spot(near, 0.99)[2]];
-  FLOWERS[flower](fx, fy, fa * 0.55 + 0.3, R, put);
+  FLOWERS[flower](fx, fy, flower === 'bells' ? fa : fa * 0.55 + 0.3, R, put);
   placed.push({ name: flower, x: flip * fx, y: fy });
   // leaves and buds where the stems have room for them, all on the outside
   const leaves = [[near, 0.2, 1, 0.75], [near, 0.62, 1, 0.8], [long, 0.13, -1, 0.72], [long, 0.3, -1, 0.85], [long, 0.56, -1, 0.7], [long, 0.7, -1, 0.62]]; // prettier-ignore

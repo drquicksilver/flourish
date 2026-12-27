@@ -3,6 +3,7 @@ import * as black from './black.js';
 import { book, chancery } from './book.js';
 import * as deco from './deco.js';
 import { isPoint, isSign, roomBeside, setMixed } from './figures.js';
+import { joined } from './carry.js';
 import { cypher } from './emblem.js';
 import { flourish } from './flourish.js';
 import { radians, wander } from './geometry.js';
@@ -504,21 +505,14 @@ export function setLines(p, text, aspect) {
     ...s,
     slot: slotOf(s.ink),
   }));
+  // some letters carry on into the ornament, in the same stroke
+  for (const s of new Set((extra.extend || []).map((e) => e.s))) {
+    s.pts = joined(s, extra.extend.filter((e) => e.s === s)); // prettier-ignore
+    s.swashed = true;
+  }
   // finish with one ink before starting the next, gold first
   const turnOf = (s) =>
-    s.next
-      ? -1
-      : s.inOrder
-        ? 9
-        : s.last
-          ? 8
-          : s.ink === 'gold'
-            ? 0
-            : s.ink === 'second'
-              ? 1
-              : s.ink === 'first'
-                ? 2
-                : 3 + s.slot;
+    s.inOrder ? 9 : s.last ? 8 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;
   late
     .map((s, i) => [s, i])
     .sort(([a, i], [b, j]) => turnOf(a) - turnOf(b) || i - j)

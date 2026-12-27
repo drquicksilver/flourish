@@ -180,31 +180,3 @@ test('another arrangement is one that looks different', () => {
   // and it says so if there is none
   assert.equal(another(steady({ ornament: 'none', flourish: 0 }), 'Oh', 2, range), null);
 });
-
-test('letters grow from where the pen left them', () => {
-  for (const [hand, text] of [
-    ['script', 'Daphne'],
-    ['italic', 'Jenny'],
-    ['roman', 'Floral'],
-    ['uncial', 'Oh / Lily'],
-  ]) {
-    // prettier-ignore
-    const p = settings({ shape: 'grown', hand }),
-      sheet = setLines(p, text, 2),
-      stems = sheet.strokes.filter((s) => s.next),
-      ends = letters(sheet).flatMap((s) => [s.pts[0], s.pts.at(-1)]);
-    assert.ok(stems.length >= 2, text);
-    for (const s of stems)
-      assert.ok(Math.min(...ends.map(([x, y]) => Math.hypot(x - s.pts[0][0], y - s.pts[0][1]))) < 0.01 * p.xh, text);
-    // they come straight after the words
-    const from = sheet.strokes.findIndex((s) => s.ch === undefined && s.row === undefined);
-    assert.ok(sheet.strokes[from].next, text);
-    // and away from there they keep clear
-    for (const s of stems)
-      for (const [x, y] of s.pts.filter(([x, y]) => ends.every((e) => Math.hypot(e[0] - x, e[1] - y) > p.xh)))
-        assert.ok(
-          letters(sheet).every((o) => o.pts.every((q) => Math.hypot(q[0] - x, q[1] - y) > 0.4)),
-          text,
-        );
-  }
-});

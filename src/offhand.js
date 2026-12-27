@@ -1,5 +1,6 @@
 // Offhand flourishing: birds and ferns drawn with a pointed pen, growing out of the last letter written.
 import { chain, corners, lace, seal } from './borders.js';
+import { carried, leaves } from './carry.js';
 import { butterfly, hummingbird, koi, peacock, swan, swift } from './creatures.js';
 import { heart, nautilus, windrose } from './curios.js';
 import { wander } from './geometry.js';
@@ -30,19 +31,29 @@ const BORDERS = { chain, seal, corners, lace };
 export const joins = (kind) => growsFrom(kind) && !BORDERS[kind] && !DRAWINGS[kind].centred;
 export const growsFrom = (kind) => Object.hasOwn(DRAWINGS, kind) || Object.hasOwn(BORDERS, kind);
 
-// Where the pen leaves the last letter and which way it is going: the end of its exit stroke if it has one,
-// or else the point furthest to the right
-export function exit(strokes) {
+// Where the pen leaves the last letter and which way it is going: near the end of the stroke that goes furthest to the
+// right, before it closes, if there is one going that way. (An s begins on the right,
+// so there the drawing leads into the letter instead.) Otherwise the point furthest to the right, and then `from` is
+// missing, since nothing can be carried on
+export function exit(strokes, X = 5) {
   const end = Math.max(...strokes.map((s) => s.L)),
     // script runs many letters into one stroke, and goes back for dots and bars, but marks where the word ran out
     ran = strokes.filter((s) => s.sites?.some((site) => site.kind === 'end' && site.letter >= end)),
     last = ran.length ? ran : strokes.filter((s) => s.L === end),
-    out = last.filter((s) => s.flick).sort((a, b) => b.pts.at(-1)[0] - a.pts.at(-1)[0])[0];
-  if (out) {
-    const [a, b] = [out.pts.at(-6) || out.pts[0], out.pts.at(-1)],
-      l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    if (b[0] > a[0]) return { x: b[0], y: b[1], dx: (b[0] - a[0]) / l, dy: (b[1] - a[1]) / l };
-  }
+    ends = last
+      .filter((s) => !s.mark)
+      .flatMap((s) => [false, true].flatMap((start) => leaves(s, start, X)))
+      .filter((e) => Math.abs(Math.atan2(Math.sin(e.heading), Math.cos(e.heading))) < 1.35),
+    liking = (e) =>
+      e.x / X -
+      0.6 * e.cut -
+      0.3 * Math.max(0, Math.abs(e.bend) * X - 2) -
+      14 * Math.max(0, e.thinner - 0.004) -
+      (e.start ? 0.9 : 0.25) * Math.abs(Math.sin(e.heading)) -
+      0.5 * +e.start,
+    best = ends.reduce((a, b) => (!a || liking(b) > liking(a) ? b : a), null),
+    right = Math.max(...last.flatMap((s) => s.pts.map((q) => q[0])));
+  if (best && best.x > right - 0.9 * X) return { x: best.x, y: best.y, dx: Math.cos(best.heading), dy: Math.sin(best.heading), from: best }; // prettier-ignore
   const [x, y] = last.flatMap((s) => s.pts).reduce((a, b) => (b[0] > a[0] ? b : a));
   return { x, y, dx: 0.98, dy: 0.2 };
 }
@@ -65,7 +76,7 @@ export function offhand(p, letters) {
       ? [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, (x0 + x1) / 2, (y0 + y1) / 2]
       : [box[2], below ? box[3] : box[1], x1, below ? y0 : y1],
     put = ([x, y]) => [wx + (x - bx) * k, wy - (y - by) * k],
-    off = exit(letters),
+    off = exit(letters, p.xh),
     from = [bx + (off.x - wx) / k, by - (off.y - wy) / k],
     { pen, dot, done } = sketch(put, k, Math.max(1, k / 0.06) ** 0.8); // a bigger drawing has a bolder line
   // carry on from the letter in the direction its last stroke was going
@@ -74,6 +85,18 @@ export function offhand(p, letters) {
     return curve(from, [from[0] + off.dx * reach, from[1] - off.dy * reach], handle, to);
   };
   draw({ pen, dot, go, w: (x1 - x0) / k, h: (y1 - y0) / k, vary: (i) => wander(i, p.arrange + 90), few: (n) => n });
-  const strokes = done();
-  return { strokes, placed: [{ name: p.ornament, x: strokes[0].pts[0][0], y: strokes[0].pts[0][1] }] };
+  const strokes = done(),
+    [first] = strokes,
+    start = { name: p.ornament, x: first.pts[0][0], y: first.pts[0][1] },
+    s = off.from?.s;
+  // the first line of the drawing is the rest of the letter's last stroke, if that is in the same ink
+  const same = s && !s.slot && !s.merged && (first.ink || 'first') === 'first' && !first.rake,
+    meets = Math.hypot(start.x - off.x, start.y - off.y) < 0.1;
+  if (centred || !same || !meets) return { strokes, placed: [start] };
+  const width = (t) => first.pts[Math.min(first.pts.length - 1, Math.round(t * (first.pts.length - 1)))][4];
+  return {
+    strokes: strokes.slice(1),
+    placed: [start],
+    extend: [{ s, from: off.from, pts: carried(p, s, off.from, first.pts, width) }],
+  };
 }
