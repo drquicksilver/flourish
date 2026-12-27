@@ -21,6 +21,7 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, take the second for each initial and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
+- **Papers** differ in what they're made of, not just in colour. Each has a texture of its own and its own way of taking ink: it ribs on laid paper, stands on vellum, runs along the fibres of mulberry and papyrus, blooms on raw xuan, and creeps wherever foxed paper has lost its size. Indigo is for gold.
 - **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.
 - **Composition** (script): lines are centred, slide a little and close up until each sits in the gaps of the one above. All the flourishes are then chosen together, so none repeats and the piece stays balanced.
 - **Ornaments** are drawn with the same pen, in up to three more inks. Each is tried at many places, angles and sizes, and goes where it fits a gap, faces outwards and keeps the sides even.
@@ -80,7 +81,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/state.js` | What's on the bench, and reading saved settings safely | settings |
 | `src/trace.js` | The speed graph | |
 | | | |
-| `src/paper.js` | The paper texture | browser |
+| `src/paper.js` | A texture for each kind of paper | browser |
 | `src/shaders.js` | Ink physics (`STEP`) and how it looks (`SHOW`) | |
 | `src/sheet.js` | Runs the simulation and draws it | WebGL 2 |
 | `src/controls.js` | Builds the buttons and sliders | browser |
@@ -106,6 +107,12 @@ Whether a letter is beautiful still needs an eye. `tools/pair-sheet.js` draws wo
 
 ```
 node tools/pair-sheet.js "AV To Ty Qu/ra ro sz ff" sheet.svg
+```
+
+`tools/paper-sheet.js` does the same for papers, with the real ink. Without a graphics card it takes about a minute for each:
+
+```
+node tools/paper-sheet.js out/ '{"text":"ink","close":7,"x":6,"y":3}' kozo xuan
 ```
 
 ## Publishing

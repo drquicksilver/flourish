@@ -1,10 +1,10 @@
 // Sheet: runs the ink simulation on a canvas and draws it.
-import { inkGrid, stepOf } from './grid.js';
+import { coarser, inkGrid, stepOf } from './grid.js';
 import { frame } from './camera.js';
 import { STEP as LONG, countUpTo, nibAngle, nibCorners } from './geometry.js';
-import { TILE, paperTile } from './paper.js';
+import { paperTile } from './paper.js';
 import { penAt } from './performance.js';
-import { INKS, PAPERS, palette } from './settings.js';
+import { INKS, PAPERS, palette, paperOf } from './settings.js';
 import { FILM, FLAT, GEO, GEO_TINT, QUAD, SHOW, STEP as INK_STEP } from './shaders.js';
 
 export class Sheet {
@@ -57,12 +57,23 @@ export class Sheet {
     g.enableVertexAttribArray(0);
     this.P = g.createTexture();
     g.bindTexture(g.TEXTURE_2D, this.P);
-    g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, TILE, TILE, 0, g.RGBA, g.UNSIGNED_BYTE, paperTile());
-    g.generateMipmap(g.TEXTURE_2D);
     g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
     this.T = [];
     this.simT = 0;
     this.k = 0;
+  }
+  // the paper that is chosen now, with its texture ready to use
+  paper() {
+    const g = this.g,
+      paper = paperOf(this.p.paper),
+      { data, size, nibs } = paperTile(paper.pulp);
+    if (this.pulp !== paper.pulp) {
+      this.pulp = paper.pulp;
+      g.bindTexture(g.TEXTURE_2D, this.P);
+      g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, size, size, 0, g.RGBA, g.UNSIGNED_BYTE, data);
+      g.generateMipmap(g.TEXTURE_2D);
+    }
+    return { ...paper, across: nibs };
   }
   set(m, p) {
     this.m = m;
@@ -81,7 +92,7 @@ export class Sheet {
       m = this.m,
       org = [m.x0 - 1, m.y0 - 0.8],
       ext = [m.x1 - m.x0 + 2, m.y1 - m.y0 + 1.6];
-    const { W, H, dens } = inkGrid(ext, this.p.bleed, this.budget, this.gridLimit);
+    const { W, H, dens } = inkGrid(ext, this.p.bleed, this.budget, this.gridLimit, coarser(paperOf(this.p.paper)));
     this.dens = dens;
     this.org = org;
     this.ext = ext;
@@ -162,14 +173,16 @@ export class Sheet {
     if (this.stale || t < this.simT - 0.01) this.grid();
     if (!this.canSim) return 0;
     if (t - this.simT < 0.002) return 0;
+    g.activeTexture(g.TEXTURE0);
     const { W, H, dens, org, ext } = this,
-      wetFor = p.dry * 2.4 + 1;
+      paper = this.paper(),
+      { reach } = paper,
+      wetFor = p.dry * 2.4 * (1 + Math.max(reach, paper.weak * 0.5)) + 1;
     let left = limit;
     g.viewport(0, 0, W, H);
-    g.activeTexture(g.TEXTURE0);
     g.disable(g.BLEND);
     while (t - this.simT >= 0.002 && left-- > 0) {
-      const dt = stepOf(m.times, this.simT, t, LONG),
+      const dt = stepOf(m.times, this.simT, t, LONG, 1 / paper.steps),
         n0 = countUpTo(m.times.length, (i) => m.times[i], this.simT),
         n1 = countUpTo(m.times.length, (i) => m.times[i], this.simT + dt);
       // only the part of the sheet that can still be wet needs work
@@ -190,7 +203,7 @@ export class Sheet {
       if (a > c) continue;
       const dx = W / ext[0],
         dy = H / ext[1],
-        pad = 1.6 + 1.6 * p.bleed,
+        pad = 1.6 + 1.6 * Math.max(p.bleed, reach),
         X = Math.max(0, Math.floor((a - pad - org[0]) * dx)),
         Y = Math.max(0, Math.floor((b - pad - org[1]) * dy));
       g.enable(g.SCISSOR_TEST);
@@ -246,7 +259,10 @@ export class Sheet {
       g.uniform2f(u.ext, ...ext);
       g.uniform1f(u.dt, dt);
       g.uniform1f(u.kf, Math.min(0.22, 6.5 * sc * dt));
-      g.uniform1f(u.kp, Math.min(0.5, (0.5 + 22 * p.bleed) * sc * dt));
+      g.uniform1f(u.kp, Math.min(0.5 - 0.37 * reach, (0.5 + 22 * p.bleed) * (1 + reach) * sc * dt));
+      g.uniform1f(u.carried, paper.carry);
+      g.uniform2f(u.grain, ...paper.grain);
+      for (const k of ['across', 'reach', 'weak', 'pool', 'between']) g.uniform1f(u[k], paper[k]);
       for (const k of ['tooth', 'soak', 'bleed', 'dry']) g.uniform1f(u[k], p[k]);
       this.quad();
       this.k = 1 - this.k;
@@ -303,6 +319,8 @@ export class Sheet {
         g.useProgram(this.flat.p);
         g.uniform4f(this.flat.u.v, ...V);
       };
+    g.activeTexture(g.TEXTURE0);
+    const paper = show === 'ink' ? this.paper() : null;
     flat();
     const ang = (p.light * Math.PI) / 180,
       Lx = Math.cos(ang),
@@ -310,8 +328,7 @@ export class Sheet {
       wet = sim && lag < 0.6;
     g.disable(g.BLEND);
     if (show === 'ink') {
-      const u = this.show.u,
-        B = PAPERS[p.paper].colour;
+      const u = this.show.u;
       g.useProgram(this.show.p);
       [wet ? this.T[this.k].t : null, this.P, wet ? this.T[this.k].c : null, wet ? this.T[this.k].i : null].forEach(
         (x, i) => {
@@ -337,7 +354,9 @@ export class Sheet {
         inks.flatMap((ink) => [...(ink.body || [0, 0, 0]), ink.opaque || 0]),
       );
       g.uniform4f(u.metal, ...inks.map((ink) => ink.metal || 0));
-      g.uniform3f(u.base, ...B);
+      g.uniform3f(u.base, ...paper.colour);
+      g.uniform3f(u.stain, ...paper.stain);
+      for (const k of ['across', 'cloud', 'fibre']) g.uniform1f(u[k], paper[k]);
       g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, m.lay.unruled ? 0 : p.lines);
       g.uniform1f(u.tooth, p.tooth);
       g.uniform1f(u.strength, p.dark);

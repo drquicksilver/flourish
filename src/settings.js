@@ -100,12 +100,114 @@ export const INKS = {
   claret: { label: 'Claret', absorb: [2.3, 5.6, 4.6], pale: 0.08 },
   gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
 };
-// feel: the ink sliders that choosing this paper sets
+// feel: the ink sliders that choosing this paper sets.
+// The rest belongs to the paper and isn't on a slider. What is left out comes from PLAIN.
 export const PAPERS = {
   smooth: { label: 'Hot-pressed', colour: [0.955, 0.945, 0.915], feel: { tooth: 0.25, soak: 0.25, bleed: 0.06 } },
   rough: { label: 'Rough rag', colour: [0.93, 0.905, 0.85], feel: { tooth: 0.85, soak: 0.45, bleed: 0.12 } },
   thirsty: { label: 'Blotting', colour: [0.93, 0.925, 0.9], feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 } },
+  // ribbed by the wires of the mould, so ink settles in the furrows
+  laid: {
+    label: 'Laid',
+    colour: [0.9, 0.84, 0.705],
+    feel: { tooth: 0.6, soak: 0.35, bleed: 0.08 },
+    pulp: 'laid',
+    pool: 0.9,
+    cloud: 0.15,
+  },
+  // skin, not paper: no fibres to creep along, so ink stands on it and dries slowly to a dark rim
+  vellum: {
+    label: 'Vellum',
+    colour: [0.89, 0.79, 0.6],
+    feel: { tooth: 0.15, soak: 0.05, bleed: 0 },
+    pulp: 'vellum',
+    pool: 0.35,
+    cloud: 0.2,
+    stain: [0.8, 0.7, 0.55],
+  },
+  // long mulberry fibres in a thin sheet: ink runs out along them as whiskers
+  kozo: {
+    label: 'Mulberry',
+    colour: [0.925, 0.88, 0.775],
+    feel: { tooth: 0.3, soak: 1, bleed: 0.94 },
+    pulp: 'kozo',
+    reach: 0.75,
+    steps: 120,
+    carry: 0.72,
+    cloud: 0.06,
+    fibre: 0.055,
+  },
+  // raw rice paper: no size at all, and fibres too fine to see
+  xuan: {
+    label: 'Raw xuan',
+    colour: [0.94, 0.925, 0.88],
+    feel: { tooth: 0.2, soak: 1.8, bleed: 1 },
+    pulp: 'xuan',
+    reach: 1,
+    steps: 120,
+    carry: 0.5,
+    cloud: 0.08,
+  },
+  // strips of reed laid across each other: ink creeps along the upper ones
+  papyrus: {
+    label: 'Papyrus',
+    colour: [0.72, 0.505, 0.25],
+    feel: { tooth: 0.55, soak: 0.8, bleed: 0.55 },
+    pulp: 'papyrus',
+    reach: 0.6,
+    steps: 60,
+    grain: [2.2, 0.12],
+    between: 0.05,
+    cloud: 0.42,
+    fibre: -0.28,
+    stain: [0.62, 0.5, 0.36],
+  },
+  kraft: {
+    label: 'Kraft',
+    colour: [0.5, 0.29, 0.135],
+    feel: { tooth: 0.45, soak: 0.7, bleed: 0.4 },
+    pulp: 'kraft',
+    cloud: 0.16,
+    fibre: 0.22,
+    stain: [0.5, 0.42, 0.36],
+  },
+  // old paper whose size has perished in spots, and ink spreads wherever it finds one
+  foxed: {
+    label: 'Foxed',
+    colour: [0.86, 0.75, 0.545],
+    feel: { tooth: 0.35, soak: 0.35, bleed: 0.08 },
+    pulp: 'foxed',
+    steps: 60,
+    weak: 1.4,
+    cloud: 0.16,
+    stain: [0.72, 0.5, 0.29],
+  },
+  // dyed and burnished, for gold
+  indigo: {
+    label: 'Indigo',
+    colour: [0.012, 0.02, 0.07],
+    feel: { tooth: 0.2, soak: 0.15, bleed: 0.02 },
+    pulp: 'indigo',
+    cloud: 0.7,
+    fibre: 0.7,
+  },
 };
+export const PLAIN = {
+  pulp: 'wove', // which texture, in paper.js
+  reach: 0, // how much further than feathering alone the damp spreads, from 0 to 1
+  steps: 30, // of the ink to a second. Damp can only cross a cell or so in one, so quick papers need more
+  weak: 0, // how thirsty the paper is where its size has failed
+  carry: 0.85, // how much of its ink the damp takes along; the less, the paler the halo
+  between: 0.1, // how readily damp crosses from one fibre to the next; along them it is 1.9
+  grain: [1, 1], // how readily damp moves across the sheet, and up and down it
+  pool: 0, // how much ink settles into the hollows
+  cloud: 0.035, // how blotchy the colour is
+  fibre: 0.02, // how much lighter the fibres are; less than nothing for darker
+  stain: [1, 1, 1], // the colour of spots, as a share of the paper's
+};
+export const paperOf = (key) => ({ ...PLAIN, ...PAPERS[key] });
+// black ink can't be seen on a dark sheet: only paint that covers it can
+export const isDark = (key) => Math.max(...PAPERS[key].colour) < 0.1;
 
 // Ways of using two inks. All but the first put both of them into the same strokes
 export const BLENDS = {

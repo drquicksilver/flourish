@@ -2,17 +2,19 @@ import { countUpTo } from './geometry.js';
 
 // Paper units -> simulation cells. Keep cells square up to rounding:
 // diffusion uses a single density, while rasterisation uses the actual viewport.
-export function inkGrid([width, height], bleed, budget, limit) {
-  const dens = Math.min(64 - 32 * bleed, Math.sqrt(budget / (width * height)), limit / width, limit / height);
+// Damp crosses a cell at a time, so it gets further in coarser ones, which paper with failed size needs. This is how many fewer cells there are to a nib
+export const coarser = ({ weak }) => 18 * weak;
+export function inkGrid([width, height], bleed, budget, limit, fewer = 0) {
+  const dens = Math.min(64 - 32 * bleed - fewer, Math.sqrt(budget / (width * height)), limit / width, limit / height);
   return { dens, W: Math.max(1, Math.round(width * dens)), H: Math.max(1, Math.round(height * dens)) };
 }
 
-// How long the next step of the ink should be, going from `now` towards `until`. It is a thirtieth of a second at most,
+// How long the next step of the ink should be, going from `now` towards `until`. It is `longest` at most,
 // and less if the pen is quick: ink that goes down more than about a quarter of a nib at a time dries in bands across the stroke.
 // `times` says when each piece of the line was drawn, and they are all `long` nib widths long
 export const FURTHEST = 0.25;
-export function stepOf(times, now, until, long) {
-  const dt = Math.min(1 / 30, until - now),
+export function stepOf(times, now, until, long, longest = 1 / 30) {
+  const dt = Math.min(longest, until - now),
     most = Math.max(1, Math.round(FURTHEST / long));
   let i = countUpTo(times.length, (i) => times[i], now),
     last = now;

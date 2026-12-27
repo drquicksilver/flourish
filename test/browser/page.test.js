@@ -319,6 +319,11 @@ for (const [paper, hand] of [
   ['smooth', 'italic'],
   ['rough', 'italic'],
   ['thirsty', 'italic'],
+  ['vellum', 'italic'],
+  ['kozo', 'italic'],
+  ['xuan', 'italic'],
+  ['papyrus', 'italic'],
+  ['foxed', 'italic'],
   ['smooth', 'script'],
 ])
   test(`ink stays sane, and dries, for ${hand} on ${paper} paper`, { timeout: 240_000 }, async (t) => {

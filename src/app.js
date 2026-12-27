@@ -17,6 +17,8 @@ import {
   INKS,
   LOOK,
   PAPERS,
+  isDark,
+  paperOf,
   SCRIPT,
   SPEED,
   UNCIAL,
@@ -124,7 +126,9 @@ let t = 0,
   slow = 0;
 function end() {
   const after =
-    st.show === 'ink' ? Math.min(9, 2.5 + 1.4 * settings().dry) : { whole: 0, follow: 1.5, macro: 2.4 }[st.cam];
+    st.show === 'ink'
+      ? Math.min(9, 2.5 + 1.4 * settings().dry) * (1 + 0.4 * paperOf(settings().paper).reach)
+      : { whole: 0, follow: 1.5, macro: 2.4 }[st.cam];
   return Math.max(...models.map((m) => m.dur)) + after;
 }
 
@@ -544,11 +548,21 @@ function wire() {
   const set = (key, value) => {
     settings()[key] = value;
   };
+  // on a dark sheet only paint shows, and choosing ink that vanishes looks like a fault
+  const warn = () => {
+    const { paper, ink } = settings();
+    tell(
+      isDark(paper) && !INKS[ink].opaque
+        ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. Try gold or vermilion.`
+        : '',
+    );
+  };
   show.inks = choices('inks', labels(INKS), (key) => {
     // a new colour only needs painting again, unless it changes which slot the other inks are in
     const others = () => palette(settings()).slice(1).join(),
       before = others();
     set('ink', key);
+    warn();
     if (others() !== before) rebuildInPlace();
     else {
       save();
@@ -596,6 +610,7 @@ function wire() {
   });
   show.papers = choices('papers', labels(PAPERS), (key) => {
     Object.assign(settings(), { paper: key }, PAPERS[key].feel);
+    warn();
     rebuildInPlace();
     sync();
   });
