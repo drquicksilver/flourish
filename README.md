@@ -72,7 +72,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/rules.js` | Ruled ornaments that use the space beside short lines | script |
 | `src/strokes.js` | Curves, places along them, and ways to swell | |
 | `src/performance.js` | Pen speed, lifts and dips, and the ink outline | layout |
-| `src/camera.js` | Which part of the sheet to show | performance |
+| `src/camera.js` | Which part of the sheet to show. Following is planned ahead, so it never has to chase the nib | nothing (it is given a performance) |
 | `src/cards.js` | The set pieces | |
 | `src/piece.js` | A piece as a document, and reading one back. The format is described in `pieces/README.md` | compose, state |
 | `src/shelf.js` | The pieces kept in this browser | |

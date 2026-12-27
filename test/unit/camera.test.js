@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { frame } from '../../src/camera.js';
 import { penAt, perform } from '../../src/performance.js';
+import { CARDS } from '../../src/cards.js';
+import { defaults } from '../../src/settings.js';
 import { FOX } from '../../src/state.js';
 import { steady } from './helpers.js';
 
@@ -31,5 +33,45 @@ test('following ends on the whole sheet', () => {
   for (const mode of ['follow', 'macro']) {
     const last = frame(m, m.dur + 5, mode, W, H);
     for (const key of ['x', 'y', 'scale']) assert.ok(Math.abs(last[key] - whole[key]) < 1e-6, `${mode} ${key}`);
+  }
+});
+
+const card = (key) => perform({ ...defaults(), ...CARDS[key].set }, CARDS[key].text, W / H);
+
+for (const key of ['styles', 'rosa', 'museum', 'turca'])
+  for (const mode of ['follow', 'macro'])
+    test(`${mode} moves gently and keeps the nib in view through ${key}`, () => {
+      const m = card(key),
+        dt = 1 / 30;
+      let before, speed;
+      for (let t = 0; t < m.dur + 4; t += dt) {
+        const now = frame(m, t, mode, W, H),
+          [px, py, , , writing] = penAt(m, Math.min(t, m.dur));
+        if (writing > 0) {
+          assert.ok(Math.abs(px - now.x) * now.scale <= W / 2, `off the side at ${t.toFixed(2)}s`);
+          assert.ok(Math.abs(py - now.y) * now.scale <= H / 2, `off the top or bottom at ${t.toFixed(2)}s`);
+        }
+        if (before) {
+          // in widths of the sheet a second
+          const v = ['x', 'y'].map((k) => ((now[k] - before[k]) * now.scale) / W / dt);
+          if (speed) {
+            const change = Math.hypot(v[0] - speed[0], v[1] - speed[1]) / dt;
+            assert.ok(change < (mode === 'follow' ? 1.5 : 15), `a jolt of ${change.toFixed(1)} at ${t.toFixed(2)}s`);
+          }
+          speed = v;
+        }
+        before = now;
+      }
+    });
+
+test('following shows the whole of each ornament while it is drawn', () => {
+  for (const key of ['hotel', 'peacock', 'windrose', 'grapes']) {
+    const m = card(key);
+    for (const s of m.spans.filter((s) => s.row === undefined))
+      for (const t of [s.from, (s.from + s.to) / 2, s.to]) {
+        const { x, y, scale } = frame(m, t, 'follow', W, H);
+        assert.ok(Math.max(x - s.x0, s.x1 - x) * scale <= W / 2 + 1, `${key} at ${t.toFixed(1)}s`);
+        assert.ok(Math.max(y - s.y0, s.y1 - y) * scale <= H / 2 + 1, `${key} at ${t.toFixed(1)}s`);
+      }
   }
 });

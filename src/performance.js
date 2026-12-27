@@ -58,6 +58,7 @@ const draws = (sample) => STEP * sample[4];
 // Returns a performance:
 //   path   rows of [x, y, height above the paper, time, speed (-1 in the air), nib turn]
 //   cam    the same without trips to the inkwell, for the camera to follow
+//   spans  when each stroke is written, the letter and row it belongs to, and the area it covers
 //   verts  triangles for each ink step; times is when each is laid, and slots which ink it is
 //   lay    the layout; x0..y1 is the area it covers; dur is its length in seconds
 // flat moves the pen at one constant speed over the same total writing time
@@ -122,7 +123,8 @@ export function perform(p, text, aspect, flat = false) {
   if (flat) for (const s of strokes) s.v.fill(len / time);
   // timeline rows: x, y, height above the paper, time, speed
   const path = [],
-    ink = [];
+    ink = [],
+    spans = [];
   let t = 0,
     last = null,
     load = 1,
@@ -190,7 +192,8 @@ export function perform(p, text, aspect, flat = false) {
     const set = Math.max(0.02, p.pause);
     path.push([sx, sy, last ? 0.3 : 0.5, t + set * 0.3, -1]);
     t += set;
-    const touch = path.length;
+    const touch = path.length,
+      began = t;
     s.q.forEach((a, i) => {
       if (i) t += (2 * STEP) / (s.v[i] + s.v[i - 1]);
       path.push([a[0], a[1], 0, t, s.v[i], a[2]]);
@@ -215,6 +218,19 @@ export function perform(p, text, aspect, flat = false) {
             s.merged ? (p.blend === 'loaded' ? since : used) : -1, // how far it has written since that ink was taken
           ]);
       }
+    });
+    const reach = Math.max(0, ...(s.rake || []).map(Math.abs));
+    spans.push({
+      from: began,
+      to: t,
+      L: s.L,
+      row: s.row,
+      line: s.put?.([0, 0])[1], // the height of its baseline
+      pts: s.q,
+      x0: Math.min(...s.q.map((q) => q[0])) - 0.5,
+      x1: Math.max(...s.q.map((q) => q[0])) + 0.5,
+      y0: Math.min(...s.q.map((q) => q[1])) - 0.5 - reach,
+      y1: Math.max(...s.q.map((q) => q[1])) + 0.5 + reach,
     });
     // in the air, the hand turns the nib ready for the next stroke
     for (let i = from; i < touch; i++) path[i][5] = was + ((s.q[0][2] - was) * (i - from + 1)) / (touch - from);
@@ -265,6 +281,7 @@ export function perform(p, text, aspect, flat = false) {
   return {
     path,
     cam,
+    spans,
     verts,
     times,
     slots,
