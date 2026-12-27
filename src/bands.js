@@ -3,6 +3,7 @@
 //
 // Distances are in x-heights, with y upwards. A band lies on the left of its path, so a path that runs anticlockwise
 // has its bands inside it. Every stroke is { ink, pts: [x, y, width] }.
+import { scallops, turnedBand } from './engraving.js';
 import { interlace } from './knot.js';
 
 const TURN = 2 * Math.PI;
@@ -14,9 +15,11 @@ export const RULES = {
   braid: 'Braid',
   beads: 'Bead and reel',
   key: 'Key pattern',
+  guilloche: 'Guilloché',
+  scallops: 'Scallops',
 };
 // how much room each needs beside its path
-export const BREADTH = { deco: 0.26, single: 0.02, ribbon: 0.2, braid: 0.46, beads: 0.3, key: 0.5 };
+export const BREADTH = { deco: 0.26, single: 0.02, ribbon: 0.2, braid: 0.46, beads: 0.3, key: 0.5, guilloche: 0.5, scallops: 0.42 }; // prettier-ignore
 const FINE = 0.026;
 
 // ---- Paths
@@ -41,7 +44,10 @@ export function offset(pts, d, closed = false) {
       k = 1 / Math.max(0.35, 1 + s[0] * t[0] + s[1] * t[1]);
     return [q[0] - (s[1] + t[1]) * k * d, q[1] + (s[0] + t[0]) * k * d];
   });
-  return closed ? [...out, out[0]] : out;
+  if (!closed) return out;
+  // where a curved path turns more tightly than that, the new one would loop over itself
+  const kept = n > 40 ? out.filter(([x, y]) => list.every(([a, b]) => Math.hypot(a - x, b - y) > Math.abs(d) * 0.96)) : out; // prettier-ignore
+  return [...kept, kept[0]];
 }
 // a path without some of its beginning and end
 export function trim(pts, from, to = from) {
@@ -307,6 +313,25 @@ const BAND = {
       out.push(line('first', foot, 0.046));
     }
     return out;
+  },
+
+  // engine turning, between two hairlines
+  guilloche: (pts, closed) => [
+    line('gold', pts, FINE),
+    line('gold', offset(pts, BREADTH.guilloche, closed), FINE),
+    ...turnedBand(rail(offset(pts, BREADTH.guilloche / 2, closed), closed), BREADTH.guilloche, closed),
+  ],
+
+  // corners are left for something solid
+  scallops(pts, closed) {
+    const whole = runs(pts, closed),
+      list = (whole || [pts]).map((run, r) => {
+        const loop = closed && !whole,
+          free = (end) => !closed && (end ? r === whole.length - 1 : r === 0);
+        const [from, to] = [0, 1].map((end) => (loop || free(end) ? 0 : BREADTH.scallops + 0.03));
+        return { ...rail(run, loop), from, to, loop };
+      });
+    return [line('first', pts, 0.036), line('gold', offset(pts, 0.065, closed), 0.02), ...scallops(list, BREADTH.scallops)]; // prettier-ignore
   },
 };
 

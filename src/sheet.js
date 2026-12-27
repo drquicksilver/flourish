@@ -182,7 +182,7 @@ export class Sheet {
     g.viewport(0, 0, W, H);
     g.disable(g.BLEND);
     while (t - this.simT >= 0.002 && left-- > 0) {
-      const dt = stepOf(m.times, this.simT, t, LONG, 1 / paper.steps),
+      const dt = stepOf(m.times, this.simT, t, LONG, m.quick, 1 / paper.steps),
         n0 = countUpTo(m.times.length, (i) => m.times[i], this.simT),
         n1 = countUpTo(m.times.length, (i) => m.times[i], this.simT + dt);
       // only the part of the sheet that can still be wet needs work

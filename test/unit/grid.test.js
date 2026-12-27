@@ -55,3 +55,14 @@ test('a pen with five nibs takes no more steps than a pen with one', () => {
   const one = Array.from({ length: 900 }, (_, i) => 0.1 + i / 600);
   assert.equal(count(one.flatMap((t) => [t, t, t, t, t])), count(one));
 });
+
+test('fine lines drawn at speed are inked in longer steps, and others are not', () => {
+  const times = Array.from({ length: 200 }, (_, i) => i * 0.0005),
+    count = (quick) => {
+      let t = 0,
+        n = 0;
+      for (; t < 0.0995; n++) t += stepOf(times, t, 0.1, 0.05, quick);
+      return n;
+    };
+  assert.ok(count(times.map(() => 1)) * 3 < count(), `${count(times.map(() => 1))} and ${count()}`);
+});

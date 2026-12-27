@@ -59,7 +59,7 @@ const draws = (sample) => STEP * sample[4];
 //   path   rows of [x, y, height above the paper, time, speed (-1 in the air), nib turn]
 //   cam    the same without trips to the inkwell, for the camera to follow
 //   spans  when each stroke is written, the letter and row it belongs to, and the area it covers
-//   verts  triangles for each ink step; times is when each is laid, and slots which ink it is
+//   verts  triangles for each ink step; times is when each is laid, and slots which ink it is. quick marks hairlines drawn at speed
 //   lay    the layout; x0..y1 is the area it covers; dur is its length in seconds
 // flat moves the pen at one constant speed over the same total writing time
 export function perform(p, text, aspect, flat = false) {
@@ -216,6 +216,7 @@ export function perform(p, text, aspect, flat = false) {
             s.pointed ? ribbon(s.q, i, s.level).map(([x, y]) => [x, y + off]) : null,
             s.slot || 0,
             s.merged ? (p.blend === 'loaded' ? since : used) : -1, // how far it has written since that ink was taken
+            !!s.swift,
           ]);
       }
     });
@@ -244,9 +245,11 @@ export function perform(p, text, aspect, flat = false) {
     verts = new Float32Array(ink.length * 48),
     times = new Float32Array(ink.length),
     slots = new Uint8Array(ink.length),
+    quick = new Uint8Array(ink.length),
     tints = new Float32Array(ink.length * VERTS);
-  ink.forEach(([a, b, tt, sp, film, tw, outline, slot, since], i) => {
+  ink.forEach(([a, b, tt, sp, film, tw, outline, slot, since, swift], i) => {
     slots[i] = slot;
+    quick[i] = swift;
     const nib = nibFor(tw);
     const h = convexHull(
       outline || [...nib.map((n) => [a[0] + n[0], a[1] + n[1]]), ...nib.map((n) => [b[0] + n[0], b[1] + n[1]])],
@@ -285,6 +288,7 @@ export function perform(p, text, aspect, flat = false) {
     verts,
     times,
     slots,
+    quick,
     tints,
     lay,
     dur: t + 0.3,

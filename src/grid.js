@@ -11,13 +11,15 @@ export function inkGrid([width, height], bleed, budget, limit, fewer = 0) {
 
 // How long the next step of the ink should be, going from `now` towards `until`. It is `longest` at most,
 // and less if the pen is quick: ink that goes down more than about a quarter of a nib at a time dries in bands across the stroke.
-// `times` says when each piece of the line was drawn, and they are all `long` nib widths long
-export const FURTHEST = 0.25;
-export function stepOf(times, now, until, long, longest = 1 / 30) {
-  const dt = Math.min(longest, until - now),
-    most = Math.max(1, Math.round(FURTHEST / long));
+// `times` says when each piece of the line was drawn, and they are all `long` nib widths long. `quick` marks the pieces
+// of hairlines drawn at speed, which are too fine to show bands
+export const FURTHEST = 0.25,
+  FURTHEST_FINE = 1.25;
+export function stepOf(times, now, until, long, quick = [], longest = 1 / 30) {
+  const dt = Math.min(longest, until - now);
   let i = countUpTo(times.length, (i) => times[i], now),
     last = now;
+  const most = Math.max(1, Math.round((quick[i] ? FURTHEST_FINE : FURTHEST) / long));
   // pieces drawn at the same moment, by a pen with several nibs, count once
   for (let n = 0; n < most; n++) {
     if (i >= times.length) return dt;

@@ -256,7 +256,8 @@ function sync() {
   const composed = p.ornament === 'composed' && !musical(),
     geometric = p.ornament === 'geometric' && !musical();
   for (const id of ['plans', 'themes']) $(id).hidden = !composed;
-  for (const id of ['outlines', 'rules']) $(id).hidden = !geometric;
+  $('outlines').hidden = !geometric;
+  $('rules').hidden = !geometric || p.shape === 'whiplash'; // which has lines of its own
   $('composeonly').hidden = !composed && !geometric;
   show.knots(p.knots);
   $('knots').hidden = p.ornament !== 'knots' || musical();
