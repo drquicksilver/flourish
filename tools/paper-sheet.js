@@ -2,6 +2,7 @@
 //   node tools/paper-sheet.js out/                          every paper
 //   node tools/paper-sheet.js out/ '{"wet":1.4}' kozo xuan   some of them, with other settings
 // Settings can also hold "text", and "close" to add a closer view that many nib widths across, centred on "x" and "y".
+// "inks" is a list of inks to show it in, each as a picture of its own.
 // Needs a browser: see test/browser/page.test.js.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -9,7 +10,17 @@ import { PAPERS } from '../src/settings.js';
 import { serve } from './serve.js';
 
 const [out = 'papers', changes = '{}', ...only] = process.argv.slice(2),
-  { text = 'ink', close = 0, x = 0, y = 0, width = 900, height = 520, budget = 5e5, ...settings } = JSON.parse(changes);
+  {
+    text = 'ink',
+    inks = [],
+    close = 0,
+    x = 0,
+    y = 0,
+    width = 900,
+    height = 520,
+    budget = 5e5,
+    ...settings
+  } = JSON.parse(changes);
 mkdirSync(out, { recursive: true });
 const site = await serve(),
   browser = await chromium.launch({
@@ -24,7 +35,7 @@ await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: 
 await page.goto(new URL('/blank', site.url).href);
 for (const paper of only.length ? only : Object.keys(PAPERS)) {
   const views = await page.evaluate(
-    async ({ paper, text, close, x, y, width, height, budget, settings }) => {
+    async ({ paper, text, inks, close, x, y, width, height, budget, settings }) => {
       const [{ Sheet }, { perform }, { defaults, PAPERS }] = await Promise.all(
         ['sheet', 'performance', 'settings'].map((name) => import(`/src/${name}.js`)),
       );
@@ -41,19 +52,27 @@ for (const paper of only.length ? only : Object.keys(PAPERS)) {
         sheet.draw(sheet.simT, 'ink', 'whole', false);
         return canvas.toDataURL();
       };
-      const views = { whole: look() };
+      // the colour of the ink makes no difference to how it runs, so one drying will do for them all
+      const views = {},
+        all = (view) => {
+          for (const ink of inks.length ? inks : [p.ink]) {
+            p.ink = ink;
+            views[[inks.length && ink, view].filter(Boolean).join('-')] = look();
+          }
+        };
+      all('');
       if (close) {
         // look closer by narrowing what the camera is told is there
         const h = (close * height) / width;
         Object.assign(m, { x0: x - close / 2, x1: x + close / 2, y0: y - h / 2, y1: y + h / 2 });
-        views.close = look();
+        all('close');
       }
       return views;
     },
-    { paper, text, close, x, y, width, height, budget, settings },
+    { paper, text, inks, close, x, y, width, height, budget, settings },
   );
   for (const [view, url] of Object.entries(views)) {
-    const file = `${out}/${paper}${view === 'close' ? '-close' : ''}.png`;
+    const file = `${out}/${paper}${view && `-${view}`}.png`;
     writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
     console.log(file);
   }

@@ -554,7 +554,7 @@ function wire() {
     const { paper, ink } = settings();
     tell(
       isDark(paper) && !INKS[ink].opaque
-        ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. Try gold or vermilion.`
+        ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. Try gold, silver or another metal.`
         : '',
     );
   };

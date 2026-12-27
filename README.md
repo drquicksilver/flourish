@@ -17,11 +17,11 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Letters** are pen movements, not outlines. All 52 are built from shared parts (arch, bowl, tail, serif), so a slider reshapes whole families.
 - **Seven hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down.
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
-- **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion and gold are opaque, and gold is metal.
+- **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion is opaque, and so are the metals: gold, silver, copper, rose gold and gunmetal. Pearl, peacock, beetle wing, ember and amethyst are metals that turn from one colour to another as the light falls differently.
 - **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, take the second for each initial and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
-- **Papers** differ in what they're made of, not just in colour. Each has a texture of its own and its own way of taking ink: it ribs on laid paper, stands on vellum, runs along the fibres of mulberry and papyrus, blooms on raw xuan, and creeps wherever foxed paper has lost its size. Indigo is for gold.
+- **Papers** differ in what they're made of, not just in colour. Each has a texture of its own and its own way of taking ink: it ribs on laid paper, stands on vellum, runs along the fibres of mulberry and papyrus, blooms on raw xuan, and creeps wherever foxed paper has lost its size. Indigo and black card are for metal inks. On them, the greens and reds an ornament brings with it become metals too.
 - **Flourishes** are proposed as families of curves, thrown out if they come near other letters, then scored so that a few good ones survive.
 - **Composition** (script): lines are centred, slide a little and close up until each sits in the gaps of the one above. All the flourishes are then chosen together, so none repeats and the piece stays balanced.
 - **Ornaments** are drawn with the same pen, in up to three more inks. Each is tried at many places, angles and sizes, and goes where it fits a gap, faces outwards and keeps the sides even.
@@ -117,6 +117,7 @@ node tools/pair-sheet.js "AV To Ty Qu/ra ro sz ff" sheet.svg
 
 ```
 node tools/paper-sheet.js out/ '{"text":"ink","close":7,"x":6,"y":3}' kozo xuan
+node tools/paper-sheet.js out/ '{"inks":["gold","silver","peacock"]}' card
 ```
 
 ## Publishing

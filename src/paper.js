@@ -128,6 +128,22 @@ const PULPS = {
       });
     },
   },
+  card: {
+    big: true,
+    fibres: [
+      [3200, 12, 40, 26, 0.7, 0.9, 0.05, 0.16],
+      [260, 26, 60, 40, 0.8, 0.6, 0.3, 0.45],
+    ],
+    finish({ tooth, size, noise }) {
+      // the mark of the felt: small soft dimples
+      const felt = noise(120),
+        press = noise(44);
+      each(
+        size,
+        (i) => (tooth[i] = clamp(0.5 + (felt[i] - 0.5) * 0.9 + (press[i] - 0.5) * 0.35 + (tooth[i] - 0.5) * 0.3)),
+      );
+    },
+  },
   indigo: {
     big: true,
     fibres: [[3800, 14, 50, 30, 0.7, 1.1, 0.06, 0.3]],

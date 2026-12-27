@@ -72,7 +72,7 @@ export const SHOW = `#version 300 es
 precision highp float;precision highp sampler2D;
 in vec2 q;out vec4 o;uniform sampler2D S,P,C,I;uniform vec2 org,ext,cen,half_;uniform vec3 base;uniform vec4 rule;uniform vec3 stain;uniform float tooth,strength,px,across,cloud,fibre;
 // for each ink: absorbance and paleness when wet; body colour and how opaque it is; how metallic
-uniform vec4 K[4],body[4],metal;uniform vec2 L;
+uniform vec4 K[4],body[4],metal,turn[4];uniform vec3 glow[4];uniform vec2 L; // glow: the colour of a metal's glint. turn: what it turns to, and whether it does
 vec4 st(vec2 w){vec2 u=(w-org)/ext;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec4(0.);return texture(S,u);}
 float cov(vec2 u){if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return 0.;return texture(C,u).r;}
 // coverage through a smooth cubic filter, so its half-way contour is a curve and not a staircase
@@ -107,15 +107,19 @@ void main(){
   vec4 thick=Q*part*vec4(body[0].a,body[1].a,body[2].a,body[3].a);float paint=thick.r+thick.g+thick.b+thick.a;
   if(paint>1e-4){
     vec3 face=(body[0].rgb*thick.r+body[1].rgb*thick.g+body[2].rgb*thick.b+body[3].rgb*thick.a)/paint;
-    float shine=dot(thick,metal)/paint;
+    vec4 mt=thick*metal;float metals=mt.r+mt.g+mt.b+mt.a,shine=metals/paint;
     face*=1.+(p.r-.5)*.16;
     if(shine>.01){
       // metal: flakes lie at slightly different angles, and each flashes when it catches the light.
       // The view tilts across the sheet, so the glint travels as the camera moves
       vec3 f1=texture(P,w*.61+.13).rgb-.5,f2=texture(P,w*1.9+.57).rgb-.5;vec2 lie=f1.rb*.55+f2.br*.5+pg*.8,view=(q*2.-1.)*vec2(.34,.22);
       vec2 edgeg=vec2(dFdx(cvr),dFdy(cvr));lie-=clamp(edgeg*2.2,-.6,.6)*m;
+      // where the flakes lean away from the light, some metals turn another colour. It drifts across the sheet and flips on the rims
+      vec4 tu=(turn[0]*mt.r+turn[1]*mt.g+turn[2]*mt.b+turn[3]*mt.a)/metals;
+      if(tu.a>0.)face=mix(face,tu.rgb/tu.a,tu.a*smoothstep(.22,.78,.5-.5*dot(view*1.9+lie*.75,L)*1.5));
+      vec3 flash=(glow[0]*mt.r+glow[1]*mt.g+glow[2]*mt.b+glow[3]*mt.a)/metals;
       float glint=exp(-dot(lie+view-L*.3,lie+view-L*.3)*9.),broad=.5+.5*dot(normalize(lie+view+1e-4),L);
-      face=mix(face,face*(.5+.75*broad)+vec3(1.,.8,.42)*glint*.85,shine);}
+      face=mix(face,face*(.5+.75*broad)+flash*glint*.85,shine);}
     col=mix(col,face,(1.-exp(-3.4*paint))*m);}
   col*=1.-grain*(1.-wetf)*(.55+.45*exp(-Q*2.));
   // the wet film has a surface: read its slope at two scales and reflect a window in it

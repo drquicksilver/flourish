@@ -4,7 +4,7 @@ import { frame } from './camera.js';
 import { STEP as LONG, countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { paperTile } from './paper.js';
 import { penAt } from './performance.js';
-import { INKS, PAPERS, palette, paperOf } from './settings.js';
+import { PAPERS, paints, paperOf } from './settings.js';
 import { FILM, FLAT, GEO, GEO_TINT, QUAD, SHOW, STEP as INK_STEP } from './shaders.js';
 
 export class Sheet {
@@ -273,8 +273,8 @@ export class Sheet {
   }
   // the inks in use, by slot: up to four on one sheet
   inks() {
-    const keys = palette(this.p);
-    return [0, 1, 2, 3].map((i) => INKS[keys[i] || keys[0]]);
+    const inks = paints(this.p);
+    return [0, 1, 2, 3].map((i) => inks[i] || inks[0]);
   }
   background() {
     return getComputedStyle(this.cv.parentElement)
@@ -354,6 +354,14 @@ export class Sheet {
         inks.flatMap((ink) => [...(ink.body || [0, 0, 0]), ink.opaque || 0]),
       );
       g.uniform4f(u.metal, ...inks.map((ink) => ink.metal || 0));
+      g.uniform3fv(
+        u['glow[0]'],
+        inks.flatMap((ink) => ink.glint || [1, 0.8, 0.42]),
+      );
+      g.uniform4fv(
+        u['turn[0]'],
+        inks.flatMap((ink) => (ink.turn ? [...ink.turn, 1] : [0, 0, 0, 0])),
+      );
       g.uniform3f(u.base, ...paper.colour);
       g.uniform3f(u.stain, ...paper.stain);
       for (const k of ['across', 'cloud', 'fibre']) g.uniform1f(u[k], paper[k]);
