@@ -82,7 +82,7 @@ function poppy(x, y, a, R, add) {
   for (const turn of [-0.42, -0.2, 0.02, 0.24, 0.46]) {
     const tip = at(1.14 - 0.3 * turn * turn, turn);
     add(
-      stroke('gold', [at(0.9, turn * 0.8), tip], () => 0.02),
+      stroke('gold', [at(0.62, turn * 0.7), tip], () => 0.02),
       pearl('gold', ...tip, 0.042),
     );
   }
@@ -102,7 +102,7 @@ function bells(x, y, a, R, add) {
     const [u, v] = bow[Math.min(bow.length - 1, Math.floor(share * bow.length))],
       k = size * R * 0.8,
       go = (dx, dy) => [u + side * dx * k, v - dy * k];
-    add(stroke('second', [go(0, 0.02), go(0.02, 0.3), go(0.03, 0.62)], (t) => 0.03 + 0.52 * k * Math.sin(Math.PI * (0.12 + 0.62 * t)) ** 0.8)); // prettier-ignore
+    add(stroke('second', [go(0, 0.02), go(0.02, 0.3), go(0.03, 0.62)], (t) => 0.02 + 0.5 * k * Math.sin(Math.PI * 0.68 * t) ** 0.62)); // prettier-ignore
     for (const m of [-1, 0, 1]) add(stroke('second', flow([go(m * 0.13, 0.42), go(m * 0.24, 0.72), go(m * 0.44, 0.92)]), (t) => 0.018 + 0.15 * k * (1 - t))); // prettier-ignore
     add(pearl('gold', ...go(0.02, 0.98), 0.045));
   }

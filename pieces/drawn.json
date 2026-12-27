@@ -620,24 +620,24 @@
     "daphne": {
       "lines": ["Daphne"],
       "strokes": 27,
-      "length": 397.19,
-      "seconds": 26.68,
+      "length": 404.66,
+      "seconds": 26.99,
       "left": -11.26,
       "right": 44.6,
       "bottom": -12.76,
       "top": 22.85,
-      "centre": [14.87, 4.58]
+      "centre": [14.91, 4.6]
     },
     "primrose": {
       "lines": ["Evening", "Primrose"],
       "strokes": 59,
-      "length": 390.66,
-      "seconds": 35.08,
+      "length": 398.37,
+      "seconds": 35.39,
       "left": -7.43,
       "right": 45.57,
       "bottom": -12.31,
       "top": 19.82,
-      "centre": [20.19, 0.7]
+      "centre": [20.18, 0.71]
     },
     "ode": {
       "lines": [
