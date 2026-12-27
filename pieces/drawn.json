@@ -688,6 +688,72 @@
       "bottom": -46.9,
       "top": 16.57,
       "centre": [28.04, -15.18]
+    },
+    "stella": {
+      "lines": ["Stella"],
+      "strokes": 261,
+      "length": 633.95,
+      "seconds": 65.19,
+      "left": -19.5,
+      "right": 41.53,
+      "bottom": -14.91,
+      "top": 28.6,
+      "centre": [10.22, 8.68]
+    },
+    "argus": {
+      "lines": ["Argus"],
+      "strokes": 181,
+      "length": 724.59,
+      "seconds": 57.37,
+      "left": -18.91,
+      "right": 46.77,
+      "bottom": -24.06,
+      "top": 12.76,
+      "centre": [9.11, -10.7]
+    },
+    "gloria": {
+      "lines": ["Gloria"],
+      "strokes": 373,
+      "length": 758.89,
+      "seconds": 88.79,
+      "left": -13.66,
+      "right": 42.53,
+      "bottom": -17.78,
+      "top": 22.9,
+      "centre": [11.39, 2.97]
+    },
+    "flora": {
+      "lines": ["Flora"],
+      "strokes": 289,
+      "length": 824.57,
+      "seconds": 75.89,
+      "left": -17.74,
+      "right": 41.88,
+      "bottom": -17.11,
+      "top": 25.36,
+      "centre": [12.64, 6.02]
+    },
+    "foundry": {
+      "lines": ["Foundry"],
+      "strokes": 75,
+      "length": 309.87,
+      "seconds": 26.64,
+      "left": -1.84,
+      "right": 25.18,
+      "bottom": -9.38,
+      "top": 18.89,
+      "centre": [11.06, 4.65]
+    },
+    "marginalia": {
+      "lines": ["Marginalia"],
+      "strokes": 45,
+      "length": 630.99,
+      "seconds": 29.72,
+      "left": -21.27,
+      "right": 76.5,
+      "bottom": -21.5,
+      "top": 18.24,
+      "centre": [28.57, 0.65]
     }
   }
 }

@@ -1,5 +1,5 @@
 // Sheet: runs the ink simulation on a canvas and draws it.
-import { coarser, inkGrid, stepOf } from './grid.js';
+import { coarser, dryingTime, inkGrid, stepOf } from './grid.js';
 import { frame } from './camera.js';
 import { STEP as LONG, countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { paperTile } from './paper.js';
@@ -179,7 +179,7 @@ export class Sheet {
     const { W, H, dens, org, ext } = this,
       paper = this.paper(),
       { reach } = paper,
-      wetFor = p.dry * 2.4 * (1 + Math.max(reach, paper.weak * 0.5)) + 1;
+      wetFor = dryingTime(p, paper) + 0.5;
     const held = holdsOf(p),
       holds = [0, 1, 2, 3].map((i) => held[i] || 0);
     let left = limit;
@@ -359,7 +359,7 @@ export class Sheet {
       four('sheen', (ink) => ink.sheen || [0, 0, 1, 0]);
       g.uniform3f(u.base, ...paper.colour);
       g.uniform3f(u.stain, ...paper.stain);
-      for (const k of ['across', 'cloud', 'fibre', 'finish', 'shed']) g.uniform1f(u[k], paper[k]);
+      for (const k of ['across', 'cloud', 'fibre', 'finish', 'shed', 'weak']) g.uniform1f(u[k], paper[k]);
       g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, m.lay.unruled ? 0 : p.lines);
       g.uniform1f(u.tooth, p.tooth);
       g.uniform1f(u.soak, p.soak);
@@ -395,7 +395,7 @@ export class Sheet {
           );
     if (show === 'flat' || show === 'speed' || (show === 'ink' && !wet)) {
       const n = countUpTo(m.times.length, (i) => m.times[i], t),
-        flatInk = (ink) => tint(ink, p.paper, p.dark).map((v) => v ** (1 / 2.2)),
+        flatInk = (ink) => tint(ink, p.paper, p.dark, p).map((v) => v ** (1 / 2.2)),
         colours = show === 'ink' ? this.inks().map(flatInk) : null,
         // a nib with both inks on it is shown as their average
         shade = (i) => Math.round((m.tints[i * 12] + m.tints[i * 12 + 1] + m.tints[i * 12 + 2]) * 2) / 6,

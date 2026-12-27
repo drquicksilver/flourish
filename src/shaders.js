@@ -18,12 +18,18 @@ export const FLAT =
 export const FILM =
   '#version 300 es\nprecision mediump float;in vec3 s;uniform float wet;out vec4 o;void main(){o=vec4(s.y*wet*.4,1.,s.z,1.);}';
 
+// The paper at a place on the page. Spots would give away that the tile repeats, so on spotted paper a bigger pattern, turned
+// so that it never lines up, decides which of them are there
+const SHEET = `vec4 sheet(vec2 w){vec4 t=texture(P,w/across);
+  if(weak>0.)t.a=1.-(1.-t.a)*smoothstep(.45,.57,textureLod(P,mat2(.8,.6,-.6,.8)*w/(across*1.7)+.31,0.).b);return t;}`;
+
 export const STEP = `#version 300 es
 precision highp float;precision highp sampler2D;
 in vec2 q;layout(location=0) out vec4 o;layout(location=1) out vec4 oc;layout(location=2) out vec4 oi;uniform sampler2D S,N,P,C,I;uniform vec4 slot,second,held;uniform float tick;uniform vec2 e,org,ext,grain;uniform float dt,kf,kp,tooth,soak,bleed,dry,across,reach,weak,carried,pool,between;
 // Cells are read exactly. A filtered lookup is rounded, and that leaks a little ink sideways on every step
 vec4 at(sampler2D f,ivec2 d){return texelFetch(f,clamp(ivec2(gl_FragCoord.xy)+d,ivec2(0),textureSize(f,0)-1),0);}
-vec4 pap(vec2 u){return texture(P,(org+u*ext)/across);}
+${SHEET}
+vec4 pap(vec2 u){return sheet(org+u*ext);}
 vec4 flow(vec4 c,vec4 n,vec4 pc,vec4 pn,float ease){
   // film: levels out where both cells are wet; a dry cell is only invaded if the film is deep enough to break its edge
   float pin=1.15+.35*(pc.r+pn.r),lo=min(c.r,n.r),hi=max(c.r,n.r);
@@ -77,7 +83,8 @@ export const SHOW = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
 in vec2 q;out vec4 o;uniform sampler2D S,P,C,I;uniform vec2 org,ext,cen,half_;uniform vec3 base;uniform vec4 rule;uniform vec3 stain;uniform float tooth,strength,px,across,cloud,fibre;
 // for each ink: absorbance and paleness; body colour and opacity; colour of its reflection and scatter; what that turns to; glow, flash, tightness, sparks
-uniform vec4 K[4],body[4],glint[4],turn[4],sheen[4];uniform vec2 L;uniform vec3 eye;uniform float soak,finish,shed;
+uniform vec4 K[4],body[4],glint[4],turn[4],sheen[4];uniform vec2 L;uniform vec3 eye;uniform float soak,finish,shed,weak;
+${SHEET}
 vec4 st(vec2 w){vec2 u=(w-org)/ext;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec4(0.);return texture(S,u);}
 float cov(vec2 u){if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return 0.;return texture(C,u).r;}
 // coverage through a smooth cubic filter, so its half-way contour is a curve and not a staircase
@@ -95,12 +102,13 @@ vec2 drift(vec2 w){ivec2 i=ivec2(floor(w));vec2 f=fract(w);f=f*f*(3.-2.*f);retur
 vec3 flake(vec2 w){ivec2 i=ivec2(floor(w)),k=i;float near=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 c=i+ivec2(x,y);vec2 d=vec2(c)+rnd(c)-w;float l=dot(d,d);if(l<near){near=l;k=c;}}vec2 a=rnd(k+977),b=rnd(k-1291);return vec3(a+b-1.,rnd(k+53).x);}
 float skin(vec2 w){vec2 u=(w-org)/ext;return cov(u)*min(st(w).r,1.6);}
 void main(){
-  vec2 w=cen+(q*2.-1.)*half_;vec4 p=texture(P,w/across);float d=.7*float(${TILE_NIBS})/float(${TILE});
+  vec2 w=cen+(q*2.-1.)*half_;vec4 p=sheet(w);float d=.7*float(${TILE_NIBS})/float(${TILE});
   vec2 pg=vec2(texture(P,(w+vec2(d,0.))/across).r-texture(P,(w-vec2(d,0.))/across).r,texture(P,(w+vec2(0.,d))/across).r-texture(P,(w-vec2(0.,d))/across).r);
   // paper nudges the edge a little, in patches: broad wander plus a trace of tooth, none of it tied to the grid
   vec3 n1=textureLod(P,w/3.7,1.).rgb,n2=textureLod(P,w/8.3+.37,1.5).rgb;
   vec2 nudge=((n1.rb-.5)*.02+(n2.br-.5)*.03)*(.18+tooth)*smoothstep(.25,.75,n2.g+p.b*.6);
   float cvr=edgeAt(w+nudge),aa=clamp(fwidth(cvr)*.75,.03,.5),m=smoothstep(.5-aa,.5+aa,cvr),soaked;
+  vec2 rim=vec2(dFdx(cvr),dFdy(cvr)); // slopes across the screen are only defined where every point asks for them, so not inside an if
   vec4 s,part;inkAt(w+nudge*.5,s,soaked,part);
   vec4 kk=K[0]*part.r+K[1]*part.g+K[2]*part.b+K[3]*part.a;float pale=kk.a;
   float grain=dot(pg,L)*(.05+.3*tooth);
@@ -117,7 +125,7 @@ void main(){
   col*=exp(-kk.rgb*Q*(1.-pale*max(wetf,(1.-age)*.75)));
   vec4 load=Q*part;
   // grains lie on top, so they miss the pits of a rough sheet and are parted by fibres that stand up, unless there are plenty
-  float gaps=clamp(smoothstep(.46,.1,p.r)*tooth*1.25*(1.-finish)+shed*smoothstep(.4,.85,p.g),0.,.74)*exp(-Q*.45),lies=(1.-gaps)*m;
+  float gaps=clamp((1.-smoothstep(.1,.46,p.r))*tooth*1.25*(1.-finish)+shed*smoothstep(.4,.85,p.g),0.,.74)*exp(-Q*.45),lies=(1.-gaps)*m;
   // thirsty paper drinks the binder and draws the finest grains in after it, which leaves the rest dull
   float dull=clamp(soak*.42,0.,.72)*(1.-.4*finish);
   vec3 face=vec3(0.);float cover=0.;
@@ -126,9 +134,9 @@ void main(){
   if(dot(load,vec4(sheen[0].x,sheen[1].x,sheen[2].x,sheen[3].x))>1e-4&&m>0.){
     // the sheet tilts the flakes that lie on it: by its tooth, and by the broader shapes of ribs, reeds and felt
     vec2 h=vec2(.11,0.),wide=vec2(textureLod(P,(w+h.xy)/across,2.).r-textureLod(P,(w-h.xy)/across,2.).r,textureLod(P,(w+h.yx)/across,2.).r-textureLod(P,(w-h.yx)/across,2.).r);
-    vec2 tilt=(pg*1.1+wide*1.5)*(.25+tooth)*(1.3-finish)+clamp(vec2(dFdx(cvr),dFdy(cvr))*1.4,-.4,.4)*-m;
+    vec2 tilt=(pg*1.1+wide*1.5)*(.25+tooth)*(1.3-finish)+clamp(rim*1.4,-.4,.4)*-m;
     // flakes too small to make out from here blur into a softer shine
-    const float FINE=72.;float seen=smoothstep(1.1,.4,px*FINE);
+    const float FINE=72.;float seen=1.-smoothstep(.4,1.1,px*FINE);
     vec3 fl=seen>0.?flake(w*FINE):vec3(0.);vec2 mott=drift(w*2.7)*.5+drift(w*9.1+40.)*.5+drift(w*24.-9.)*.45;
     // the eye hangs over the middle of the page and hardly follows the camera, so a place keeps much the same look
     vec2 view=(w-eye.xy)*eye.z;float loosely=mix(1.7,1.,age);
@@ -148,7 +156,7 @@ void main(){
   if(wetf>.003){vec2 g=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 u=vec2(cos(a),sin(a));g+=u*(skin(w+u*.07)+.9*skin(w+u*.2));}
   g=g*.25;vec3 n=normalize(vec3(-g*.95-pg*.12*tooth*(1.-wetf*.7),1.));vec2 rf=2.*n.z*n.xy;
   vec2 tl=rf-L*.62,ax=vec2(dot(tl,L),dot(tl,vec2(-L.y,L.x)));
-  float win=smoothstep(.34,.16,abs(ax.x))*smoothstep(.5,.3,abs(ax.y));
+  float win=(1.-smoothstep(.16,.34,abs(ax.x)))*(1.-smoothstep(.3,.5,abs(ax.y)));
   float fres=.05+.5*pow(1.-n.z,1.5);
   col+=wetf*(vec3(.96,.98,1.)*win*.62+vec3(.75,.85,1.)*fres*.16*(.5+.5*dot(normalize(n.xy+1e-4),L)));}
   o=vec4(pow(clamp(col,0.,1.),vec3(1./2.2)),1.);}`;

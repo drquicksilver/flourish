@@ -7,7 +7,7 @@ export function picture(model, p, width = 320, height = 200) {
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width, height });
   const g = canvas.getContext('2d'),
-    inks = paints(p).map((ink) => css(tint(ink, p.paper, p.dark)));
+    inks = paints(p).map((ink) => css(tint(ink, p.paper, p.dark, p)));
   g.fillStyle = css(PAPERS[p.paper].colour);
   g.fillRect(0, 0, width, height);
   const { verts, slots, x0, x1, y0, y1 } = model,

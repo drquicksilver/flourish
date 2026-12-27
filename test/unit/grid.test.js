@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FURTHEST, inkGrid, stepOf } from '../../src/grid.js';
+import { FURTHEST, inkGrid, stepOf, dryingTime } from '../../src/grid.js';
+import { PAPERS, PLAIN, paperOf } from '../../src/settings.js';
 import { perform } from '../../src/performance.js';
 import { initial } from '../../src/state.js';
 
@@ -65,4 +66,16 @@ test('fine lines drawn at speed are inked in longer steps, and others are not', 
       return n;
     };
   assert.ok(count(times.map(() => 1)) * 3 < count(), `${count(times.map(() => 1))} and ${count()}`);
+});
+
+test('ink that is wetter, slower or on paper that drinks less takes longer to dry', () => {
+  const p = { wet: 1, dry: 4, soak: 0.25 },
+    time = (more, paper = PLAIN) => dryingTime({ ...p, ...more }, paper);
+  assert.ok(time({ wet: 2 }) > time({}) + 2);
+  assert.ok(time({ dry: 12 }) > time({}) * 2);
+  assert.ok(time({ soak: 0 }) >= time({}));
+  assert.ok(time({}, paperOf('xuan')) > time({}));
+  for (const [key, { feel }] of Object.entries(PAPERS))
+    for (const wet of [0.4, 2])
+      for (const dry of [1, 12]) assert.ok(dryingTime({ wet, dry, ...feel }, paperOf(key)) < 60, key);
 });

@@ -89,7 +89,7 @@ test('every card can be written, and is recognised until something is changed', 
     const p = { ...defaults(), ...set };
     assert.equal(cleanFor(set.hand, text), text, key);
     assert.equal(cardOf(text, p), key);
-    assert.equal(cardOf(text, { ...p, ink: 'walnut' }), undefined);
+    assert.equal(cardOf(text, { ...p, ink: p.ink === 'walnut' ? 'black' : 'walnut' }), undefined);
     assert.ok(palette(p).length <= 4);
     assert.deepEqual(merge(initial(), { A: p, text }).A, p); // survives being saved
     const m = perform(p, text, 2);

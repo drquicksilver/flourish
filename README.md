@@ -93,6 +93,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | | | |
 | `src/paper.js` | A texture for each kind of paper | browser |
 | `src/tint.js` | The colour an ink comes to on a paper, for thumbnails and for advice | settings |
+| `src/advice.js` | What to say about an ink on a paper | tint |
 | `src/shaders.js` | Ink physics (`STEP`) and how it looks (`SHOW`) | |
 | `src/sheet.js` | Runs the simulation and draws it | WebGL 2 |
 | `src/controls.js` | Builds the buttons and sliders | browser |

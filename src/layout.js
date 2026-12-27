@@ -14,7 +14,7 @@ import { setMusic } from './music.js';
 import { ornament } from './ornament.js';
 import * as roman from './roman.js';
 import * as script from './script.js';
-import { SECOND, THEME_INK, palette } from './settings.js';
+import { SECOND, THEME_INK, goldOf, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 import { adorn } from './swashes.js';
@@ -479,8 +479,8 @@ export function setLines(p, text, aspect) {
       const colours = inks.map((_, i) => i).filter((i) => inks[i] !== 'gold' || !i);
       return colours[Math.min(colours.length - 1, { first: 0, second: 1, third: 2 }[name] ?? 0)];
     }
-    // leaves are green if there is room for it, and otherwise in the second ink
-    const ink = name === 'leaf' ? (inks.includes('green') ? 'green' : 'second') : name;
+    // leaves are in the third ink if there is one, or green if there is room for it, and otherwise in the second
+    const ink = name === 'leaf' ? (three ? 'third' : inks.includes('green') ? 'green' : 'second') : name;
     return ink === 'third'
       ? three
         ? 2
@@ -491,7 +491,7 @@ export function setLines(p, text, aspect) {
           ? two
             ? 1
             : Math.max(0, inks.indexOf(p.ornament === 'composed' ? THEME_INK[p.theme] : SECOND[p.ornament]))
-          : Math.max(0, inks.indexOf(inks.includes(ink) ? ink : 'gold'));
+          : Math.max(0, inks.indexOf(ink !== 'gold' && inks.includes(ink) ? ink : goldOf(p)));
   };
   const late = [
     ...(!laced && hand.trim && !growsFrom(p.ornament) && p.ornament !== 'composed'

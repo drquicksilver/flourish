@@ -29,3 +29,21 @@ export function stepOf(times, now, until, long, quick = [], longest = 1 / 30) {
   if (i >= times.length || times[i] > now + dt) return dt;
   return Math.max(0.0005, last - now + 1e-5);
 }
+
+// How many seconds it takes the last of the ink to come to its final look. The film has to go, into the paper and the air,
+// then the ink sets, and meanwhile the paper dries. The figures are the shader's own, for a deep pool on a thirstless patch
+export function dryingTime({ wet, dry, soak }, { reach, weak }) {
+  const dt = 0.05;
+  let film = wet * 1.15,
+    damp = 0,
+    age = 0,
+    t = 0;
+  while ((film > 0.004 || age < 1 || damp > 0.004) && t < 200) {
+    const drunk = Math.min(film, soak * 0.62 * Math.max(0, 1 - damp) * dt);
+    film = Math.max(0, film - drunk - (dt / dry) * 0.75);
+    damp = Math.max(0, damp + drunk - ((dt / dry) * 0.8) / (1 + 1.4 * reach + 1.5 * weak * 0.7));
+    age = film > 0.05 ? 0 : age + (dt / dry) * 1.4 * 0.93; // it is rounded at random, so some of it runs a little late
+    t += dt;
+  }
+  return t + 0.25;
+}

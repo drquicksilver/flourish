@@ -146,7 +146,7 @@ export const INKS = {
   lapis: { label: 'Lapis', absorb: [4.4, 2.7, 0.62], pale: 0.06, body: [0.045, 0.085, 0.47], opaque: 0.4, hold: 0.75 },
   white: { label: 'Chalk white', absorb: [0.1, 0.12, 0.17], pale: 0.35, body: [0.84, 0.82, 0.77], opaque: 0.9, hold: 0.9 }, // prettier-ignore
   // rich, and flashes strongly
-  gold: metal('Gold', [0.43, 0.215, 0.04], 1.45, [1, 0.72, 0.3], [0.34, 1.25, 8, 0.6], 0.72),
+  gold: metal('Gold', [0.43, 0.215, 0.04], 1.45, [1, 0.72, 0.3], [0.2, 1.75, 8.5, 0.6], 0.72),
   // a mirror: bright where it is lit, and dark where it isn't
   silver: metal('Silver', [0.12, 0.127, 0.142], 1.4, [0.93, 0.96, 1], [0.16, 1.7, 12, 0.5], 0.72),
   // deep, with its highlights in small hot patches
@@ -378,6 +378,8 @@ export const SECOND = {
 
 // and the one that comes with each theme, when the ornament is a whole arrangement
 export const THEME_INK = { garden: 'claret', water: 'teal', harvest: 'claret', sky: 'teal', autumn: 'fawn' };
+export const goldOf = (p) =>
+  p.ink2 && p.ink2 !== 'none' ? [p.ink2, p.ink3].find((key) => INK_GROUPS.Metals.includes(key)) || 'gold' : 'gold';
 // The inks on a sheet, one to a slot, four at most: the first, the second, and any the ornaments need
 export function palette(p) {
   const keys = [p.ink];
@@ -385,12 +387,14 @@ export function palette(p) {
     keys.push(p.ink2);
     if (p.ink3 && p.ink3 !== 'none') keys.push(p.ink3);
   }
-  const more = [];
+  // an ornament's gold gives way to a metal that was chosen to go with the words
+  const gold = goldOf(p),
+    more = [];
   if (p.ornament === 'knots') more.push('bronze');
   if ((p.ornament && !['none', 'knots', 'candle', 'archive'].includes(p.ornament)) || (p.hand === 'deco' && p.drop > 0))
-    more.push('gold');
+    more.push(gold);
   if (p.ornament === 'roses' || p.ornament === 'grapes') more.push('green');
-  if (p.ornament === 'composed' && p.theme !== 'autumn') more.push('green'); // autumn leaves have turned
+  if (p.ornament === 'composed' && p.theme !== 'autumn' && keys.length < 3) more.push('green'); // autumn leaves have turned
   if (p.ornament === 'candle') more.push('ochre');
   if (p.ornament === 'archive') more.push('olive');
   if (p.ornament === 'holly') more.push('green', 'crimson');

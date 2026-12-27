@@ -341,6 +341,75 @@ for (const [paper, hand] of [
     assert.deepEqual(errors, []);
   });
 
+test('advice about the ink stays true as things change', { timeout: 120_000 }, async () => {
+  const { page, errors } = await open({ text: 'i', show: 'flat', A: { ink: 'fawn' } });
+  const said = () => page.locator('#hint').textContent(),
+    strength = (value) =>
+      page.locator('#k-dark').evaluate((el, value) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, value);
+  await strength(0.15);
+  assert.match(await said(), /^Fawn may be faint/);
+  await strength(0.8);
+  assert.equal(await said(), '');
+  await page.locator('#papers button', { hasText: 'Black card' }).click();
+  assert.match(await said(), /^Fawn may hardly show on black card/);
+  await page.click('#sB');
+  assert.equal(await said(), '', 'the other version is on white');
+  assert.deepEqual(errors, []);
+});
+
+test('ink is as dry as it will ever be by the time the clock stops', { timeout: 400_000 }, async (t) => {
+  const { page, errors } = await open({ text: 'i', show: 'flat' });
+  const got = await page.evaluate(async () => {
+    const [{ Sheet }, { perform }, { defaults, PAPERS, paperOf }, { dryingTime }] = await Promise.all(
+      ['sheet', 'performance', 'settings', 'grid'].map((name) => import(`/src/${name}.js`)),
+    );
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'width:200px;height:120px';
+    document.querySelector('.sheet').append(canvas);
+    const sheet = new Sheet(canvas, 40_000);
+    if (!sheet.canSim) return null;
+    const cases = [
+      ['smooth', { dry: 12, wet: 2, soak: 0 }],
+      ['vellum', { dry: 8, wet: 1.6 }],
+      ['xuan', { dry: 6 }],
+      ['foxed', { dry: 8, wet: 2 }],
+    ];
+    return cases.map(([paper, more]) => {
+      const p = { ...defaults(), drift: 0, flourish: 0, ink: 'gall', paper, ...PAPERS[paper].feel, ...more },
+        m = perform(p, 'i', 1.6);
+      sheet.set(m, p);
+      while (sheet.advance(m.dur + dryingTime(p, paperOf(paper)), 60) > 0.002);
+      const g = sheet.g,
+        size = sheet.W * sheet.H * 4,
+        state = new Float32Array(size),
+        cover = new Uint8Array(size);
+      g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
+      g.readPixels(0, 0, sheet.W, sheet.H, g.RGBA, g.FLOAT, state);
+      g.readBuffer(g.COLOR_ATTACHMENT1);
+      g.readPixels(0, 0, sheet.W, sheet.H, g.RGBA, g.UNSIGNED_BYTE, cover);
+      g.readBuffer(g.COLOR_ATTACHMENT0);
+      let inked = 0,
+        unsettled = 0;
+      for (let i = 0; i < size; i += 4) {
+        if (state[i + 1] + state[i + 3] < 0.05) continue;
+        inked++;
+        // nothing changes any more once the film and the damp are gone and the ink has set
+        if (state[i] > 0 || state[i + 2] > 0.02 || cover[i + 2] < 250) unsettled++;
+      }
+      return { paper, inked, unsettled };
+    });
+  });
+  if (!got) return t.skip('this browser cannot render to float textures');
+  for (const { paper, inked, unsettled } of got) {
+    assert.ok(inked > 50, paper);
+    assert.ok(unsettled <= inked * 0.005, `${paper}: ${unsettled} of ${inked} cells were still changing`);
+  }
+  assert.deepEqual(errors, []);
+});
+
 test(
   'on raw paper a dye runs out of the stroke, and the grains of a paint stay in it',
   { timeout: 240_000 },

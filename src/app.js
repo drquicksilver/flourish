@@ -1,5 +1,6 @@
 // The bench: joins the state, the controls and the sheets, and plays the writing.
 import { another } from './another.js';
+import { advice } from './advice.js';
 import { RULES } from './bands.js';
 import { PLANS, THEMES, suggest } from './compose.js';
 import { KNOTS, ORNAMENTS, ORNAMENT_GROUPS } from './ornament.js';
@@ -48,7 +49,7 @@ import {
   unwritable,
 } from './state.js';
 import { SWASHES } from './swashes.js';
-import { contrast } from './tint.js';
+import { dryingTime } from './grid.js';
 import { shelf } from './shelf.js';
 import { speedTrace } from './trace.js';
 import { ODE, tuneName } from './tune.js';
@@ -123,16 +124,18 @@ function rebuild() {
 }
 
 // ---- Playback. The clock runs on after the pen stops, while the ink dries and the camera pulls back
+const LONGEST_WAIT = 9; // seconds
 let t = 0,
   playing = false,
   then = 0,
   slow = 0;
+const penUp = () => Math.max(...models.map((m) => m.dur));
 function end() {
   const after =
     st.show === 'ink'
-      ? Math.min(9, 2.5 + 1.4 * settings().dry) * (1 + 0.4 * paperOf(settings().paper).reach)
+      ? Math.max(...shown().map((p) => dryingTime(p, paperOf(p.paper))))
       : { whole: 0, follow: 1.5, macro: 2.4 }[st.cam];
-  return Math.max(...models.map((m) => m.dur)) + after;
+  return penUp() + after;
 }
 
 // while a control is moving, show flat ink and leave the simulation until it stops
@@ -178,7 +181,9 @@ function tick(now) {
       s.stale = true;
     }
   }
-  t += Math.min(0.1, (now - then) / 1000) * +st.rate;
+  // nobody wants to watch half a minute of drying, so once the pen is up a long one is hurried through, but never cut short
+  const hurry = t < penUp() ? 1 : Math.max(1, (end() - penUp()) / LONGEST_WAIT);
+  t += Math.min(0.1, (now - then) / 1000) * +st.rate * hurry;
   then = now;
   if (t >= end()) stopAt(end());
   else {
@@ -265,6 +270,7 @@ function sync() {
   show.knots(p.knots);
   $('knots').hidden = p.ornament !== 'knots' || musical();
   show.papers(p.paper);
+  show.advice();
   show.hands(p.hand);
   $('scriptonly').hidden = p.hand !== 'script';
   $('decoonly').hidden = p.hand !== 'deco';
@@ -552,23 +558,22 @@ function wire() {
   const set = (key, value) => {
     settings()[key] = value;
   };
-  // say so when an ink will hardly show, since that looks like a fault, and what the paper is good for. Nothing is changed
-  const named = (key) => INKS[key].label.toLowerCase(),
-    faint = () => {
-      const { paper, ink, dark } = settings();
-      return contrast(INKS[ink], paper, dark) < 1.5
-        ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. `
-        : '';
-    },
-    advise = () => {
-      const { paper, ink } = settings(),
-        [first, ...rest] = PAPERS[paper].suits;
-      tell(
-        ink === first
-          ? ''
-          : `${faint()}This paper suits ${named(first)}, with ${rest.map(named).join(' or ')} for ornament.`,
-      );
-    };
+  // Advice about the ink and paper shares the line under the text box. Once given, it is kept true: sync() and the sliders
+  // ask again, and it goes when it no longer holds. A message about anything else is left alone
+  const help = $('hint').textContent; // what is there to begin with, which advice may take the place of
+  let given = '',
+    choosing = ''; // which version's paper was the last thing chosen
+  const advise = (picked) => {
+    choosing = picked === 'paper' ? st.slot : '';
+    tell((given = advice(settings(), !!choosing)));
+  };
+  show.advice = (mayStart = false) => {
+    const now = $('hint').textContent,
+      showing = !!given && now === given;
+    if (!showing && !(mayStart && (!now || now === help))) return;
+    const next = advice(settings(), showing && choosing === st.slot);
+    if (showing || next) tell((given = next));
+  };
   show.inks = choices(
     'inks',
     labels(INKS),
@@ -578,8 +583,7 @@ function wire() {
       const others = () => [holdsOf(settings()), palette(settings()).slice(1)].join(),
         before = others();
       set('ink', key);
-      if (faint()) advise();
-      else tell('');
+      advise('ink');
       if (others() !== before) rebuildInPlace();
       else {
         save();
@@ -639,12 +643,13 @@ function wire() {
   });
   show.papers = choices('papers', labels(PAPERS), (key) => {
     Object.assign(settings(), { paper: key }, PAPERS[key].feel);
-    advise();
+    advise('paper');
     rebuildInPlace();
     sync();
   });
   const inPlace = (key, value) => {
     set(key, value);
+    show.advice(true);
     hold();
     rebuildInPlace();
   };
@@ -667,6 +672,7 @@ function wire() {
     sliders('kU', UNCIAL, reshape),
     sliders('kL', LOOK, (key, value) => {
       set(key, value);
+      show.advice(true);
       save();
       if (!playing) paint();
     }),

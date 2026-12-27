@@ -1,6 +1,10 @@
 // The set pieces: words with everything set to suit them. Each says only what differs from the defaults.
 // piece.js turns one into a complete document, and `npm run pieces` writes them all out into pieces/
+import { PAPERS } from './settings.js';
 import { ODE } from './tune.js';
+
+// a paper, and the way it takes ink
+const on = (paper) => ({ paper, ...PAPERS[paper].feel });
 
 export const CARDS = {
   christmas: {
@@ -1115,9 +1119,137 @@ export const CARDS = {
       pause: 0.02,
     },
   },
+  // what the papers and inks do for each other
+  stella: {
+    label: 'Chalk and silver on indigo',
+    text: 'Stella',
+    set: {
+      ...on('indigo'),
+      lines: 0,
+      flourish: 0,
+      drift: 0.15,
+      tempo: 80,
+      air: 5,
+      pause: 0.03,
+      hand: 'chancery',
+      ink: 'white',
+      ink2: 'silver',
+      ink3: 'pearl',
+      ornament: 'composed',
+      plan: 'crest',
+      theme: 'sky',
+      lavish: 0.7,
+      arrange: 2,
+    },
+  },
+  argus: {
+    label: 'Silver and lustre on black',
+    text: 'Argus',
+    set: {
+      ...on('card'),
+      lines: 0,
+      flourish: 0,
+      drift: 0.15,
+      tempo: 80,
+      air: 5,
+      pause: 0.03,
+      hand: 'italic',
+      ink: 'silver',
+      ink2: 'peacock',
+      ornament: 'peacock',
+    },
+  },
+  gloria: {
+    label: 'Iron gall and gold on vellum',
+    text: 'Gloria',
+    set: {
+      ...on('vellum'),
+      lines: 0,
+      flourish: 0,
+      drift: 0.15,
+      tempo: 80,
+      air: 5,
+      pause: 0.03,
+      hand: 'uncial',
+      ink: 'gall',
+      ink2: 'red',
+      ink3: 'gold',
+      ornament: 'composed',
+      plan: 'panel',
+      theme: 'garden',
+      lavish: 0.7,
+      arrange: 3,
+    },
+  },
+  flora: {
+    label: 'Malachite on hot-pressed',
+    text: 'Flora',
+    set: {
+      ...on('smooth'),
+      lines: 0,
+      flourish: 0,
+      drift: 0.15,
+      tempo: 80,
+      air: 5,
+      pause: 0.03,
+      hand: 'book',
+      ink: 'malachite',
+      ink2: 'red',
+      ink3: 'gold',
+      ornament: 'composed',
+      plan: 'border',
+      theme: 'garden',
+      lavish: 0.6,
+      arrange: 4,
+    },
+  },
+  foundry: {
+    label: 'Gunmetal and copper on kraft',
+    text: 'Foundry',
+    set: {
+      ...on('kraft'),
+      lines: 0,
+      flourish: 0,
+      drift: 0.15,
+      tempo: 80,
+      air: 5,
+      pause: 0.03,
+      hand: 'deco',
+      ink: 'gunmetal',
+      ink2: 'copper',
+      ornament: 'geometric',
+      shape: 'sunburst',
+      rule: 'deco',
+      lavish: 0.7,
+      arrange: 14,
+    },
+  },
+  marginalia: {
+    label: 'Walnut and ochre on foxed paper',
+    text: 'Marginalia',
+    set: {
+      ...on('foxed'),
+      lines: 0,
+      flourish: 0,
+      drift: 0.15,
+      tempo: 80,
+      air: 5,
+      pause: 0.03,
+      hand: 'script',
+      ink: 'walnut',
+      ink2: 'ochre',
+      ink3: 'bronze',
+      ornament: 'composed',
+      plan: 'plumes',
+      theme: 'autumn',
+      lavish: 0.5,
+      arrange: 6,
+    },
+  },
 };
 // the cards come in rows: finished pieces first, then drawings by what they are of
 const IN = {
+  materials: ['stella', 'argus', 'gloria', 'flora', 'foundry', 'marginalia'],
   arrangements: [
     'graceful',
     'sunday',

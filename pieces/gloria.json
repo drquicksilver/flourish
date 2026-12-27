@@ -1,0 +1,49 @@
+{
+  "format": "flourish-piece",
+  "version": 1,
+  "drawing": 5,
+  "name": "Iron gall and gold on vellum",
+  "words": { "lines": ["Gloria"], "mayBreak": true },
+  "letters": {
+    "hand": "uncial",
+    "height": 5,
+    "capitals": 1.42,
+    "ascenders": 0.78,
+    "width": 0.54,
+    "spacing": 1.02,
+    "nibAngle": 45,
+    "slant": 7,
+    "archFrom": 0.45,
+    "joined": false,
+    "unevenness": 0.15,
+    "swashes": null,
+    "scriptSlope": 31,
+    "scriptWeight": 0.76,
+    "decoWeight": 0.14,
+    "decoDropLines": 0.05
+  },
+  "ink": {
+    "first": "gall",
+    "second": "red",
+    "third": "gold",
+    "together": "apart",
+    "wash": 0.6,
+    "strength": 0.8,
+    "wetness": 1,
+    "perDip": 130,
+    "dryingTime": 4
+  },
+  "paper": { "kind": "vellum", "thirst": 0.05, "feathering": 0, "roughness": 0.15, "pencilLines": 0, "lightFrom": 125 },
+  "ornament": {
+    "kind": "composed",
+    "plan": "panel",
+    "theme": "garden",
+    "shape": "surprise",
+    "rule": "surprise",
+    "lavishness": 0.7,
+    "knots": "panels",
+    "flourishes": 0,
+    "seed": 3
+  },
+  "pen": { "speed": 80, "slowOnCurves": 0.33, "ease": 1.6, "upstrokes": 1.2, "settle": 0.03, "inTheAir": 5 }
+}
