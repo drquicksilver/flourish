@@ -77,61 +77,139 @@ export const LOOK = {
 
 export const SLIDERS = { ...SPEED, ...FLOURISH, ...COMPOSE, ...FORM, ...SCRIPT, ...DECO, ...UNCIAL, ...INK, ...LOOK };
 
-// absorb: how strongly the ink takes out red, green and blue. pale: how much lighter it is while wet.
-// Paints also have a body colour, how opaque they are, and how metallic.
-// Metals have the colour of their glint, and some turn towards another colour as their flakes tilt away from the light
-const metal = (label, body, glint, turn) => ({
-  label,
-  absorb: body.map((v) => 0.5 + 2.4 * (1 - v)), // what little shows where it is too thin to cover
-  pale: 0,
-  body,
-  opaque: 1.6,
-  metal: 1,
-  glint,
-  turn,
-});
+// What an ink is made of. Each of these stands alone, so an ink can be clear and shiny, or thick and matt.
+//   absorb  how strongly it takes red, green and blue out of the light that comes back through it from the paper
+//   pale    how much of its strength it has yet to gain when it is laid. It comes as the ink dries, and goes on after
+//   opaque  how well it hides the paper, with a colour of its own (body) where it does
+//   sheen   how it reflects the light: a soft glow, a flash, how tight the flash is, and stray sparks
+//   glint   the colour of that reflection
+//   turn    the colour the reflection becomes where its flakes lean away from the light
+//   scatter how untidily the flakes lie
+//   hold    how much of it is grains that stay where they were put, while what is dissolved goes with the water
+const metal = (label, body, opaque, glint, sheen, scatter) => ({
+    label,
+    absorb: body.map((v) => 0.5 + 2.4 * (1 - Math.sqrt(v))), // the binder, which is all that soaks away from the stroke
+    pale: 0,
+    body,
+    opaque,
+    glint,
+    sheen,
+    scatter,
+    hold: 0.74,
+  }),
+  // mica: clear plates that throw back one colour and let the rest through. Nearly nothing on white, and alight on black
+  mica = (label, body, opaque, glint, turn, sheen, absorb) => ({
+    label,
+    absorb,
+    pale: 0,
+    body,
+    opaque,
+    glint,
+    turn,
+    sheen,
+    scatter: 0.75,
+    hold: 0.9,
+  });
 export const INKS = {
-  black: { label: 'Black', absorb: [6.2, 6.3, 6.1], pale: 0 },
-  gall: { label: 'Iron gall', absorb: [6, 4.9, 3], pale: 0.5 },
-  walnut: { label: 'Walnut', absorb: [1.35, 2.2, 3.4], pale: 0.12 },
-  red: { label: 'Vermilion', absorb: [0.12, 2.1, 2.9], pale: 0.05, body: [0.68, 0.045, 0.02], opaque: 1.1 },
-  crimson: { label: 'Crimson', absorb: [0.85, 4.6, 3], pale: 0.12 },
-  green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.12 },
-  teal: { label: 'Teal', absorb: [4.6, 1.6, 1.75], pale: 0.1 },
-  navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.1 },
-  olive: { label: 'Olive', absorb: [3.55, 3.1, 4.5], pale: 0.1 },
-  ochre: { label: 'Ochre', absorb: [0.72, 1.6, 3.6], pale: 0.1 },
-  fawn: { label: 'Fawn', absorb: [1.05, 1.5, 2.9], pale: 0.1 },
-  russet: { label: 'Russet', absorb: [1.35, 3.5, 4.6], pale: 0.1 },
-  rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.1 },
-  slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.12 },
-  storm: { label: 'Storm', absorb: [3.5, 3.3, 2.75], pale: 0.12 },
-  bronze: { label: 'Bronze', absorb: [1.75, 2.35, 3.7], pale: 0.1 },
-  sepia: { label: 'Sepia black', absorb: [5.1, 5.6, 6], pale: 0.06 },
-  claret: { label: 'Claret', absorb: [2.3, 5.6, 4.6], pale: 0.08 },
-  gold: { label: 'Gold', absorb: [0.5, 1.2, 2.6], pale: 0, body: [0.5, 0.31, 0.085], opaque: 1.6, metal: 1 },
-  silver: metal('Silver', [0.33, 0.35, 0.38], [0.68, 0.71, 0.76]),
-  copper: metal('Copper', [0.42, 0.115, 0.04], [0.8, 0.36, 0.17]),
-  rose: metal('Rose gold', [0.47, 0.2, 0.155], [0.72, 0.46, 0.38]),
-  gunmetal: metal('Gunmetal', [0.085, 0.1, 0.13], [0.2, 0.25, 0.33]),
-  // mica: a thin skin on each flake splits the light, so the colour depends on where you stand
-  pearl: metal('Pearl', [0.56, 0.5, 0.47], [0.5, 0.47, 0.42], [0.36, 0.45, 0.7]),
-  peacock: metal('Peacock', [0.008, 0.2, 0.25], [0.08, 0.5, 0.5], [0.19, 0.045, 0.45]),
-  beetle: metal('Beetle wing', [0.02, 0.2, 0.045], [0.2, 0.5, 0.07], [0.42, 0.21, 0.015]),
-  ember: metal('Ember', [0.42, 0.012, 0.018], [0.62, 0.1, 0.035], [0.62, 0.25, 0.02]),
-  amethyst: metal('Amethyst', [0.17, 0.045, 0.4], [0.36, 0.2, 0.62], [0.52, 0.05, 0.2]),
+  // carbon: fine soot, some of which stays on top with a slight sheen
+  black: {
+    label: 'Black',
+    absorb: [6.2, 6.3, 6.1],
+    pale: 0,
+    body: [0.007, 0.007, 0.008],
+    opaque: 0.2,
+    glint: [0.85, 0.92, 1],
+    sheen: [0.003, 0.012, 9, 0],
+    scatter: 0.25,
+    hold: 0.35,
+  },
+  // goes on as pale grey and blackens in the air
+  gall: { label: 'Iron gall', absorb: [6, 4.9, 3], pale: 0.68 },
+  walnut: { label: 'Walnut', absorb: [1.35, 2.2, 3.4], pale: 0.2 },
+  crimson: { label: 'Crimson', absorb: [0.85, 4.6, 3], pale: 0.16 },
+  green: { label: 'Green', absorb: [4.6, 1.5, 2.9], pale: 0.16 },
+  teal: { label: 'Teal', absorb: [4.6, 1.6, 1.75], pale: 0.14 },
+  navy: { label: 'Navy', absorb: [4.9, 3.7, 2.2], pale: 0.14 },
+  olive: { label: 'Olive', absorb: [3.55, 3.1, 4.5], pale: 0.14 },
+  fawn: { label: 'Fawn', absorb: [1.05, 1.5, 2.9], pale: 0.14 },
+  russet: { label: 'Russet', absorb: [1.35, 3.5, 4.6], pale: 0.14 },
+  rust: { label: 'Rust', absorb: [0.75, 2.9, 5], pale: 0.14 },
+  slate: { label: 'Slate', absorb: [4.3, 3.15, 2.6], pale: 0.16 },
+  storm: { label: 'Storm', absorb: [3.5, 3.3, 2.75], pale: 0.16 },
+  bronze: { label: 'Bronze brown', absorb: [1.75, 2.35, 3.7], pale: 0.14 },
+  sepia: { label: 'Sepia black', absorb: [5.1, 5.6, 6], pale: 0.1, hold: 0.2 },
+  claret: { label: 'Claret', absorb: [2.3, 5.6, 4.6], pale: 0.12 },
+  // ground earth and stone, which hide some of the paper and leave the rest to show
+  red: { label: 'Vermilion', absorb: [0.14, 3.4, 4.4], pale: 0.05, body: [0.68, 0.045, 0.02], opaque: 0.58, hold: 0.8 },
+  ochre: { label: 'Ochre', absorb: [0.72, 1.6, 3.6], pale: 0.08, body: [0.46, 0.235, 0.045], opaque: 0.3, hold: 0.6 },
+  malachite: { label: 'Malachite', absorb: [3.3, 0.95, 2.1], pale: 0.06, body: [0.07, 0.31, 0.17], opaque: 0.4, hold: 0.8 }, // prettier-ignore
+  lapis: { label: 'Lapis', absorb: [4.4, 2.7, 0.62], pale: 0.06, body: [0.045, 0.085, 0.47], opaque: 0.4, hold: 0.75 },
+  white: { label: 'Chalk white', absorb: [0.1, 0.12, 0.17], pale: 0.35, body: [0.84, 0.82, 0.77], opaque: 0.9, hold: 0.9 }, // prettier-ignore
+  // rich, and flashes strongly
+  gold: metal('Gold', [0.43, 0.215, 0.04], 1.45, [1, 0.72, 0.3], [0.34, 1.25, 8, 0.6], 0.72),
+  // a mirror: bright where it is lit, and dark where it isn't
+  silver: metal('Silver', [0.12, 0.127, 0.142], 1.4, [0.93, 0.96, 1], [0.16, 1.7, 12, 0.5], 0.72),
+  // deep, with its highlights in small hot patches
+  copper: metal('Copper', [0.3, 0.068, 0.022], 1.3, [1, 0.45, 0.2], [0.13, 1.5, 22, 0.4], 0.75),
+  // satin
+  rose: metal('Rose gold', [0.41, 0.175, 0.13], 1.2, [1, 0.68, 0.56], [0.42, 0.2, 4, 0.05], 0.4),
+  bell: metal('Bronze', [0.2, 0.105, 0.028], 1.4, [0.95, 0.62, 0.27], [0.22, 0.7, 12, 0.2], 0.7),
+  // dark, and shows its flakes one at a time
+  gunmetal: metal('Gunmetal', [0.05, 0.058, 0.074], 1.5, [0.66, 0.8, 1], [0.1, 0.16, 10, 1], 0.95),
+  pearl: mica('Pearl', [0.8, 0.8, 0.8], 0.16, [0.9, 0.95, 1], [0.4, 0.6, 1], [0.52, 0.4, 5, 0.2], [0.06, 0.05, 0.03]),
+  peacock: mica('Peacock', [0.02, 0.2, 0.26], 0.36, [0.1, 0.8, 0.82], [0.4, 0.13, 0.95], [0.4, 0.75, 8, 0.5], [0.7, 0.2, 0.14]), // prettier-ignore
+  beetle: mica('Beetle wing', [0.03, 0.2, 0.05], 0.36, [0.27, 0.85, 0.14], [0.86, 0.46, 0.04], [0.38, 0.75, 8, 0.5], [0.55, 0.18, 0.75]), // prettier-ignore
+  ember: mica(
+    'Ember',
+    [0.4, 0.03, 0.025],
+    0.45,
+    [1, 0.12, 0.06],
+    [1, 0.5, 0.05],
+    [0.44, 0.75, 8, 0.6],
+    [0.1, 0.65, 0.8],
+  ),
+  amethyst: mica('Amethyst', [0.2, 0.06, 0.36], 0.37, [0.6, 0.32, 1], [1, 0.16, 0.45], [0.4, 0.7, 8, 0.5], [0.35, 0.65, 0.15]), // prettier-ignore
 };
+export const INK_GROUPS = {
+  Inks: ['black', 'gall', 'sepia', 'walnut', 'bronze', 'russet', 'rust', 'fawn', 'claret', 'crimson', 'green', 'olive', 'teal', 'navy', 'slate', 'storm'], // prettier-ignore
+  Pigments: ['red', 'ochre', 'malachite', 'lapis', 'white'],
+  Metals: ['gold', 'silver', 'copper', 'rose', 'bell', 'gunmetal'],
+  Lustres: ['pearl', 'peacock', 'beetle', 'ember', 'amethyst'],
+};
+// how much of the ink in each slot stays put, which is all the simulation needs to know of its colour
+export const holdsOf = (p) => paints(p).map((ink) => ink.hold || 0);
+
 // feel: the ink sliders that choosing this paper sets.
 // The rest belongs to the paper and isn't on a slider. What is left out comes from PLAIN.
 export const PAPERS = {
-  smooth: { label: 'Hot-pressed', colour: [0.955, 0.945, 0.915], feel: { tooth: 0.25, soak: 0.25, bleed: 0.06 } },
-  rough: { label: 'Rough rag', colour: [0.93, 0.905, 0.85], feel: { tooth: 0.85, soak: 0.45, bleed: 0.12 } },
-  thirsty: { label: 'Blotting', colour: [0.93, 0.925, 0.9], feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 } },
+  smooth: {
+    label: 'Hot-pressed',
+    colour: [0.955, 0.945, 0.915],
+    feel: { tooth: 0.25, soak: 0.25, bleed: 0.06 },
+    finish: 0.75,
+    suits: ['gall', 'red', 'gold'],
+  },
+  rough: {
+    label: 'Rough rag',
+    colour: [0.93, 0.905, 0.85],
+    feel: { tooth: 0.85, soak: 0.45, bleed: 0.12 },
+    finish: 0.12,
+    suits: ['walnut', 'gold'],
+  },
+  thirsty: {
+    label: 'Blotting',
+    colour: [0.93, 0.925, 0.9],
+    feel: { tooth: 0.4, soak: 1.3, bleed: 0.9 },
+    finish: 0,
+    suits: ['walnut', 'russet'],
+  },
   // ribbed by the wires of the mould, so ink settles in the furrows
   laid: {
     label: 'Laid',
     colour: [0.9, 0.84, 0.705],
     feel: { tooth: 0.6, soak: 0.35, bleed: 0.08 },
+    finish: 0.45,
+    suits: ['sepia', 'claret'],
     pulp: 'laid',
     pool: 0.9,
     cloud: 0.15,
@@ -141,6 +219,8 @@ export const PAPERS = {
     label: 'Vellum',
     colour: [0.89, 0.79, 0.6],
     feel: { tooth: 0.15, soak: 0.05, bleed: 0 },
+    finish: 0.92,
+    suits: ['sepia', 'gold', 'red'],
     pulp: 'vellum',
     pool: 0.35,
     cloud: 0.2,
@@ -151,6 +231,9 @@ export const PAPERS = {
     label: 'Mulberry',
     colour: [0.925, 0.88, 0.775],
     feel: { tooth: 0.3, soak: 1, bleed: 0.94 },
+    finish: 0.3,
+    shed: 0.55,
+    suits: ['black', 'red'],
     pulp: 'kozo',
     reach: 0.75,
     steps: 120,
@@ -163,6 +246,9 @@ export const PAPERS = {
     label: 'Raw xuan',
     colour: [0.94, 0.925, 0.88],
     feel: { tooth: 0.2, soak: 1.8, bleed: 1 },
+    finish: 0.12,
+    shed: 0.1,
+    suits: ['black', 'red'],
     pulp: 'xuan',
     reach: 1,
     steps: 120,
@@ -174,6 +260,9 @@ export const PAPERS = {
     label: 'Papyrus',
     colour: [0.72, 0.505, 0.25],
     feel: { tooth: 0.55, soak: 0.8, bleed: 0.55 },
+    finish: 0.35,
+    shed: 0.6,
+    suits: ['black', 'crimson'],
     pulp: 'papyrus',
     reach: 0.6,
     steps: 60,
@@ -187,6 +276,9 @@ export const PAPERS = {
     label: 'Kraft',
     colour: [0.5, 0.29, 0.135],
     feel: { tooth: 0.45, soak: 0.7, bleed: 0.4 },
+    finish: 0.15,
+    shed: 0.25,
+    suits: ['gall', 'claret', 'copper'],
     pulp: 'kraft',
     cloud: 0.16,
     fibre: 0.22,
@@ -197,6 +289,8 @@ export const PAPERS = {
     label: 'Foxed',
     colour: [0.86, 0.75, 0.545],
     feel: { tooth: 0.35, soak: 0.35, bleed: 0.08 },
+    finish: 0.4,
+    suits: ['gall', 'claret'],
     pulp: 'foxed',
     steps: 60,
     weak: 1.4,
@@ -208,6 +302,8 @@ export const PAPERS = {
     label: 'Black card',
     colour: [0.0105, 0.0102, 0.0108],
     feel: { tooth: 0.35, soak: 0.2, bleed: 0.03 },
+    finish: 0.65,
+    suits: ['silver', 'gold', 'peacock'],
     pulp: 'card',
     cloud: 0.5,
     fibre: 0.9,
@@ -217,6 +313,8 @@ export const PAPERS = {
     label: 'Indigo',
     colour: [0.012, 0.02, 0.07],
     feel: { tooth: 0.2, soak: 0.15, bleed: 0.02 },
+    finish: 0.95,
+    suits: ['gold', 'silver', 'pearl'],
     pulp: 'indigo',
     cloud: 0.7,
     fibre: 0.7,
@@ -231,12 +329,14 @@ export const PLAIN = {
   between: 0.1, // how readily damp crosses from one fibre to the next; along them it is 1.9
   grain: [1, 1], // how readily damp moves across the sheet, and up and down it
   pool: 0, // how much ink settles into the hollows
+  finish: 0.5, // how flat and close the surface is, and so how clearly metal shines on it. It can be thirsty all the same
+  shed: 0, // how much its fibres stand up through what is put on them
+  suits: ['black'], // the ink that suits it for writing, and then some for ornament
   cloud: 0.035, // how blotchy the colour is
   fibre: 0.02, // how much lighter the fibres are; less than nothing for darker
   stain: [1, 1, 1], // the colour of spots, as a share of the paper's
 };
 export const paperOf = (key) => ({ ...PLAIN, ...PAPERS[key] });
-// black ink can't be seen on a dark sheet: only paint that covers it can
 export const isDark = (key) => Math.max(...PAPERS[key].colour) < 0.1;
 
 // Ways of using two inks. All but the first put both of them into the same strokes

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fromCard, readPiece } from '../../src/piece.js';
 import { INKS, PAPERS, PLAIN, isDark, paperOf } from '../../src/settings.js';
+import { contrast } from '../../src/tint.js';
 
 test('every paper is fully described', () => {
   for (const [key, paper] of Object.entries(PAPERS)) {
@@ -19,9 +20,11 @@ test('every paper is fully described', () => {
   }
 });
 
-test('the first three papers take ink as they always have', () => {
-  for (const key of ['smooth', 'rough', 'thirsty'])
-    assert.deepEqual({ ...paperOf(key), label: 0, colour: 0, feel: 0 }, { ...PLAIN, label: 0, colour: 0, feel: 0 });
+test('every paper suits an ink that shows on it', () => {
+  for (const [key, { suits }] of Object.entries(PAPERS)) {
+    assert.ok(suits.length > 1 && suits.every((ink) => INKS[ink]), key);
+    assert.ok(contrast(INKS[suits[0]], key, 0.8) > 2.5, `${suits[0]} on ${key}: ${contrast(INKS[suits[0]], key, 0.8)}`);
+  }
 });
 
 test('there is an ink to be seen on every paper', () => {

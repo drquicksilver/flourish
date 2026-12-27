@@ -1,20 +1,14 @@
 // A small flat picture of a finished performance, for the shelf. It is drawn from the strokes and not copied from the
 // sheet, so it doesn't depend on where the pen has got to.
-import { PAPERS, isDark, paints } from './settings.js';
+import { PAPERS, paints } from './settings.js';
+import { css, tint } from './tint.js';
 
 export function picture(model, p, width = 320, height = 200) {
   const canvas = document.createElement('canvas');
   Object.assign(canvas, { width, height });
   const g = canvas.getContext('2d'),
-    paper = PAPERS[p.paper].colour,
-    css = (c) => `rgb(${c.map((v) => Math.round(255 * Math.max(0, v) ** (1 / 2.2))).join()})`,
-    inks = paints(p).map((ink) => {
-      const { absorb, body, opaque, metal } = ink;
-      return css(
-        metal || (opaque && isDark(p.paper)) ? body : paper.map((v, i) => v * Math.exp(-absorb[i] * 1.1 * p.dark)),
-      );
-    });
-  g.fillStyle = css(paper);
+    inks = paints(p).map((ink) => css(tint(ink, p.paper, p.dark)));
+  g.fillStyle = css(PAPERS[p.paper].colour);
   g.fillRect(0, 0, width, height);
   const { verts, slots, x0, x1, y0, y1 } = model,
     k = Math.min((width * 0.92) / (x1 - x0), (height * 0.9) / (y1 - y0)),

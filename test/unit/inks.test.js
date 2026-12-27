@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { perform } from '../../src/performance.js';
-import { INKS, PAPERS, defaults, isDark, paints, palette } from '../../src/settings.js';
+import { INKS, INK_GROUPS, PAPERS, defaults, isDark, paints, palette } from '../../src/settings.js';
 import { initial, merge } from '../../src/state.js';
+import { contrast, tint } from '../../src/tint.js';
 
 const write = (text, changes) => perform({ ...defaults(), drift: 0, flourish: 0, ...changes }, text, 1.6);
 
@@ -32,6 +33,8 @@ test('every ink is fully described', () => {
     assert.equal(ink.absorb.length, 3, key);
     assert.ok(ink.pale >= 0 && ink.pale < 1, key);
     if (ink.opaque) assert.equal(ink.body.length, 3, `${key} is opaque, so it needs a colour of its own`);
+    if (ink.sheen) assert.ok(ink.sheen.length === 4 && ink.glint.length === 3 && ink.scatter >= 0, key);
+    assert.ok(!(ink.hold < 0 || ink.hold >= 1), key);
   }
 });
 
@@ -41,17 +44,38 @@ test('a saved second ink is only kept if it exists', () => {
   assert.equal(merge(initial(), { A: { ink2: 'toString' } }).A.ink2, 'none');
 });
 
-test('metals show on every dark sheet, and say how they shine', () => {
-  const bright = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2],
-    metals = Object.entries(INKS).filter(([, ink]) => ink.metal);
-  assert.ok(metals.length >= 10);
-  for (const [key, { body, glint = [1, 0.8, 0.42], turn }] of metals)
-    for (const paper of Object.keys(PAPERS).filter(isDark)) {
-      // half lit, as the shader has it, with half a glint
-      const lit = (c) => bright(c.map((v, i) => v * 0.9 + glint[i] * 0.4)),
-        ratio = (Math.min(...[body, turn].filter(Boolean).map(lit)) + 0.05) / (bright(PAPERS[paper].colour) + 0.05);
-      assert.ok(ratio > 3, `${key} on ${paper}: ${ratio.toFixed(1)}`);
-    }
+test('metals and lustres show on every dark sheet', () => {
+  for (const key of [...INK_GROUPS.Metals, ...INK_GROUPS.Lustres])
+    for (const paper of Object.keys(PAPERS).filter(isDark))
+      assert.ok(contrast(INKS[key], paper, 0.8) > 1.8, `${key} on ${paper}: ${contrast(INKS[key], paper, 0.8)}`);
+});
+
+test('clear inks fail on dark sheets, as they should', () => {
+  for (const key of ['black', 'gall', 'walnut', 'claret', 'teal'])
+    assert.ok(contrast(INKS[key], 'card', 0.8) < 1.3, key);
+});
+
+test('pearl is a whisper on white and bright on black', () => {
+  assert.ok(contrast(INKS.pearl, 'smooth', 0.8) < 1.4);
+  assert.ok(contrast(INKS.pearl, 'card', 0.8) > 5);
+});
+
+test('vermilion lets some of the paper through', () => {
+  const [white, black] = ['smooth', 'card'].map((paper) => tint(INKS.red, paper, 0.8)[0]);
+  assert.ok(white > black * 1.1 && white < black * 2, `${white} against ${black}`);
+});
+
+test('every ink is in one group, and the groups are in the order of the inks', () => {
+  assert.deepEqual(Object.values(INK_GROUPS).flat().sort(), Object.keys(INKS).sort());
+  const group = (key) => Object.values(INK_GROUPS).findIndex((keys) => keys.includes(key)),
+    order = Object.keys(INKS).map(group);
+  assert.deepEqual(order, [...order].sort());
+  // a heading goes before the first ink of its group
+  for (const keys of Object.values(INK_GROUPS))
+    assert.equal(
+      keys[0],
+      Object.keys(INKS).find((key) => keys.includes(key)),
+    );
 });
 
 test('on a dark sheet the inks an ornament brings give way to metals, but not the ones that were chosen', () => {

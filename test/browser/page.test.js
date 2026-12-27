@@ -341,6 +341,61 @@ for (const [paper, hand] of [
     assert.deepEqual(errors, []);
   });
 
+test(
+  'on raw paper a dye runs out of the stroke, and the grains of a paint stay in it',
+  { timeout: 240_000 },
+  async (t) => {
+    const { page, errors } = await open({ text: 'i', show: 'flat' });
+    const got = await page.evaluate(async () => {
+      const [{ Sheet }, { perform }, { defaults, PAPERS }] = await Promise.all(
+        ['sheet', 'performance', 'settings'].map((name) => import(`/src/${name}.js`)),
+      );
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'width:200px;height:120px';
+      document.querySelector('.sheet').append(canvas);
+      const sheet = new Sheet(canvas, 100_000);
+      if (!sheet.canSim) return null;
+      return ['gall', 'gold'].map((ink) => {
+        const p = { ...defaults(), drift: 0, flourish: 0, dry: 1.5, paper: 'xuan', ...PAPERS.xuan.feel, ink },
+          m = perform(p, 'i', 1.6);
+        sheet.set(m, p);
+        while (sheet.advance(m.dur + 8, 60) > 0.002);
+        const g = sheet.g,
+          size = sheet.W * sheet.H * 4,
+          state = new Float32Array(size),
+          cover = new Uint8Array(size);
+        g.bindFramebuffer(g.FRAMEBUFFER, sheet.T[sheet.k].f);
+        g.readPixels(0, 0, sheet.W, sheet.H, g.RGBA, g.FLOAT, state);
+        g.readBuffer(g.COLOR_ATTACHMENT1);
+        g.readPixels(0, 0, sheet.W, sheet.H, g.RGBA, g.UNSIGNED_BYTE, cover);
+        g.readBuffer(g.COLOR_ATTACHMENT0);
+        let all = 0,
+          out = 0,
+          youngest = 255;
+        for (let i = 0; i < size; i += 4) {
+          const pigment = state[i + 1] + state[i + 3];
+          all += pigment;
+          if (cover[i + 1] < 13) out += pigment;
+          else youngest = Math.min(youngest, cover[i + 2]);
+        }
+        return { out: out / all, youngest, glErrors: g.getError() };
+      });
+    });
+    if (!got) return t.skip('this browser cannot render to float textures');
+    const [dye, paint] = got;
+    assert.ok(dye.out > 0.1, `the dye should have run: ${dye.out}`);
+    assert.ok(
+      paint.out > 0.002 && paint.out < dye.out * 0.5,
+      `the paint should hardly have: ${paint.out} against ${dye.out}`,
+    );
+    for (const { youngest, glErrors } of got) {
+      assert.ok(youngest > 230, `it should have finished drying: ${youngest}`);
+      assert.equal(glErrors, 0);
+    }
+    assert.deepEqual(errors, []);
+  },
+);
+
 test('two inks stay themselves, and every bit of pigment belongs to one of them', { timeout: 240_000 }, async (t) => {
   const { page, errors } = await open({ text: 'i', show: 'flat' });
   const got = await page.evaluate(async () => {

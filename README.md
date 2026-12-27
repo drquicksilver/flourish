@@ -17,7 +17,10 @@ It needs WebGL 2. If the device can't run the ink simulation, it falls back to f
 - **Letters** are pen movements, not outlines. All 52 are built from shared parts (arch, bowl, tail, serif), so a slider reshapes whole families.
 - **Seven hands.** Italic is written with a broad nib. Script is written with a pointed one: a hairline until it's pressed, and pressed on the way down.
 - **Pen speed** comes from curvature: it slows on bends, nearly stops at reversals and needs distance to speed up.
-- **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Black, gall, walnut, green and crimson are transparent; vermilion is opaque, and so are the metals: gold, silver, copper, rose gold and gunmetal. Pearl, peacock, beetle wing, ember and amethyst are metals that turn from one colour to another as the light falls differently.
+- **Several inks** can share a sheet. Each cell knows how much of each ink it holds, and they travel and mix together. Four kinds behave differently. **Inks** are clear, so they take their colour from the paper and all but vanish on a dark one. **Pigments** such as vermilion and lapis hide part of the paper. **Metals** hide nearly all of it, and each has a shine of its own. **Lustres** such as pearl are clear plates that reflect one colour and let the rest through, so they are faint on white and bright on black.
+- **Paper changes the shine.** A burnished sheet gives metal a clear flash, a rough one breaks it into sparks with bare pits between, ribs and reeds stripe it, and a thirsty one drinks the binder and leaves it dull.
+- **Grains stay, dyes run.** On thirsty paper the water carries dye out of the stroke and leaves pigment and metal behind.
+- **Drying shows.** Clear inks gain strength, iron gall goes on blackening after it is dry, and metal settles.
 - **Two inks in one letter** come from things a scribe can do: carry one on each corner of the nib, take the second for each initial and let it run out into the first, or touch it into strokes that are still wet. Wet inks that meet mingle.
 - **The nib** inks the exact area a flat edge sweeps. It can turn between strokes, which keeps crossbars light.
 - **Ink** is a thin film on a grid. It levels, dries fastest at the edges, soaks into the paper, creeps along the fibres and runs low until the pen dips again.
@@ -86,6 +89,7 @@ Everything above the line is pure: numbers in, numbers out, no browser needed.
 | `src/trace.js` | The speed graph | |
 | | | |
 | `src/paper.js` | A texture for each kind of paper | browser |
+| `src/tint.js` | The colour an ink comes to on a paper, for thumbnails and for advice | settings |
 | `src/shaders.js` | Ink physics (`STEP`) and how it looks (`SHOW`) | |
 | `src/sheet.js` | Runs the simulation and draws it | WebGL 2 |
 | `src/controls.js` | Builds the buttons and sliders | browser |

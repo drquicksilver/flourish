@@ -4,7 +4,8 @@ import { frame } from './camera.js';
 import { STEP as LONG, countUpTo, nibAngle, nibCorners } from './geometry.js';
 import { paperTile } from './paper.js';
 import { penAt } from './performance.js';
-import { PAPERS, paints, paperOf } from './settings.js';
+import { holdsOf, paints, paperOf } from './settings.js';
+import { tint } from './tint.js';
 import { FILM, FLAT, GEO, GEO_TINT, QUAD, SHOW, STEP as INK_STEP } from './shaders.js';
 
 export class Sheet {
@@ -78,6 +79,7 @@ export class Sheet {
   set(m, p) {
     this.m = m;
     this.p = p;
+    this.page = [(m.x0 + m.x1) / 2, (m.y0 + m.y1) / 2, 0.52 / Math.max(6, (m.x1 - m.x0) / 2, (m.y1 - m.y0) / 2)];
     const g = this.g;
     if (!g) return;
     g.bindBuffer(g.ARRAY_BUFFER, this.a);
@@ -178,6 +180,8 @@ export class Sheet {
       paper = this.paper(),
       { reach } = paper,
       wetFor = p.dry * 2.4 * (1 + Math.max(reach, paper.weak * 0.5)) + 1;
+    const held = holdsOf(p),
+      holds = [0, 1, 2, 3].map((i) => held[i] || 0);
     let left = limit;
     g.viewport(0, 0, W, H);
     g.disable(g.BLEND);
@@ -254,6 +258,8 @@ export class Sheet {
       const slot = n1 > n0 ? m.slots[n1 - 1] : 0;
       g.uniform4f(u.slot, ...[0, 1, 2, 3].map((i) => +(i === slot)));
       g.uniform4f(u.second, 0, 1, 0, 0);
+      g.uniform4f(u.held, ...holds);
+      g.uniform1f(u.tick, this.simT % 7);
       g.uniform2f(u.e, 1 / W, 1 / H);
       g.uniform2f(u.org, ...org);
       g.uniform2f(u.ext, ...ext);
@@ -345,29 +351,22 @@ export class Sheet {
       g.uniform2f(u.cen, cx, cy);
       g.uniform2f(u.half_, w / S / 2, h / S / 2);
       const inks = this.inks();
-      g.uniform4fv(
-        u['K[0]'],
-        inks.flatMap((ink) => [...ink.absorb, ink.pale]),
-      );
-      g.uniform4fv(
-        u['body[0]'],
-        inks.flatMap((ink) => [...(ink.body || [0, 0, 0]), ink.opaque || 0]),
-      );
-      g.uniform4f(u.metal, ...inks.map((ink) => ink.metal || 0));
-      g.uniform3fv(
-        u['glow[0]'],
-        inks.flatMap((ink) => ink.glint || [1, 0.8, 0.42]),
-      );
-      g.uniform4fv(
-        u['turn[0]'],
-        inks.flatMap((ink) => (ink.turn ? [...ink.turn, 1] : [0, 0, 0, 0])),
-      );
+      const four = (name, of) => g.uniform4fv(u[`${name}[0]`], inks.flatMap(of));
+      four('K', (ink) => [...ink.absorb, ink.pale]);
+      four('body', (ink) => [...(ink.body || [0, 0, 0]), ink.opaque || 0]);
+      four('glint', (ink) => [...(ink.glint || [0, 0, 0]), ink.scatter || 0]);
+      four('turn', (ink) => (ink.turn ? [...ink.turn, 1] : [0, 0, 0, 0]));
+      four('sheen', (ink) => ink.sheen || [0, 0, 1, 0]);
       g.uniform3f(u.base, ...paper.colour);
       g.uniform3f(u.stain, ...paper.stain);
-      for (const k of ['across', 'cloud', 'fibre']) g.uniform1f(u[k], paper[k]);
+      for (const k of ['across', 'cloud', 'fibre', 'finish', 'shed']) g.uniform1f(u[k], paper[k]);
       g.uniform4f(u.rule, m.lay.pitch, m.lay.rows - 1, m.xh, m.lay.unruled ? 0 : p.lines);
       g.uniform1f(u.tooth, p.tooth);
+      g.uniform1f(u.soak, p.soak);
       g.uniform1f(u.strength, p.dark);
+      // the eye leans a little way after the camera
+      const [ex, ey, near] = this.page;
+      g.uniform3f(u.eye, ex + (cx - ex) * 0.25, ey + (cy - ey) * 0.25, near);
       g.uniform1f(u.px, 1 / S);
       g.uniform2f(u.L, Lx, Ly);
       this.quad();
@@ -396,13 +395,7 @@ export class Sheet {
           );
     if (show === 'flat' || show === 'speed' || (show === 'ink' && !wet)) {
       const n = countUpTo(m.times.length, (i) => m.times[i], t),
-        B = PAPERS[p.paper].colour,
-        flatInk = (ink) =>
-          B.map((b, i) => {
-            const hide = 1 - Math.exp(-3.4 * 1.1 * p.dark * (ink.opaque || 0));
-            const through = b * Math.exp(-ink.absorb[i] * 1.1 * p.dark);
-            return (through * (1 - hide) + (ink.body ? ink.body[i] : 0) * hide) ** (1 / 2.2);
-          }),
+        flatInk = (ink) => tint(ink, p.paper, p.dark).map((v) => v ** (1 / 2.2)),
         colours = show === 'ink' ? this.inks().map(flatInk) : null,
         // a nib with both inks on it is shown as their average
         shade = (i) => Math.round((m.tints[i * 12] + m.tints[i * 12 + 1] + m.tints[i * 12 + 2]) * 2) / 6,

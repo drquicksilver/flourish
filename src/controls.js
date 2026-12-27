@@ -5,8 +5,11 @@ const press = (button, on) => button.setAttribute('aria-pressed', String(on));
 export const setPressed = (id, on) => press($(id), on);
 
 // a row of buttons where one is pressed; returns a function that shows which
-export function choices(rowId, labels, onPick) {
+// `groups` puts a small heading before the first of each
+export function choices(rowId, labels, onPick, groups = {}) {
+  const heads = Object.fromEntries(Object.entries(groups).map(([title, keys]) => [keys[0], title]));
   const buttons = Object.entries(labels).map(([key, label], i) => {
+    if (heads[key]) $(rowId).append(Object.assign(document.createElement('small'), { textContent: heads[key] }));
     const button = document.createElement('button');
     button.id = `${rowId}-${i}`;
     button.textContent = label;

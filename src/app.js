@@ -15,9 +15,10 @@ import {
   FORM,
   INK,
   INKS,
+  INK_GROUPS,
   LOOK,
   PAPERS,
-  isDark,
+  holdsOf,
   paperOf,
   SCRIPT,
   SPEED,
@@ -46,6 +47,7 @@ import {
   unwritable,
 } from './state.js';
 import { SWASHES } from './swashes.js';
+import { contrast } from './tint.js';
 import { shelf } from './shelf.js';
 import { speedTrace } from './trace.js';
 import { ODE, tuneName } from './tune.js';
@@ -549,38 +551,63 @@ function wire() {
   const set = (key, value) => {
     settings()[key] = value;
   };
-  // on a dark sheet only paint shows, and choosing ink that vanishes looks like a fault
-  const warn = () => {
-    const { paper, ink } = settings();
-    tell(
-      isDark(paper) && !INKS[ink].opaque
-        ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. Try gold, silver or another metal.`
-        : '',
-    );
-  };
-  show.inks = choices('inks', labels(INKS), (key) => {
-    // a new colour only needs painting again, unless it changes which slot the other inks are in
-    const others = () => palette(settings()).slice(1).join(),
-      before = others();
-    set('ink', key);
-    warn();
-    if (others() !== before) rebuildInPlace();
-    else {
-      save();
-      paint();
-    }
-    sync();
-  });
-  show.inks2 = choices('inks2', { none: 'Same', ...labels(INKS) }, (key) => {
-    set('ink2', key);
-    rebuildInPlace();
-    sync();
-  });
-  show.inks3 = choices('inks3', { none: 'Same', ...labels(INKS) }, (key) => {
-    set('ink3', key);
-    rebuildInPlace();
-    sync();
-  });
+  // say so when an ink will hardly show, since that looks like a fault, and what the paper is good for. Nothing is changed
+  const named = (key) => INKS[key].label.toLowerCase(),
+    faint = () => {
+      const { paper, ink, dark } = settings();
+      return contrast(INKS[ink], paper, dark) < 1.8
+        ? `${INKS[ink].label} hardly shows on ${PAPERS[paper].label.toLowerCase()}. `
+        : '';
+    },
+    advise = () => {
+      const { paper, ink } = settings(),
+        [first, ...rest] = PAPERS[paper].suits;
+      tell(
+        ink === first
+          ? ''
+          : `${faint()}This paper suits ${named(first)}, with ${rest.map(named).join(' or ')} for ornament.`,
+      );
+    };
+  show.inks = choices(
+    'inks',
+    labels(INKS),
+    (key) => {
+      // a new colour only needs painting again, unless it changes which slot the other inks are in,
+      // or runs differently
+      const others = () => [holdsOf(settings()), palette(settings()).slice(1)].join(),
+        before = others();
+      set('ink', key);
+      if (faint()) advise();
+      else tell('');
+      if (others() !== before) rebuildInPlace();
+      else {
+        save();
+        paint();
+      }
+      sync();
+    },
+    INK_GROUPS,
+  );
+  show.inks2 = choices(
+    'inks2',
+    { none: 'Same', ...labels(INKS) },
+    (key) => {
+      set('ink2', key);
+      rebuildInPlace();
+      sync();
+    },
+    INK_GROUPS,
+  );
+  show.inks3 = choices(
+    'inks3',
+    { none: 'Same', ...labels(INKS) },
+    (key) => {
+      set('ink3', key);
+      rebuildInPlace();
+      sync();
+    },
+    INK_GROUPS,
+  );
   show.blends = choices('blends', BLENDS, (key) => {
     set('blend', key);
     rebuildInPlace();
@@ -611,7 +638,7 @@ function wire() {
   });
   show.papers = choices('papers', labels(PAPERS), (key) => {
     Object.assign(settings(), { paper: key }, PAPERS[key].feel);
-    warn();
+    advise();
     rebuildInPlace();
     sync();
   });
