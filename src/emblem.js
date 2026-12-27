@@ -1,6 +1,7 @@
 // Shields, and the things that go with them: a coronet, laurels and a scroll, and cyphers of two or three letters
 // laced through one another. Distances are in x-heights
 import { pearl } from './engraving.js';
+import { starOf } from './girih.js';
 import { smooth } from './script.js';
 
 const flow = (points) => [points[0], ...smooth(points)];
@@ -12,17 +13,31 @@ const swell = (ink, pts, w, least = 0.018, power = 1) => ({
 const both = (f) => [-1, 1].flatMap(f);
 
 // The outline of a shield, anticlockwise from its point. `a` is half its width, its top is at `top` and its point at `foot`
-export function shieldPath(a, top, foot) {
-  const right = [];
-  for (let i = 0; i <= 30; i++) {
-    const t = i / 30,
-      s = 1 - t,
-      side = top - 0.5 * (top - foot);
-    right.push([
-      2 * s * t * a * 1.02 + t * t * a,
-      s * s * foot + 2 * s * t * (foot + 0.2 * (top - foot)) + t * t * side,
-    ]);
+export const SHIELDS = ['heater', 'plate', 'oval'];
+export function shieldPath(a, top, foot, kind = 'heater') {
+  if (kind === 'oval') {
+    // fuller than an ellipse, since words are square
+    const [cy, b] = [(top + foot) / 2, (top - foot) / 2 + 0.05];
+    const list = Array.from({ length: 160 }, (_, i) => {
+      const t = (Math.PI * i) / 80,
+        round = (v) => Math.sign(v) * Math.abs(v) ** 0.86;
+      return [1.04 * a * round(Math.sin(t)), cy - b * round(Math.cos(t))];
+    });
+    return [...list, list[0]];
   }
+  const right = [];
+  if (kind === 'plate')
+    right.push([0, foot + 0.02], [0.1 * a, foot + 0.1], [0.24 * a, foot + 0.3], [0.5 * a, foot + 0.34], [a - 0.34, foot + 0.34], [a - 0.06, foot + 0.42], [a, foot + 0.74], [a, (top + foot) / 2]); // prettier-ignore
+  else
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30,
+        s = 1 - t,
+        side = top - 0.5 * (top - foot);
+      right.push([
+        2 * s * t * a * 1.02 + t * t * a,
+        s * s * foot + 2 * s * t * (foot + 0.2 * (top - foot)) + t * t * side,
+      ]);
+    }
   right.push(
     [a, top - 0.6],
     [a, top - 0.18],
@@ -42,6 +57,16 @@ export function shieldPath(a, top, foot) {
   return [...list, list[0]];
 }
 
+// a star between two smaller ones, for those who would rather not have a crown
+export function stars({ add }, R) {
+  for (const [x, y, r, ink] of [
+    [0, 0.42, 0.3, 'gold'],
+    [-0.62, 0.2, 0.17, 'second'],
+    [0.62, 0.2, 0.17, 'second'],
+  ])
+    // prettier-ignore
+    add(starOf(ink, x * R, y * R, r * R, 6));
+}
 // a coronet standing on (0, 0)
 export function coronet({ add, lavish }, R) {
   const a = 0.78 * R,
@@ -69,10 +94,10 @@ export function coronet({ add, lavish }, R) {
 }
 
 // two branches of laurel that start under the shield and rise either side of it
-export function laurels(a, top, foot, lavish) {
+export function laurels(a, top, foot, lavish, square = false) {
   return both((m) => {
     const out = [],
-      stem = flow([[m * 0.12, foot - 0.32], [m * a * 0.62, foot - 0.12 + 0.12 * (top - foot)], [m * (a + 0.42), foot + 0.42 * (top - foot)], [m * (a + 0.5), foot + 0.72 * (top - foot)], [m * (a + 0.34), top - 0.02]]); // prettier-ignore
+      stem = flow([[m * 0.12, foot - 0.32], square ? [m * a * 0.72, foot - 0.16] : [m * a * 0.62, foot - 0.12 + 0.12 * (top - foot)], [m * (a + (square ? 0.5 : 0.42)), foot + (square ? 0.3 : 0.42) * (top - foot)], [m * (a + 0.5), foot + 0.72 * (top - foot)], [m * (a + 0.34), top - 0.02]]); // prettier-ignore
     out.push(swell('gold', stem, 0.03));
     const n = 6 + Math.round(4 * lavish);
     for (let i = 0; i < n; i++) {
@@ -154,8 +179,8 @@ const shareOf = (pts, at) => at / (pts.length - 1);
 
 // Lays two or three letters over one another, and passes each stroke over and under the others by turns. The strokes are
 // a word's, in nib widths, and it returns them moved, and cut where they go under. It tries a few hundred ways and keeps
-// the one with the most clean crossings and the fewest strokes that nearly coincide
-export function cypher(strokes, X) {
+// the ones with the most clean crossings and the fewest strokes that nearly coincide: `which` is 0 for the best, and then on
+export function cypher(strokes, X, which = 0) {
   const names = [...new Set(strokes.map((s) => s.L))];
   if (names.length < 2 || names.length > 3) return strokes;
   const letters = names.map((L) => {
@@ -186,7 +211,7 @@ export function cypher(strokes, X) {
     });
   const thin = (s) => ({ ...s, pts: s.pts.filter((_, i) => i % 4 === 0 || i === s.pts.length - 1) });
   const wide = (letters[0].w + letters.at(-1).w) / 2;
-  let best = null;
+  const found = [];
   for (let dx = 0.16; dx <= 1; dx += 0.04)
     for (const dy of letters.length === 2 ? [0, 0.12, 0.24, 0.36, 0.48] : [-0.2, -0.1, 0, 0.1, 0.2])
       for (const k of letters.length === 3 ? [1.25, 1.4, 1.55] : [1]) {
@@ -205,16 +230,26 @@ export function cypher(strokes, X) {
               else clean++;
             }
             // strokes that run along each other
-            let close = 0;
+            let close = 0,
+              hidden = 0;
             for (const u of P) {
               const near = Math.min(...Q.map((v) => Math.hypot(u[0] - v[0], u[1] - v[1])));
               if (near < 0.36 * X) close++;
+              if (near < 0.13 * X) hidden++;
             }
-            score -= 0.08 * Math.max(0, close - 6);
+            score -= 0.08 * Math.max(0, close - 6) + (hidden > 3 && (all[a].letter + all[b].letter) % 2 === 0 ? 3 : 0); // one that lies along another of its colour can’t be read
           }
-        score += Math.min(clean, 5) * 0.4 - (clean < 2 ? 3 : 0); // letters that don't cross aren't laced
-        if (!best || score > best.score) best = { score, args: [reach * wide, dy * X, k] };
+        score += Math.min(clean, 5) * 0.4 - (clean < 2 ? 3 : 0) - (clean < 1 ? 2 : 0); // letters that don't cross aren't laced
+        found.push({ score, args: [reach * wide, dy * X, k] });
       }
+  // the best of them, and others almost as good that can be told from it
+  found.sort((a, b) => b.score - a.score);
+  const good = [];
+  for (const o of found) {
+    if (good.length === 4 || o.score < found[0].score - 2) break;
+    if (good.every((q) => Math.abs(q.args[0] - o.args[0]) + Math.abs(q.args[1] - o.args[1]) > 0.26 * X)) good.push(o);
+  }
+  const best = good[which % good.length];
   const all = lay(...best.args).map((s) => ({ ...s, cuts: [] }));
   // by turns: along each letter in the order it is written, first over and then under
   const passes = [];

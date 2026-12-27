@@ -316,14 +316,14 @@ const BAND = {
   },
 
   // engine turning, between two hairlines
-  guilloche: (pts, closed) => [
+  guilloche: (pts, closed, { twist }) => [
     line('gold', pts, FINE),
     line('gold', offset(pts, BREADTH.guilloche, closed), FINE),
-    ...turnedBand(rail(offset(pts, BREADTH.guilloche / 2, closed), closed), BREADTH.guilloche, closed),
+    ...turnedBand(rail(offset(pts, BREADTH.guilloche / 2, closed), closed), BREADTH.guilloche, closed, twist),
   ],
 
   // corners are left for something solid
-  scallops(pts, closed) {
+  scallops(pts, closed, { edge }) {
     const whole = runs(pts, closed),
       list = (whole || [pts]).map((run, r) => {
         const loop = closed && !whole,
@@ -331,7 +331,7 @@ const BAND = {
         const [from, to] = [0, 1].map((end) => (loop || free(end) ? 0 : BREADTH.scallops + 0.03));
         return { ...rail(run, loop), from, to, loop };
       });
-    return [line('first', pts, 0.036), line('gold', offset(pts, 0.065, closed), 0.02), ...scallops(list, BREADTH.scallops)]; // prettier-ignore
+    return [line('first', pts, 0.036), line('gold', offset(pts, 0.065, closed), 0.02), ...scallops(list, BREADTH.scallops, edge)]; // prettier-ignore
   },
 };
 

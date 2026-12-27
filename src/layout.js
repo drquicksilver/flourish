@@ -17,7 +17,7 @@ import { SECOND, THEME_INK, palette } from './settings.js';
 import { BARS, pairGap } from './spacing.js';
 import { swash } from './swash.js';
 import { adorn } from './swashes.js';
-import { shapeOf } from './shapes.js';
+import { dice, shapeOf } from './shapes.js';
 import * as uncial from './uncial.js';
 
 const TALL = 'bdfhijklt'; // letters an f must duck under
@@ -455,7 +455,7 @@ export function setLines(p, text, aspect) {
     shapeOf(p) === 'shield' &&
     words.length === 1 &&
     /^\p{Lu}{2,3}$/u.test(words[0].shown.normalize('NFC'));
-  if (laced) out.splice(0, out.length, ...cypher(out, p.xh));
+  if (laced) out.splice(0, out.length, ...cypher(out, p.xh, Math.floor(dice(p.arrange)(71) * 4)));
   adorn(p, out);
   const flourishes = hand.flourish(
     growsFrom(p.ornament) || ['composed', 'geometric'].includes(p.ornament) ? { ...p, flourish: 0 } : p, // the drawing is the flourish
@@ -506,7 +506,19 @@ export function setLines(p, text, aspect) {
   }));
   // finish with one ink before starting the next, gold first
   const turnOf = (s) =>
-    s.inOrder ? 9 : s.last ? 8 : s.ink === 'gold' ? 0 : s.ink === 'second' ? 1 : s.ink === 'first' ? 2 : 3 + s.slot;
+    s.next
+      ? -1
+      : s.inOrder
+        ? 9
+        : s.last
+          ? 8
+          : s.ink === 'gold'
+            ? 0
+            : s.ink === 'second'
+              ? 1
+              : s.ink === 'first'
+                ? 2
+                : 3 + s.slot;
   late
     .map((s, i) => [s, i])
     .sort(([a, i], [b, j]) => turnOf(a) - turnOf(b) || i - j)

@@ -13,8 +13,8 @@ const ease = (t) => {
 
 // Two families of waves run along a path and cross, each of several lines a little out of step, so that they gather and
 // spread like a twisted ribbon. `at(s, d)` gives the place so far along the middle of the band and so far to one side
-export function turnedBand({ at, long }, wide, closed) {
-  const n = Math.max(2, Math.round(long / 0.95)),
+export function turnedBand({ at, long }, wide, closed, kind = 'twist') {
+  const n = Math.max(2, Math.round(long / { twist: 0.95, sheaf: 1.7, chain: 0.72 }[kind])),
     steps = Math.ceil(long / 0.03),
     out = [];
   const wave = (ink, d, w) =>
@@ -28,16 +28,37 @@ export function turnedBand({ at, long }, wide, closed) {
         return [...at(s, pinch * d(TURN * n * f)).slice(0, 2), w];
       }),
     });
-  for (const [ink, m] of [
-    ['first', 1],
-    ['second', -1],
-  ])
-    // prettier-ignore
-    for (let k = 0; k < 4; k++)
+  if (kind === 'sheaf') {
+    // long slow waves, each line a little lower than the last, with a quick one threading them
+    for (const [ink, m] of [
+      ['first', 1],
+      ['second', -1],
+    ])
+      // prettier-ignore
+      for (let k = 0; k < 5; k++) wave(ink, (a) => m * wide * (0.42 - 0.17 * k) * Math.sin(a), HAIR);
+    wave('gold', (a) => wide * 0.2 * Math.sin(3 * a), 0.02);
+  } else if (kind === 'chain') {
+    // three inks a third of a wave apart, so that no two are ever together
+    ['first', 'second', 'third'].forEach((ink, i) => {
+      for (let k = 0; k < 3; k++) wave(ink, (a) => wide * 0.38 * Math.sin(a + (TURN * i) / 3 + 0.3 * (k - 1)), HAIR);
+    });
+  } else {
+    for (const [ink, m] of [
+      ['first', 1],
+      ['second', -1],
+    ])
+      // prettier-ignore
+      for (let k = 0; k < 4; k++)
       wave(ink, (a) => m * wide * (0.4 - 0.055 * k) * Math.sin(a + 0.36 * (k - 1.5)), HAIR);
-  wave('gold', (a) => wide * 0.12 * Math.sin(2 * a), 0.024);
+    wave('gold', (a) => wide * 0.12 * Math.sin(2 * a), 0.024);
+  }
   return out;
 }
+
+// how a border of engine turning or of scallops may be done, and a medallion
+export const TWISTS = ['twist', 'sheaf', 'chain'],
+  EDGES = ['fan', 'wide', 'pearls'],
+  ROSETTES = ['lattice', 'petals', 'star'];
 
 // One unbroken line that waves in and out as it goes round and round, and closes only after `turns` times round. With
 // `waves` to all the turns together, it makes a lattice with that many points
@@ -66,7 +87,7 @@ const circle = (ink, x, y, r, w, stretch = 1) => ({
 });
 
 // A medallion: rings of lathe work, one inside another, with a plain circle between them
-export function rosette(x, y, R, { roll, lavish }, stretch = 1) {
+export function rosette(x, y, R, { roll, lavish }, stretch = 1, kind = 'lattice') {
   const more = { stretch },
     a = 6 + Math.round(3 * roll(41) + 2 * lavish), // waves in one turn
     out = [];
@@ -75,10 +96,25 @@ export function rosette(x, y, R, { roll, lavish }, stretch = 1) {
     circle('gold', x, y, 0.62 * R, 0.024, stretch),
     circle('gold', x, y, 0.28 * R, 0.024, stretch),
   );
-  out.push(lathe('first', x, y, 0.66 * R, 0.965 * R, a * 7 + 2, 7, more));
   if (lavish > 0.35) out.push(lathe('first', x, y, 1.05 * R, 1.17 * R, a * 9, 1, more), lathe('first', x, y, 1.05 * R, 1.17 * R, a * 9, 1, { ...more, lean: Math.PI })); // prettier-ignore
-  out.push(lathe('second', x, y, 0.31 * R, 0.59 * R, (a - 2) * 5 + 2, 5, more));
-  out.push(lathe('first', x, y, 0.05 * R, 0.25 * R, 8, 3, more));
+  if (kind === 'petals') {
+    // few waves and deep, so that they make petals, one ring of them inside another
+    for (let k = 0; k < 3; k++)
+      for (const lean of [0, Math.PI])
+        out.push(lathe('first', x, y, (0.66 + 0.055 * k) * R, (0.965 - 0.035 * k) * R, a + 8, 1, { ...more, lean: lean + k / 3 })); // prettier-ignore
+    out.push(lathe('second', x, y, 0.3 * R, 0.6 * R, (a - 2) * 3 + 1, 3, more));
+    out.push(lathe('second', x, y, 0.38 * R, 0.52 * R, (a + 2) * 3 + 1, 3, more));
+    out.push(lathe('first', x, y, 0.03 * R, 0.25 * R, 7, 2, more));
+  } else if (kind === 'star') {
+    // lines that swing right across the ring, and leave a star in the middle
+    out.push(lathe('first', x, y, 0.3 * R, 0.965 * R, a * 5 + 2, 5 + 2 * Math.round(roll(42)), more));
+    for (const lean of [0, Math.PI]) out.push(lathe('second', x, y, 0.65 * R, 0.965 * R, a * 4, 1, { ...more, lean }));
+    out.push(lathe('second', x, y, 0.06 * R, 0.25 * R, 9, 2, more));
+  } else {
+    out.push(lathe('first', x, y, 0.66 * R, 0.965 * R, a * 7 + 2, 7, more));
+    out.push(lathe('second', x, y, 0.31 * R, 0.59 * R, (a - 2) * 5 + 2, 5, more));
+    out.push(lathe('first', x, y, 0.05 * R, 0.25 * R, 8, 3, more));
+  }
   return out;
 }
 
@@ -86,13 +122,13 @@ export function rosette(x, y, R, { roll, lavish }, stretch = 1) {
 
 // A row of scallops hung from a pair of rules, each shaded by three strokes of the graver, with a pearl where two meet.
 // `runs` are { at, long, from, to, loop }: a stretch of the path, and what to leave at each end
-export function scallops(list, wide) {
+export function scallops(list, wide, kind = 'fan') {
   const out = [],
     top = 0.075,
     deep = wide - top - 0.05;
   for (const { at, long, from, to, loop } of list) {
     const room = long - from - to,
-      n = Math.max(1, Math.round(room / 0.44)),
+      n = Math.max(1, Math.round(room / { fan: 0.44, wide: 0.66, pearls: 0.5 }[kind])),
       each = room / n,
       hung = (depth, ink, w) => {
         const pts = [];
@@ -108,13 +144,21 @@ export function scallops(list, wide) {
       };
     if (room < 0.3) continue;
     hung(1, 'first', 0.03);
+    if (kind === 'pearls') hung(0.8, 'first', 0.014);
     for (let i = 0; i < n; i++) {
       const c = from + (i + 0.5) * each;
-      for (const [side, far] of [
-        [-0.27, 0.6],
-        [0, 0.8],
-        [0.27, 0.6],
-      ])
+      if (kind === 'pearls') {
+        // a pearl hung in each, with a smaller one under it
+        const [x, y] = at(c, top + 0.42 * deep),
+          [u, v] = at(c, top + 0.78 * deep);
+        out.push(pearl('second', x, y, 0.058), pearl('gold', u, v, 0.022));
+        continue;
+      }
+      const rays =
+        kind === 'wide'
+          ? [[-0.36, 0.5], [-0.19, 0.7], [0, 0.82], [0.19, 0.7], [0.36, 0.5]] // prettier-ignore
+          : [[-0.27, 0.6], [0, 0.8], [0.27, 0.6]]; // prettier-ignore
+      for (const [side, far] of rays)
         // prettier-ignore
         out.push({
           ink: side ? 'first' : 'second',

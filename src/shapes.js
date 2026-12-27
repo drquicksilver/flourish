@@ -2,12 +2,27 @@
 // where lines meet. Shapes and lines are chosen apart from each other, and the arrangement number settles the rest.
 //
 // Everything is in x-heights from the middle of the words, which reach `w` to either side and `h` up and down.
-import { BREADTH, RULES, band, diamond, disc, edged, line, offset, square, trim, window, woven } from './bands.js';
-import { coronet, laurels, scroll, shieldPath } from './emblem.js';
-import { pearl, rosette, shadow, shell, swelled } from './engraving.js';
-import { girih, khatam } from './girih.js';
+import {
+  BREADTH,
+  RULES,
+  band as bandOf,
+  diamond,
+  disc,
+  edged,
+  lengthOf,
+  line,
+  offset,
+  square,
+  trim,
+  window,
+  woven,
+} from './bands.js';
+import { SHIELDS, coronet, laurels, scroll, shieldPath, stars as starCrest } from './emblem.js';
+import { EDGES, ROSETTES, TWISTS, pearl, rosette, shadow, shell, swelled } from './engraving.js';
+import { girih, khatam, starOf } from './girih.js';
+import { grown } from './grown.js';
 import { design, flipX, flipY, mitred, rectangle } from './plait.js';
-import { whiplash } from './whiplash.js';
+import { FLOWERS, whiplash } from './whiplash.js';
 
 const TURN = 2 * Math.PI;
 export const SHAPES = {
@@ -23,9 +38,10 @@ export const SHAPES = {
   cartouche: 'Cartouche',
   shield: 'Shield',
   whiplash: 'Whiplash',
+  grown: 'Grown letters',
 };
 
-const dice = (arrange) => (i) => {
+export const dice = (arrange) => (i) => {
   let q = Math.imul((i + 1) ^ (arrange * 0x9e3779b1), 0x85ebca6b);
   q = Math.imul(q ^ (q >>> 13), 0xc2b2ae35);
   return ((q ^ (q >>> 16)) >>> 0) / 2 ** 32;
@@ -39,7 +55,8 @@ export const shapeOf = (p) => (Object.hasOwn(SHAPES, p.shape) && p.shape !== 'su
 export const ruleOf = (p) => (Object.hasOwn(RULES, p.rule) && p.rule !== 'surprise' ? p.rule : some(RULES, dice(p.arrange)(902))); // prettier-ignore
 
 // some shapes have lines of their own, and nowhere for another
-export const takesLine = (p) => p.shape !== 'whiplash' && !(p.shape === 'stars' && p.lavish > ALL_ROUND);
+export const takesLine = (p) =>
+  !['whiplash', 'grown'].includes(p.shape) && !(p.shape === 'stars' && p.lavish > ALL_ROUND);
 const ALL_ROUND = 0.5; // a lattice goes the whole way round if it is more lavish than this
 
 const arc = (x, y, r, a, b, n = Math.max(8, Math.ceil((Math.abs(b - a) * r) / 0.05))) =>
@@ -199,6 +216,23 @@ const half = (ink, r) => ({
   }),
 });
 
+// A quarter of a cartouche, from the middle of the right side to the middle of the top
+const QUARTER = {
+  eared: (W, H) => [
+    [W + 0.22, 0],
+    [W + 0.2, 0.22 * H],
+    [W + 0.02, 0.5 * H],
+    [W + 0.02, H - 0.34],
+    [W - 0.34, H],
+    [0.62 * W, H],
+    [0.34 * W, H],
+    [0.16 * W, H + 0.14],
+    [0, H + 0.2],
+  ],
+  bowed: (W, H) => [[W + 0.42, 0], [W + 0.4, 0.3 * H], [W + 0.22, 0.72 * H], [W - 0.12, H + 0.06], [0.72 * W, H + 0.18], [0.4 * W, H + 0.24], [0.2 * W, H + 0.24], [0, H + 0.24]], // prettier-ignore
+  notched: (W, H) => [[W + 0.14, 0], [W + 0.14, 0.3 * H], [W + 0.14, H - 0.66], [W + 0.06, H - 0.34], [W - 0.3, H - 0.2], [W - 0.42, H + 0.1], [W - 0.8, H + 0.14], [0.36 * W, H + 0.14], [0.16 * W, H + 0.18], [0, H + 0.24]], // prettier-ignore
+};
+
 export function geometric(p, strokes) {
   const X = p.xh,
     pts = strokes.flatMap((s) => s.pts),
@@ -219,6 +253,8 @@ export function geometric(p, strokes) {
     roll = dice(p.arrange),
     lavish = p.lavish,
     pick = (list, i) => list[Math.min(list.length - 1, Math.floor(roll(i) * list.length))],
+    band = (name, path, closed, more) =>
+      bandOf(name, path, closed, { twist: pick(TWISTS, 104), edge: pick(EDGES, 80), ...more }),
     out = [],
     placed = [];
   // what is being drawn, for the camera: its name, which others of its kind share, and which of them it is
@@ -237,7 +273,9 @@ export function geometric(p, strokes) {
     add(list.map((s) => ({ ...s, pts: s.pts.map(([a, b, c]) => [x + a * k, y + b * k * up, c]) })));
   };
   // scallops and engine turning belong with a shell, and the rest with rays and steps
-  const suits = ['guilloche', 'scallops'].includes(rule) ? ['shell'] : ['rays', 'fan', 'steps', 'peaks'];
+  const suits = ['guilloche', 'scallops'].includes(rule)
+    ? [pick(['shell', 'fan', 'shell', 'rays'], 88)]
+    : ['rays', 'fan', 'steps', 'peaks'];
   const crown = (x, y, R, up = 1, kind = pick(suits, 21)) => {
     as('crown', Math.sign(y), () => put((c) => CROWN[kind](c, R), x, y, 1, up));
     placed.push({ name: kind, x, y });
@@ -279,7 +317,14 @@ export function geometric(p, strokes) {
   const DRAW = {
     frame() {
       const style = pick(SUITS[rule], 1),
-        z = style === 'round' ? 0.75 : style === 'square' ? 0 : 0.5 + 0.18 * roll(2),
+        z =
+          style === 'round'
+            ? rule === 'guilloche'
+              ? pick([0.75, 1.05, 0.75], 104)
+              : 0.75
+            : style === 'square'
+              ? 0
+              : 0.5 + 0.18 * roll(2),
         inner = style === 'square' ? 0.42 : 0.5,
         [W0, H0] = [w + inner + wide, h + inner + wide - (style === 'square' ? 0 : 0.06)],
         more = roomFor(W0, H0, style, z),
@@ -338,7 +383,7 @@ export function geometric(p, strokes) {
         y = h + 0.34 + wide;
       add(band(rule, [[half, y], [-half, y]])); // prettier-ignore
       for (const m of [-1, 1]) add(diamond('second', m * (half + 0.2), y - (rule === 'deco' ? 0 : wide / 2), 0.09)); // prettier-ignore
-      crown(0, y + 0.03, R, 1, suits.length > 1 ? pick(['rays', 'fan', 'rays', 'steps'], 21) : 'shell');
+      crown(0, y + 0.03, R, 1, suits.length > 1 ? pick(['rays', 'fan', 'rays', 'steps'], 21) : suits[0]);
       // the same line under the words, turned over and not as long
       const low = 0.62 * half;
       add(band(rule, [[-low, -y], [low, -y]])); // prettier-ignore
@@ -437,7 +482,22 @@ export function geometric(p, strokes) {
         };
       add(band(rule === 'deco' ? 'deco' : rule, closed(R), true));
       placed.push({ name: 'ring', x: 0, y: R });
+      const round = pick(['plain', 'rays', 'loops', 'bare'], 72),
+        past = { rays: 0.42, loops: 0.5 }[round] || 0; // how far whatever is round the outside reaches
       if (rule !== 'deco') add(line('second', closed(R + 0.11), FINE));
+      if (round === 'rays' || round === 'loops') {
+        // small rays all the way round it, or two lines of loops that cross
+        const edge = closed(R + 0.17),
+          far = lengthOf(edge);
+        if (round === 'rays') {
+          const n = 4 * Math.round(far / 0.9);
+          for (let i = 0; i < n; i++) {
+            const from = trim(edge, (far * i) / n + 1e-4, 0)?.[0],
+              to = trim(closed(R + (i % 2 ? 0.3 : 0.44)), (lengthOf(closed(R + (i % 2 ? 0.3 : 0.44))) * i) / n + 1e-4, 0)?.[0]; // prettier-ignore
+            if (from && to) add({ ink: i % 2 ? 'second' : 'gold', pts: [0, 0.5, 1].map((u) => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u, 0.05 * (1 - 0.7 * u)]) }); // prettier-ignore
+          }
+        } else add(bandOf('guilloche', closed(R + 0.5), true, { twist: 'chain' }).slice(2));
+      }
       if (lavish > 0.3) {
         // beads inside it
         const path = closed(r - 0.02),
@@ -448,65 +508,82 @@ export function geometric(p, strokes) {
           if (cut) add(disc('gold', ...cut[0], i % 2 ? 0.026 : 0.045));
         }
       }
-      for (const m of [-1, 1]) wing(m * (cx + R + 0.26), 0, m, circle ? 1.1 + 1.3 * lavish : 0.7 + 0.5 * lavish);
-      if (lavish > 0.6) for (const m of [-1, 1]) add(diamond('second', 0, m * (R + 0.34), 0.11), [-0.28, 0.28].map((x) => diamond('gold', x, m * (R + 0.28), 0.06))); // prettier-ignore
+      for (const m of [-1, 1]) wing(m * (cx + R + past + 0.26), 0, m, circle ? 1.1 + 1.3 * lavish : 0.7 + 0.5 * lavish);
+      if (lavish > 0.6) for (const m of [-1, 1]) add(diamond('second', 0, m * (R + past + 0.34), 0.11), [-0.28, 0.28].map((x) => diamond('gold', x, m * (R + past + 0.28), 0.06))); // prettier-ignore
     },
 
     // stars of eight points in a lattice two deep, all the way round or only at the corners
     stars() {
       const all = lavish > ALL_ROUND,
-        [inW, inH] = [2 * (w + 0.34), 2 * (h + 0.3)];
-      // the size of star that comes nearest to fitting a whole number of times both ways
-      let S = 0.6,
+        [inW, inH] = [2 * (w + 0.34), 2 * (h + 0.3)],
+        // which polygons, how sharp the points, how many rows deep, and about how large each cell is
+        { tiles, angle, deep, ideal, strap, heart } = pick(
+          [
+            { tiles: 'eight', angle: 19.6, deep: 2, ideal: 0.68, strap: 0.058, heart: 0.2 },
+            { tiles: 'twelve', angle: 34, deep: 1, ideal: 0.98, strap: 0.07, heart: 0.22 },
+            { tiles: 'eight', angle: 33, deep: 2, ideal: 0.7, strap: 0.05, heart: 0.15 },
+            { tiles: 'twelve', angle: 34, deep: 2, ideal: 0.86, strap: 0.045, heart: 0.2 },
+            { tiles: 'eight', angle: 12, deep: 1, ideal: 1, strap: 0.06, heart: 0.26 },
+          ],
+          70,
+        ),
+        turned = pick([0, 1], 75); // which colour comes first
+      // the size that comes nearest to fitting a whole number of times both ways
+      let S = ideal,
         least = 1e9;
-      for (let size = 0.58; size <= 0.8; size += 0.005) {
-        const spare = [inW, inH].reduce((a, v) => a + (Math.ceil(v / size) * size - v), 0) + Math.abs(size - 0.68);
+      for (let size = Math.round(ideal * 170) / 200; size <= ideal * 1.18; size += 0.005) {
+        const spare = [inW, inH].reduce((a, v) => a + (Math.ceil(v / size) * size - v), 0) + Math.abs(size - ideal);
         if (spare < least) [least, S] = [spare, size];
       }
-      const [nx, ny] = [inW, inH].map((v) => Math.max(1, Math.ceil(v / S)) + 4),
-        arm = Math.max(2, Math.min(4, Math.floor((Math.min(nx, ny) - 1) / 2))),
-        out2 = ([c, r]) => [Math.min(c, nx - 1 - c), Math.min(r, ny - 1 - r)],
+      const [nx, ny] = [inW, inH].map((v) => Math.max(1, Math.ceil(v / S)) + 2 * deep),
+        arm = Math.max(deep, Math.min(deep + 2, Math.floor((Math.min(nx, ny) - 1) / 2))),
+        inwards = ([c, r]) => [Math.min(c, nx - 1 - c), Math.min(r, ny - 1 - r)],
         cells = Array.from({ length: nx * ny }, (_, i) => [i % nx, Math.floor(i / nx)]).filter((q) => {
-          const [c, r] = out2(q);
-          return Math.min(c, r) < 2 && (all || Math.max(c, r) < arm);
+          const [c, r] = inwards(q);
+          return Math.min(c, r) < deep && (all || Math.max(c, r) < arm);
         }),
         at = ([a, b]) => [(a - (nx - 1) / 2) * S, (b - (ny - 1) / 2) * S],
-        { loops, stars, squares } = girih(cells);
+        { loops, stars, squares } = girih(cells, tiles, angle);
       add(
         woven(
           loops.map((l) => ['gold', l.map(at)]),
-          0.085 * S,
-          0.02,
+          strap,
+          0.018,
           (ink, pieces, wide) => pieces.map((pts) => line(ink, pts, wide, { swift: true })),
         ),
       );
       for (const q of stars) {
-        const [c, r] = out2(q);
-        add(khatam((c + r) % 2 ? 'first' : 'second', ...at(q), 0.2 * S));
+        const [c, r] = inwards(q),
+          ink = (c + r + turned) % 2 ? 'first' : 'second';
+        if (tiles === 'eight') add(khatam(ink, ...at(q), heart * S));
+        else add(starOf(ink, ...at(q), heart * S, 6));
       }
-      for (const q of squares) add(diamond('third', ...at(q), 0.075 * S));
-      const [W, H] = [(nx * S) / 2, (ny * S) / 2];
+      for (const q of squares) add(diamond('third', ...at(q), (tiles === 'eight' ? 0.075 : 0.06) * S));
+      const [W, H] = [(nx * S) / 2, (ny * S) / 2],
+        in2 = deep * S + 0.07;
       placed.push({ name: 'stars', x: 0, y: H });
       const box = (x, y) => [[-x, -y], [x, -y], [x, y], [-x, y], [-x, -y]]; // prettier-ignore
       if (all) {
         add(line('gold', box(W + 0.08, H + 0.08), 0.045), line('first', box(W + 0.16, H + 0.16), FINE));
-        add(line('gold', box(W - 2 * S - 0.07, H - 2 * S - 0.07), 0.03));
+        add(line('gold', box(W - in2, H - in2), 0.03));
         return;
       }
       // the line runs between the corners
       const [gx, gy] = [W - arm * S - 0.16, H - arm * S - 0.16],
-        [ex, ey] = [W - S + wide / 2, H - S + wide / 2];
+        [ex, ey] = [W - (deep * S) / 2 + wide / 2, H - (deep * S) / 2 + wide / 2];
       if (gx > 0.4) add(band(rule, [[-gx, -ey], [gx, -ey]]), band(rule, [[gx, ey], [-gx, ey]])); // prettier-ignore
       if (gy > 0.4) add(band(rule, [[ex, -gy], [ex, gy]]), band(rule, [[-ex, gy], [-ex, -gy]])); // prettier-ignore
     },
 
     // a medallion of engine turning at each side, and a line above and below, as on a banknote
     rosettes() {
-      const R = Math.min(1.9, Math.max(1, 0.78 * h + 0.25)) * (0.86 + 0.2 * lavish),
-        x = w + 0.42 + 1.17 * R,
+      const kind = pick(ROSETTES, 61),
+        stretch = pick([1, 1.32], 95), // some are ovals, lying on their sides
+        R = Math.min(1.9, Math.max(1, 0.78 * h + 0.25)) * (0.86 + 0.2 * lavish) * (stretch > 1 ? 0.9 : 1),
+        x = w + 0.42 + 1.17 * R * stretch,
         y = h + 0.36 + wide;
       for (const m of [-1, 1]) {
-        as('rosette', m, () => add(rosette(m * x, 0, R, { roll, lavish })));
+        as('rosette', m, () => add(rosette(m * x, 0, R, { roll, lavish }, stretch, kind)));
         placed.push({ name: 'rosette', x: m * x, y: 0 });
       }
       const half = y - wide > 0.72 * R + 0.2 ? x : w + 0.3;
@@ -517,9 +594,10 @@ export function geometric(p, strokes) {
 
     // a plate with ears, that stands out from the paper and throws a shadow
     cartouche() {
+      const outline = pick(Object.keys(QUARTER), 86);
       const round = (W, H) => {
         // a quarter, from the middle of the right side to the middle of the top
-        const q = [[W + 0.22, 0], [W + 0.2, 0.22 * H], [W + 0.02, 0.5 * H], [W + 0.02, H - 0.34], [W - 0.34, H], [0.62 * W, H], [0.34 * W, H], [0.16 * W, H + 0.14], [0, H + 0.2]]; // prettier-ignore
+        const q = QUARTER[outline](W, H); // prettier-ignore
         const up = q.slice(1, -1),
           pts = [q[0], ...up, q.at(-1), ...up.map(([a, b]) => [-a, b]).reverse(), [-q[0][0], 0], ...up.map(([a, b]) => [-a, -b]), [0, -q.at(-1)[1]], ...up.map(([a, b]) => [a, -b]).reverse()]; // prettier-ignore
         let list = pts;
@@ -546,10 +624,11 @@ export function geometric(p, strokes) {
       let a = Math.max(1.15, w + 0.34 + wide),
         top = h + 0.42 + wide,
         foot = -h - 0.7 - wide,
-        path = shieldPath(a, top, foot);
-      for (let i = 0; i < 60 && !offset(path, wide + 0.14, true).every(([x, y]) => clear(x, y) > 0.3); i++) path = shieldPath((a += 0.03), top, (foot -= 0.05)); // prettier-ignore
+        kind = pick(SHIELDS, 69),
+        path = shieldPath(a, top, foot, kind);
+      for (let i = 0; i < 60 && !offset(path, wide + 0.14, true).every(([x, y]) => clear(x, y) > 0.3); i++) path = shieldPath((a += 0.03), top, (foot -= kind === 'heater' ? 0.05 : 0.02), kind); // prettier-ignore
       add(line('second', offset(path, -0.1, true), FINE));
-      if (wide < 0.28) add(band(rule, path, true));
+      if (wide < 0.28 || kind === 'oval') add(band(rule, path, true));
       else {
         // a pattern goes down each side and along the top, and leaves the corners empty
         const n = path.length - 1,
@@ -566,11 +645,34 @@ export function geometric(p, strokes) {
         for (const x of [-0.3, 0, 0.3]) add(pearl(x ? 'gold' : 'second', x, top + (x ? 0.36 : 0.44), x ? 0.06 : 0.09));
       if (lavish > 0.25) {
         const R = Math.min(1.1, 0.62 * a + 0.2);
-        as('crown', 1, () => put((c) => coronet(c, R), 0, top + 0.26));
+        const crest = pick(['coronet', 'coronet', 'stars', 'shell'], 73);
+        as('crown', 1, () => put((c) => ({ coronet, stars: starCrest, shell })[crest](c, R), 0, top + 0.26));
         placed.push({ name: 'coronet', x: 0, y: top + 0.26 });
       }
-      if (lavish > 0.45) add(laurels(a, top, foot, lavish));
-      if (lavish > 0.7) add(scroll(foot - 0.72, Math.max(1, 0.8 * a)));
+      if (lavish > 0.45) {
+        // all the way up both sides, or only crossed at the foot
+        const high = pick([1, 1, 0.5], 75);
+        add(laurels(a, foot + high * (top - foot), foot, lavish * high, kind !== 'heater'));
+      }
+      if (lavish > 0.7) add(scroll(foot - (kind === 'heater' ? 0.72 : 0.94), Math.max(1, 0.8 * a)));
+    },
+
+    // stems that begin where the pen left a letter
+    grown() {
+      const own = strokes.map(({ L, ch, row, pointed, pts: q }) => ({
+        ...{ L, ch, row: row || 0, pointed },
+        pts: q.map(([x, y, , , c]) => [(x - mx) / X, (y - my) / X, (c || 0) / X]),
+      }));
+      const flower = pick(Object.keys(FLOWERS), 86);
+      for (let more = 0; more < 1; more += 0.1) {
+        const list = [],
+          marks = [];
+        const free = grown({ add: (some) => list.push(...some), w: w + more, h: h + 0.6 * more, letters: own, rows, clear, lavish, placed: marks, flower }); // prettier-ignore
+        if (!free && more < 0.9) continue;
+        add(list);
+        placed.push(...marks);
+        return;
+      }
     },
 
     whiplash() {
@@ -578,7 +680,15 @@ export function geometric(p, strokes) {
       for (let more = 0; more < 1.6; more += 0.08) {
         const list = [],
           marks = [];
-        whiplash({ add: (some) => list.push(...some), w: w + more, h: h + more * 0.7, roll, lavish, placed: marks });
+        whiplash({
+          add: (some) => list.push(...some),
+          w: w + more,
+          h: h + more * 0.7,
+          roll,
+          lavish,
+          placed: marks,
+          flower: pick(Object.keys(FLOWERS), 86),
+        });
         if (more < 1.5 && !list.every((s) => s.pts.every(([x, y, c]) => clear(x, y) > 0.13 + c / 2))) continue;
         add(list);
         placed.push(...marks);
@@ -607,10 +717,11 @@ export function geometric(p, strokes) {
     out.splice(0, out.length, ...list.map(([n, s]) => (n ? { ...s, part: { kind: 'quarter', which: n } } : s)));
   }
   return {
-    strokes: out.map(({ ink, pts, last, swift, part: what }) => ({
+    strokes: out.map(({ ink, pts, last, next, swift, part: what }) => ({
       ink,
       part: what,
       last,
+      next,
       swift,
       // straight to a stop at each corner, and firmly pressed. What an engine would have turned goes faster
       pts: dense(pts).map(([x, y, wd]) => [mx + x * X, my + y * X, 0, swift ? 3 : 1.2, wd * X]),
